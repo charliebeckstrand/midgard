@@ -101,7 +101,6 @@ const nationalMap = (props: NationalMapProps) =>
 		children: h(ElectionRacesProvider, {
 			races: [{ contest, entries }],
 			children: h(NationalAtlasProvider, {
-				country: props.election.country,
 				children: [
 					h(NationalMapFields, {
 						key: 'fields',
@@ -334,7 +333,7 @@ describe('PartyVoteTable', () => {
 
 describe('the two maps', () => {
 	const selectMaori = async () => {
-		fireEvent.click(screen.getByRole('combobox', { name: 'Map' }))
+		fireEvent.click(await screen.findByRole('combobox', { name: 'Map' }))
 
 		fireEvent.click(await screen.findByRole('option', { name: 'Māori' }))
 	}
@@ -364,6 +363,8 @@ describe('the two maps', () => {
 		stubBox(1000, 1400)
 
 		render(nationalMap({ election, contest, rows: regionRows(entries, null), closest: [] }))
+
+		await screen.findByRole('img', { name: /^2026 House results/ })
 
 		const zoom = () =>
 			fireEvent.keyDown(screen.getByRole('img', { name: /^2026 House results/ }), { key: '+' })
@@ -395,9 +396,9 @@ describe('the two maps', () => {
 		// The codes of the US show that the map can draw a text at this size.
 		const us = render(nationalMap({ election: midterms, contest: senate, rows: [], closest: [] }))
 
-		expect(screen.queryByRole('combobox', { name: 'Map' })).toBeNull()
-
 		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('combobox', { name: 'Map' })).toBeNull()
 
 		us.unmount()
 
@@ -424,11 +425,11 @@ describe('the two maps', () => {
 			}),
 		)
 
-		expect(screen.getByRole('combobox', { name: 'Map' })).toHaveTextContent('General')
+		expect(await screen.findByRole('combobox', { name: 'Map' })).toHaveTextContent('General')
 
 		const row = (name: string) => screen.queryByRole('rowheader', { name })
 
-		expect(row('Epsom')).not.toBeNull()
+		expect(await screen.findByRole('rowheader', { name: 'Epsom' })).toBeInTheDocument()
 
 		expect(row('Waiariki')).toBeNull()
 

@@ -7,8 +7,8 @@ import { US_ATLAS } from './us/atlas'
  * The atlases of the regions of each country, projected onto a flat frame. A
  * region is in one atlas of its country.
  *
- * @remarks Each atlas comes with this module. Import it only from a lazy chunk
- * or from a page that draws the national map.
+ * @remarks Each atlas comes with this module. Only the server and tests
+ * import it. Browser components use the loader of one country in `atlas-loader.tsx`.
  */
 export const COUNTRY_ATLASES: Readonly<
 	Record<CountryCode, readonly [RegionAtlas, ...RegionAtlas[]]>

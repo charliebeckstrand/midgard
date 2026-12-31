@@ -3,6 +3,8 @@
 import { Select, SelectOption } from 'ui/select'
 import { Divider } from 'ui/structure/divider'
 import { COUNTRIES } from '../../countries'
+import type { Atlases } from '../../countries/atlas-loader'
+import { ATLAS_LOADERS } from '../../countries/atlas-loader'
 import { findRegionById } from '../../elections/regions'
 import type { Contest, Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
@@ -13,6 +15,8 @@ import { MapSearch } from '../map-search'
 import { SearchBarField } from '../search-bar'
 import { useNationalAtlas } from './context'
 
+type NationalMapFieldsProps = { election: Election; contest: Contest }
+
 /**
  * The fields of the national map of an office, in the bar under the header. The
  * search lists the regions on the map with a race of the office, and a pick
@@ -20,12 +24,22 @@ import { useNationalAtlas } from './context'
  * the land more than once has a Select before the search, with one option for
  * each atlas.
  */
-export function NationalMapFields({ election, contest }: { election: Election; contest: Contest }) {
+export function NationalMapFields(props: NationalMapFieldsProps) {
+	const Atlases = ATLAS_LOADERS[props.election.country]
+
+	return <Atlases>{(atlases) => <AtlasFields {...props} atlases={atlases} />}</Atlases>
+}
+
+function AtlasFields({
+	election,
+	contest,
+	atlases,
+}: NationalMapFieldsProps & { atlases: Atlases }) {
 	const go = useDrawerGo(election)
 
 	const races = useElectionRaces()
 
-	const { atlases, atlas, onAtlasChange } = useNationalAtlas()
+	const { atlas, onAtlasChange } = useNationalAtlas(atlases)
 
 	const { region: level, regions } = COUNTRIES[election.country]
 

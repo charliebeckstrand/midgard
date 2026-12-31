@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ElectionRacesProvider } from '../components/election-drawer/context'
@@ -66,10 +66,7 @@ function show({ election, races }: typeof us, address: string) {
 	return render(
 		h(ElectionRacesProvider, {
 			races,
-			children: h(NationalAtlasProvider, {
-				country: election.country,
-				children: h(ElectionHeader, { election }),
-			}),
+			children: h(NationalAtlasProvider, { children: h(ElectionHeader, { election }) }),
 		}),
 	)
 }
@@ -79,7 +76,7 @@ const fields = () =>
 	screen.queryAllByRole('combobox').map((field) => field.getAttribute('aria-label'))
 
 describe('the bar under the header of an election', () => {
-	it('keeps its place on an office switch, and changes its fields with the view', () => {
+	it('keeps its place on an office switch, and changes its fields with the view', async () => {
 		const { container } = show(us, '/2026/us/midterms')
 
 		const bars = () => [...container.children]
@@ -92,15 +89,17 @@ describe('the bar under the header of an election', () => {
 
 		act(() => writeAddress('/2026/us/midterms/senate', 'push'))
 
-		expect(fields()).toEqual(['Search states'])
+		await waitFor(() => expect(fields()).toEqual(['Search states']))
 
 		expect(bars()).toEqual(before)
 	})
 
-	it('empties the search of the map on a switch to another office', () => {
+	it('empties the search of the map on a switch to another office', async () => {
 		show(us, '/2026/us/midterms/senate')
 
 		const search = () => screen.getByRole('combobox', { name: 'Search states' })
+
+		await screen.findByRole('combobox', { name: 'Search states' })
 
 		fireEvent.change(search(), { target: { value: 'geo' } })
 
@@ -111,7 +110,7 @@ describe('the bar under the header of an election', () => {
 		expect(search()).toHaveValue('')
 	})
 
-	it('has the Select of the map only on an office of a country with two maps', () => {
+	it('has the Select of the map only on an office of a country with two maps', async () => {
 		const overview = show(nz, '/2026/nz/general')
 
 		expect(fields()).toEqual(['Search candidates'])
@@ -120,7 +119,7 @@ describe('the bar under the header of an election', () => {
 
 		show(nz, '/2026/nz/general/house')
 
-		expect(fields()).toEqual(['Map', 'Search electorates'])
+		await waitFor(() => expect(fields()).toEqual(['Map', 'Search electorates']))
 	})
 
 	it('is not on a page of a state', () => {
@@ -174,10 +173,12 @@ describe('the bar under the header of an election', () => {
 		expect(screen.getByRole('search')).toHaveFocus()
 	})
 
-	it('has the icon of a search as a label, so a press on it opens the options', () => {
+	it('has the icon of a search as a label, so a press on it opens the options', async () => {
 		show(us, '/2026/us/midterms/senate')
 
-		const search = screen.getByRole<HTMLInputElement>('combobox', { name: 'Search states' })
+		const search = await screen.findByRole<HTMLInputElement>('combobox', {
+			name: 'Search states',
+		})
 
 		expect(search.labels?.[0]?.querySelector('svg')).not.toBeNull()
 	})

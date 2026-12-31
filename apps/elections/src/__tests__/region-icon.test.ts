@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { render } from '@testing-library/react'
+import { render, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { RegionIcon } from '../components/region-icon'
@@ -10,8 +10,10 @@ import { findRegion, findRegionById } from '../elections/regions'
 import * as shapes from '../utilities/atlas-shapes'
 
 /** The icon of a state: its box, the points of its path, and the count of its parts. */
-const drawn = (region: Region) => {
+const drawn = async (region: Region) => {
 	const { container } = render(h(RegionIcon, { region }))
+
+	await waitFor(() => expect(container.querySelector('path')).toBeInTheDocument())
 
 	const [left = 0, top = 0, width = 0, height = 0] = (
 		container.querySelector('svg')?.getAttribute('viewBox') ?? ''
@@ -29,15 +31,15 @@ const drawn = (region: Region) => {
 	return { container, left, top, width, height, points, parts: path.split('M').length - 1 }
 }
 
-describe('RegionIcon', () => {
-	it('reuses an outline across searches and keeps the same id in two countries apart', () => {
+describe('RegionIcon', async () => {
+	it('reuses an outline across searches and keeps the same id in two countries apart', async () => {
 		const georgia = findRegionById('us', '13')
 		const amazonas = findRegionById('br', '13')
 
 		if (!georgia || !amazonas) throw new Error('The registry has no Georgia or Amazonas.')
 
-		const first = drawn(georgia)
-		const other = drawn(amazonas)
+		const first = await drawn(georgia)
+		const other = await drawn(amazonas)
 
 		expect(other.points.length).toBeGreaterThan(0)
 
@@ -45,7 +47,7 @@ describe('RegionIcon', () => {
 
 		const decode = vi.spyOn(shapes, 'atlasFeatures')
 		const path = vi.spyOn(shapes, 'ringsPath')
-		const again = drawn({ ...georgia })
+		const again = await drawn({ ...georgia })
 
 		expect(again.points).toEqual(first.points)
 
@@ -54,18 +56,22 @@ describe('RegionIcon', () => {
 		expect(path.mock.calls.length).toBe(0)
 	})
 
-	it('shows no icon for an id that the atlas does not have', () => {
+	it('shows no icon for an id that the atlas does not have', async () => {
 		const georgia = findRegion('us', 'ga')
 
 		if (georgia === undefined) throw new Error('The registry has no Georgia.')
 
-		const { container } = render(h(RegionIcon, { region: { ...georgia, id: 'missing' } }))
+		const { container, rerender } = render(h(RegionIcon, { region: georgia }))
+
+		await waitFor(() => expect(container.querySelector('path')).toBeInTheDocument())
+
+		rerender(h(RegionIcon, { region: { ...georgia, id: 'missing' } }))
 
 		expect(container).toBeEmptyDOMElement()
 	})
 
-	it.each(COUNTRIES.us.regions)('draws $name to the edges of its box', (region) => {
-		const { left, top, width, height, points } = drawn(region)
+	it.each(COUNTRIES.us.regions)('draws $name to the edges of its box', async (region) => {
+		const { left, top, width, height, points } = await drawn(region)
 
 		const xs = points.map(([x = Number.NaN]) => x)
 
@@ -91,19 +97,21 @@ describe('RegionIcon', () => {
 		['hi', 'the larger islands of Hawaii', 7],
 		['va', 'Virginia with its Eastern Shore', 2],
 		['mi', 'the two peninsulas of Michigan', 2],
-	])('draws for %s %s', (key, _what, parts) => {
+	])('draws for %s %s', async (key, _what, parts) => {
 		const region = findRegion('us', key)
 
 		if (region === undefined) throw new Error(`The app has no state ${key}.`)
 
-		expect(drawn(region).parts).toBe(parts)
+		expect((await drawn(region)).parts).toBe(parts)
 	})
 
-	it('is hidden from a screen reader, because the name of the state is beside it', () => {
+	it('is hidden from a screen reader, because the name of the state is beside it', async () => {
 		const [region] = COUNTRIES.us.regions
 
 		if (region === undefined) throw new Error('The app has no states.')
 
-		expect(drawn(region).container.querySelector('svg')?.getAttribute('aria-hidden')).toBe('true')
+		expect((await drawn(region)).container.querySelector('svg')?.getAttribute('aria-hidden')).toBe(
+			'true',
+		)
 	})
 })

@@ -170,13 +170,18 @@ To add a country:
 
 1. Add its code to `CountryCode` in `src/countries/types.ts`.
    The type check then fails at each record that has no entry for the code.
-2. Add its folder, and its entry in `index.ts`, `atlases.ts`, and `server.ts` of `src/countries`.
+2. Add its folder, and its entry in `index.ts`, `atlases.ts`, `atlas-loader.tsx`, and `server.ts` of `src/countries`.
 3. Write its reader, or add its declared result.
    `createRaceReader` (`src/server/readers/race.ts`) reads one race from a few rules of the country, such as the seats that a race fills and the place that a row counts in.
 4. Add its elections to the registry.
 
 The registry says where the races of an office are (`depth`).
 An office has one race for the whole country, one in each region, or one in each district.
+
+The server can read all atlases from `atlases.ts`.
+The national map, its fields in the bar, and the region icons in search share a separate chunk for each country through `atlas-loader.tsx`.
+The map renders on the server.
+The browser loads the shapes of another country only when it needs them.
 
 The shapes of the US come from `us-atlas`.
 No package has the shapes of Brazil, so the repository holds them (`src/countries/br`).

@@ -322,9 +322,10 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		open()
 
-		await expect.poll(() => readDim(page)).toBe(0.5)
+		// The dim is whole when its travel ends, and the end event then lets the page go.
+		await expect.poll(() => page.hasAttribute('data-page-dim-held')).toBe(false)
 
-		expect(page).not.toHaveAttribute('data-page-dim-held')
+		expect(readDim(page)).toBe(0.5)
 	})
 
 	it('keeps the dim of the page when the overlay over the drawer closes', async () => {

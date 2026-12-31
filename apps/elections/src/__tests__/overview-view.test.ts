@@ -65,7 +65,7 @@ function show(view: ReactNode) {
 			client: new QueryClient(),
 			children: h(ElectionRacesProvider, {
 				races: [],
-				children: h(NationalAtlasProvider, { country: 'br', children: view }),
+				children: h(NationalAtlasProvider, { children: view }),
 			}),
 		}),
 	)

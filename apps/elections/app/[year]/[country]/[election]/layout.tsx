@@ -82,7 +82,7 @@ export default async function ElectionLayout({
 	return (
 		<ElectionRacesProvider races={races}>
 			<RaceSearchProvider>
-				<NationalAtlasProvider country={election.country}>
+				<NationalAtlasProvider>
 					<PageColumn
 						header={
 							<ElectionHeader election={election} search={<RaceSearch election={election} />} />

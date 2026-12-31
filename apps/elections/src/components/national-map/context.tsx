@@ -3,46 +3,47 @@
 import type { ReactNode } from 'react'
 import { useState } from 'react'
 import { createContext } from 'ui/core'
-import { COUNTRY_ATLASES } from '../../countries/atlases'
-import type { CountryCode, RegionAtlas } from '../../countries/types'
+import type { Atlases } from '../../countries/atlas-loader'
+import type { RegionAtlas } from '../../countries/types'
 
-/** The atlas that the national maps of an election draw, and the way to change it. */
+type AtlasChoice = {
+	/** The label of the chosen atlas, or `undefined` before the first choice. */
+	label: string | undefined
+	onAtlasChange: (label: string) => void
+}
+
+const [AtlasChoiceContext, useAtlasChoice] = createContext<AtlasChoice>('NationalAtlas', {
+	error: 'useNationalAtlas must be used within <NationalAtlasProvider>',
+})
+
+/**
+ * Holds the choice of the atlas that the national maps of an election draw. The
+ * Select of the atlas is in the bar under the header, and the map is in the
+ * page, so the state lives above both. It holds only a label: the map and the
+ * bar each read the shapes from the loader of the country (`ATLAS_LOADERS`), so
+ * the shapes stay out of the code of the layout.
+ */
+export function NationalAtlasProvider({ children }: { children: ReactNode }) {
+	const [label, setLabel] = useState<string>()
+
+	return (
+		<AtlasChoiceContext value={{ label, onAtlasChange: setLabel }}>{children}</AtlasChoiceContext>
+	)
+}
+
+/** The atlas that the national maps draw, and the way to change it. */
 export type NationalAtlas = {
-	/** The atlases of the country. A country whose regions cover the land once has one. */
-	atlases: readonly RegionAtlas[]
 	atlas: RegionAtlas
 	/** Draws the atlas with a label. */
 	onAtlasChange: (label: string) => void
 }
 
-const [NationalAtlasContext, useNationalAtlas] = createContext<NationalAtlas>('NationalAtlas', {
-	error: 'useNationalAtlas must be used within <NationalAtlasProvider>',
-})
-
 /**
- * Holds the atlas that the national maps of an election draw. The Select of the
- * atlas is in the bar under the header, and the map is in the page, so the state
- * lives above both.
+ * The chosen atlas of a country, from {@link NationalAtlasProvider}. It is the
+ * first atlas before the first choice.
  */
-export function NationalAtlasProvider({
-	country,
-	children,
-}: {
-	country: CountryCode
-	children: ReactNode
-}) {
-	const atlases = COUNTRY_ATLASES[country]
+export function useNationalAtlas(atlases: Atlases): NationalAtlas {
+	const { label, onAtlasChange } = useAtlasChoice()
 
-	const [label, setLabel] = useState(atlases[0].label)
-
-	const atlas = atlases.find((held) => held.label === label) ?? atlases[0]
-
-	return (
-		<NationalAtlasContext value={{ atlases, atlas, onAtlasChange: setLabel }}>
-			{children}
-		</NationalAtlasContext>
-	)
+	return { atlas: atlases.find((held) => held.label === label) ?? atlases[0], onAtlasChange }
 }
-
-/** The atlas of the national maps of the election, from {@link NationalAtlasProvider}. */
-export { useNationalAtlas }

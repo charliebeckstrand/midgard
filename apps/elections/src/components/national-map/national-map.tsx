@@ -4,6 +4,8 @@ import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
+import type { Atlases } from '../../countries/atlas-loader'
+import { ATLAS_LOADERS } from '../../countries/atlas-loader'
 import type { RegionAtlas } from '../../countries/types'
 import { winnerCategories } from '../../elections/parties'
 import { findRegionById } from '../../elections/regions'
@@ -70,12 +72,24 @@ const regionDetail = (row: RegionRow) => row.detail
  * the Select in the bar under the header sets (`NationalMapFields`). Under the
  * map, the closest races open the Drawer on their race.
  */
-export function NationalMap({ election, contest, rows, closest }: NationalMapProps) {
+export function NationalMap(props: NationalMapProps) {
+	const Atlases = ATLAS_LOADERS[props.election.country]
+
+	return <Atlases>{(atlases) => <AtlasMap {...props} atlases={atlases} />}</Atlases>
+}
+
+function AtlasMap({
+	election,
+	contest,
+	rows,
+	closest,
+	atlases,
+}: NationalMapProps & { atlases: Atlases }) {
 	const { step: addressStep, go } = useDrawerStep(election)
 
 	const step = shownStep(useElectionRaces(), addressStep)
 
-	const { atlas } = useNationalAtlas()
+	const { atlas } = useNationalAtlas(atlases)
 
 	const { geography, ids, aspect } = mapGeometry(atlas)
 
