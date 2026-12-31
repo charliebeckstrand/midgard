@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { COUNTRIES } from '../countries'
 import { OUTLINE_SIZE, findRegion } from '../elections/regions'
+import * as shapes from '../server/subregion-features'
 import { subregionCollection } from '../server/subregion-shapes'
 import { subregions } from '../server/subregions'
 
@@ -58,6 +59,55 @@ describe('subregions', () => {
 		const broken = counties.filter(({ path }) => /[Mla](?![-\d])/.test(path))
 
 		expect(broken.map(({ name }) => name)).toEqual([])
+	})
+
+	it('leaves the last line of each ring to the close command', () => {
+		const rings = counties.flatMap(({ path }) =>
+			path.split('M').filter((part) => part.includes('l')),
+		)
+
+		const broken = rings.filter((ring) => {
+			const all = points(ring)
+
+			const first = all[0]
+			const last = all.at(-1)
+
+			return !ring.endsWith('z') || (first?.[0] === last?.[0] && first?.[1] === last?.[1])
+		})
+
+		expect(broken.length).toBe(0)
+	})
+
+	it('omits a hole whose points round to one position and keeps the outer ring', () => {
+		const outer = [
+			[0, 0],
+			[100, 0],
+			[100, 100],
+			[0, 100],
+			[0, 0],
+		]
+		const hole = [
+			[50, 50],
+			[50, 51],
+			[51, 51],
+			[51, 50],
+			[50, 50],
+		]
+
+		const atlas = vi.spyOn(shapes, 'namedSubregions').mockReturnValueOnce([
+			{
+				type: 'Feature',
+				id: '13121',
+				properties: { name: 'Fulton' },
+				geometry: { type: 'Polygon', coordinates: [outer, hole] },
+			},
+		])
+
+		try {
+			expect(subregions('us')[0]?.path).toBe('M0 0l48 0 0 48-48 0z')
+		} finally {
+			atlas.mockRestore()
+		}
 	})
 
 	it('draws a dot for the city that the atlas draws as a point', () => {
