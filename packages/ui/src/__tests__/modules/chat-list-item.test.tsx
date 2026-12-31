@@ -1,4 +1,4 @@
-import { MotionGlobalConfig } from 'motion'
+import { MotionGlobalConfig, animateValue } from 'motion'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { ChatListItem } from '../../modules/chat'
 import { OffcanvasContext } from '../../primitives/offcanvas'
@@ -225,21 +225,17 @@ describe('ChatListItem', () => {
 		},
 	)
 
-	it('does not dip the mark when the consumer prevents the default of the press', async () => {
-		MotionGlobalConfig.skipAnimations = true
-
-		onTestFinished(() => {
-			MotionGlobalConfig.skipAnimations = false
-		})
-
+	it('does not dip the mark when the consumer prevents the default of the press', () => {
 		const { container } = renderUI(
 			<ChatListItem title="Active" current onPointerDown={(event) => event.preventDefault()} />,
 		)
 
-		fireEvent.pointerDown(getSlot(container, 'chat-list-item'))
+		vi.mocked(animateValue).mockClear()
 
-		// A dip writes its scale in a later frame.
-		await new Promise((resolve) => setTimeout(resolve, 100))
+		expect(fireEvent.pointerDown(getSlot(container, 'chat-list-item'))).toBe(false)
+
+		// The press starts the dip before Motion writes the scale in a later frame.
+		expect(animateValue).not.toHaveBeenCalled()
 
 		expect(getSlot(container, 'mark').style.scale).toBe('')
 	})
