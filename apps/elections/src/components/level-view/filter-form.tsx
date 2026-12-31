@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Button } from 'ui/button'
 import type { DatePickerRelativeValue } from 'ui/date-picker'
 import { DatePicker } from 'ui/date-picker'
@@ -12,6 +13,25 @@ import type { ListedElection } from '../../utilities/levels'
 import { STATUS_LABELS } from '../../utilities/levels'
 import type { Filter } from './filters'
 import { emptyFilter, filterCount, matchingElections, presets } from './filters'
+
+function DateFilter() {
+	const [open, setOpen] = useState(false)
+
+	return (
+		<Field name="date">
+			<Label>Date</Label>
+			<DatePicker
+				relative={{ presets, chips: false }}
+				placeholder="Any"
+				clearable
+				footer={{ clear: false }}
+				open={open}
+				onOpenChange={setOpen}
+				onValueChange={() => setOpen(false)}
+			/>
+		</Field>
+	)
+}
 
 function Choice({
 	name,
@@ -62,10 +82,7 @@ export function FilterForm({
 			<DrawerBody>
 				<Stack gap="lg">
 					<Choice name="country" choices={options.country} />
-					<Field name="date">
-						<Label>Date</Label>
-						<DatePicker relative={{ presets, chips: false }} placeholder="Any" clearable />
-					</Field>
+					<DateFilter />
 					<Choice name="status" choices={options.status} />
 				</Stack>
 			</DrawerBody>
