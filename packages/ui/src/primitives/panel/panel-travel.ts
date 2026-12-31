@@ -9,7 +9,9 @@ export type PanelEdge = 'top' | 'right' | 'bottom' | 'left' | 'start' | 'end'
 
 /** The motion of a panel (`ugoki.panel`). @internal */
 export type PanelMotion = {
-	/** The slide to the rest of the panel. */
+	/** The first slide of a drawer from its edge. */
+	drawerEnter: SpringOptions
+	/** The slide to rest of other panels, and the return after a swipe. */
 	enter: SpringOptions
 	/** The slide off the edge. */
 	exit: SpringOptions
@@ -328,12 +330,18 @@ export function createPanelTravel({
 	}
 
 	/** The places of a panel that slides over `reach` px from `from` to its rest or off its edge. */
-	function slide(reach: number, from: Place, to: Travel['to'], velocity: number): Place[] {
+	function slide(
+		reach: number,
+		from: Place,
+		to: Travel['to'],
+		velocity: number,
+		enter: SpringOptions,
+	): Place[] {
 		const start = from.away * reach
 
 		const offsets =
 			to === 'rest'
-				? buildSlide(motion.enter, { from: start, to: 0, end: 0, velocity })
+				? buildSlide(enter, { from: start, to: 0, end: 0, velocity })
 				: buildSlide(motion.exit, {
 						from: start,
 						to: reach + (reach - start) * LEAD,
@@ -364,7 +372,7 @@ export function createPanelTravel({
 		}))
 	}
 
-	function go(to: Travel['to'], velocity = 0, onEnd = () => {}) {
+	function go(to: Travel['to'], velocity = 0, onEnd = () => {}, enter = motion.enter) {
 		if (!panel || running?.to === to) return
 
 		const isStill = !running && velocity === 0
@@ -376,7 +384,7 @@ export function createPanelTravel({
 
 		const path = edge && measure(panel, edge)
 
-		const way = path ? slide(path.reach, from, to, velocity) : fade(from, to)
+		const way = path ? slide(path.reach, from, to, velocity, enter) : fade(from, to)
 
 		const [start] = way
 
@@ -418,6 +426,13 @@ export function createPanelTravel({
 		})
 	}
 
+	// Keep the first paint and the still frames on iPhone. A drawer that reverses an exit keeps the usual spring.
+	function startOpen() {
+		const enter = !running && panel?.dataset.slot === 'drawer' ? motion.drawerEnter : motion.enter
+
+		go('rest', 0, undefined, enter)
+	}
+
 	return {
 		setDim: (next) => {
 			dim = next
@@ -445,7 +460,7 @@ export function createPanelTravel({
 
 			if (!running) hold(place)
 
-			const cancel = afterPaint(() => go('rest'))
+			const cancel = afterPaint(startOpen)
 
 			return () => {
 				cancel()

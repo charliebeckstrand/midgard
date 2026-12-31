@@ -557,6 +557,61 @@ describe('the start of a travel', () => {
 
 	const isMoving = () => (readPanel()?.getAnimations().length ?? 0) > 0
 
+	// Read the animation clock so a slow test worker cannot change the result.
+	it('opens a drawer in under 400 ms and keeps the first frame still', async () => {
+		renderUI(drawer(true))
+
+		await expect.poll(isMoving).toBe(true)
+
+		const panel = getPanel()
+
+		const [animation] = panel.getAnimations()
+
+		expect(readWait(panel)).toBeCloseTo(33, 0)
+
+		expect(Number(animation?.effect?.getTiming().duration)).toBeLessThan(400)
+	})
+
+	it('keeps the usual spring when a drawer returns from a swipe or reverses an exit', async () => {
+		const panel = attach(document.createElement('div'))
+
+		panel.dataset.slot = 'drawer'
+		panel.style.cssText = 'position: fixed; bottom: 0; width: 40px; height: 400px'
+
+		const travel = createPanelTravel({
+			readEdge: () => 'bottom',
+			readReducedMotion: () => false,
+			motion: k.motion,
+		})
+
+		travel.open(panel, () => {}, true)
+
+		travel.drag(200)
+
+		travel.go('rest')
+
+		expect(Number(panel.getAnimations()[0]?.effect?.getTiming().duration)).toBeGreaterThan(400)
+
+		travel.grab()
+
+		travel.drag(0)
+
+		travel.go('hidden')
+
+		// Hold the exit well away from both ends so the distance back is the same on a slow machine.
+		const exit = panel.getAnimations()[0] as Animation
+
+		exit.pause()
+
+		exit.currentTime = Number(exit.effect?.getTiming().duration) * 0.75
+
+		travel.open(panel, () => {}, false)
+
+		await expect.poll(() => panel.getAnimations()[0]).not.toBe(exit)
+
+		expect(Number(panel.getAnimations()[0]?.effect?.getTiming().duration)).toBeGreaterThan(400)
+	})
+
 	it.each([
 		['a panel that slides', (open: boolean) => drawer(open)],
 		['a panel that fades', dialog],

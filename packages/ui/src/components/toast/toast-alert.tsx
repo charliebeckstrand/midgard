@@ -88,9 +88,9 @@ type ToastAlertProps = {
  * `role`, and slides in from the viewport edge. It drives the pause/resume/reset
  * lifecycle on pointer and focus.
  *
- * The slide is the slide of an overlay panel (`createPanelTravel`), so a toast
- * and a Drawer come in as one motion. The exit is not: an older toast leaves from
- * the middle of the stack, so it fades or collapses in its place.
+ * A toast slides in with the usual panel spring (`createPanelTravel`). A Drawer
+ * uses a faster spring. An older toast can leave from the middle of the stack,
+ * so it fades or collapses in place.
  *
  * @remarks `warning`/`error` use `role="alert"` (assertive, announces on
  * insertion). Other severities use `role="status"` and are mirrored through the
