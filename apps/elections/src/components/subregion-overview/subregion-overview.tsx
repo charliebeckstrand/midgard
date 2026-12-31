@@ -21,7 +21,7 @@ export type SubregionOverviewProps = {
 	offices: readonly OfficeRaces[]
 	/** The races of the subregion, or `undefined` while they load or after they fail. */
 	races: readonly SubregionRace[] | undefined
-	/** The races did not load, or `null`. */
+	/** A failed first read or refresh, or `null`. */
 	error: ReadError | null
 	/** The path of the page, for the address of each card. */
 	path: string
@@ -51,7 +51,7 @@ export function SubregionOverview({
 	path,
 	go,
 }: SubregionOverviewProps) {
-	if (error !== null) {
+	if (error !== null && races === undefined) {
 		return <RetryAlert description={`The results of ${name} did not load.`} error={error} />
 	}
 
@@ -65,12 +65,14 @@ export function SubregionOverview({
 		)
 	}
 
-	if (races.length === 0) return <Text tone="muted">No results yet.</Text>
-
 	const byRace = new Map(races.map((race) => [race.raceId, race]))
 
 	return (
 		<Stack gap="lg">
+			{error === null ? null : <RetryAlert error={error} refresh={null} />}
+
+			{races.length === 0 ? <Text tone="muted">No results yet.</Text> : null}
+
 			{offices.flatMap(({ entries }) =>
 				entries.flatMap((entry) => {
 					const race = byRace.get(entry.raceId)

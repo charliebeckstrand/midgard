@@ -21,6 +21,7 @@ import type { SubregionResults } from '../types'
 import { readEntries } from '../utilities/results'
 import acreRunoff from './fixtures/br-ac-president-runoff.json'
 import brPresident from './fixtures/br-president.json'
+import { deferred } from './fixtures/deferred'
 import gaSenate from './fixtures/ga-senate.json'
 import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
@@ -902,6 +903,89 @@ describe('ElectionDrawer', () => {
 		expect(screen.queryByText('General election')).toBeNull()
 	})
 
+	it('keeps the first load error during Retry after a switch to another race', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+		const client = new QueryClient({
+			defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+		})
+		const view = render(drawer(client))
+
+		vi.mocked(fetchRace).mockRejectedValueOnce(new Error('Race unavailable'))
+
+		window.history.pushState(null, '', '/2026/us/midterms?region=ga&office=house&district=06')
+
+		view.rerender(drawer(client))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+
+		await waitFor(() =>
+			expect(screen.getByRole('alert').querySelector('button')).toHaveAttribute(
+				'aria-busy',
+				'true',
+			),
+		)
+
+		expect(screen.getByRole('alert')).toHaveTextContent('The details of this race did not load.')
+	})
+
+	it('keeps the race and county search on a failed refresh until Retry succeeds', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
+
+		const pending = deferred<typeof georgia>()
+
+		vi.mocked(fetchRace)
+			.mockRejectedValueOnce(new Error('Refresh failed'))
+			.mockReturnValueOnce(pending.promise)
+
+		render(drawer(new QueryClient({ defaultOptions: { queries: { retry: false } } })))
+
+		const alert = await screen.findByRole('alert')
+
+		expect(alert).toHaveTextContent('Couldn’t refresh results.')
+
+		expect(alert.className).toContain('amber')
+
+		expect(alert.querySelector('svg')).toBeNull()
+
+		expect(alert.querySelector('time')).toHaveAttribute('datetime', georgia.data.updated)
+
+		expect(screen.getByText('Unknown')).toBeInTheDocument()
+
+		fireEvent.click(screen.getByRole('radio', { name: 'By county' }))
+
+		expect(screen.getByRole('combobox', { name: 'Search counties' })).toBeEnabled()
+
+		fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+		await waitFor(() =>
+			expect(screen.getByRole('alert').querySelector('button')).toHaveAttribute(
+				'aria-busy',
+				'true',
+			),
+		)
+
+		act(() => pending.resolve(georgia))
+
+		await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+
+		expect(fetchRace).toHaveBeenCalledTimes(2)
+	})
+
+	it('keeps the county votes and the refresh warning on a race in a county', async () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate&county=13121')
+
+		vi.mocked(fetchRace).mockRejectedValueOnce(new Error('Refresh failed'))
+
+		render(drawer(new QueryClient({ defaultOptions: { queries: { retry: false } } })))
+
+		expect(await screen.findByRole('alert')).toHaveTextContent('Couldn’t refresh results.')
+
+		expect(screen.getByRole('dialog', { name: /Fulton/ })).toBeInTheDocument()
+
+		expect(screen.getByText('Jon Ossoff')).toBeInTheDocument()
+	})
+
 	it('shows an error with a Retry when the race does not load, and the race after a Retry', async () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 
@@ -1086,14 +1170,14 @@ describe('ElectionDrawer', () => {
 		})
 
 		/** Opens the overview of Fulton on a seed. */
-		const open = (data: SubregionResults | null) => {
+		const open = (data: SubregionResults | null, client = new QueryClient()) => {
 			window.history.replaceState(null, '', '/2026/us/midterms?region=ga&county=13121')
 
 			const place = { kind: 'subregion' as const, region: 'ga', id: '13121', results: seed(data) }
 
 			return render(
 				h(QueryClientProvider, {
-					client: new QueryClient(),
+					client,
 					children: h(ElectionRacesProvider, {
 						races,
 						children: h(RaceSearchProvider, {
@@ -1103,6 +1187,24 @@ describe('ElectionDrawer', () => {
 				}),
 			)
 		}
+
+		it('keeps the cards after a failed refresh and clears the warning on Retry', async () => {
+			vi.mocked(fetchSubregionResults)
+				.mockRejectedValueOnce(new Error('Refresh failed'))
+				.mockResolvedValueOnce(seed(fulton))
+
+			open(fulton, new QueryClient({ defaultOptions: { queries: { retry: false } } }))
+
+			expect(await screen.findByRole('alert')).toHaveTextContent(
+				'Showing the last available results.',
+			)
+
+			expect(screen.getByText('House 5th District')).toBeInTheDocument()
+
+			fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+			await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+		})
 
 		it('shows a card of each race there, and a card opens the race in the county', () => {
 			open(fulton)

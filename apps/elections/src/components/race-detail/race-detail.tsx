@@ -60,8 +60,7 @@ export type RaceDetailProps = {
 	/** The race with its subregions, or `undefined` while it loads or after it fails. */
 	race: Race | undefined
 	/**
-	 * The race did not load, or `null`. An alert with a Retry button then shows
-	 * under the Segment, and the subregion map stops its pulse.
+	 * A failed read, or `null`. A failed refresh keeps the map and votes in view.
 	 */
 	error: ReadError | null
 	/** The query of the search of the candidates, which filters them on the overview. */
@@ -192,6 +191,21 @@ function RaceOverview({ entry, race, query }: Pick<RaceDetailProps, 'entry' | 'r
 	)
 }
 
+/** A failed read of a race, on the race itself or in one of its subregions. */
+export function RaceAlert({
+	entry,
+	race,
+	error,
+}: Pick<RaceDetailProps, 'entry' | 'race' | 'error'>) {
+	if (error === null) return null
+
+	return race === undefined ? (
+		<RetryAlert description="The details of this race did not load." error={error} />
+	) : (
+		<RetryAlert error={error} refresh={{ updated: race.updated, zone: entry.region.zone }} />
+	)
+}
+
 /** The count for the results in view. The call always belongs to the race. */
 export function RaceFooter({
 	entry,
@@ -279,7 +293,7 @@ export function RaceDetail({
 		region: entry.region,
 		whole: entry.district === null,
 		subregions: rows,
-		failed: error !== null,
+		failed: race === undefined && error !== null,
 		onSubregion,
 		shapes,
 	}
@@ -295,9 +309,7 @@ export function RaceDetail({
 				</Segment>
 			)}
 
-			{error === null ? null : (
-				<RetryAlert description="The details of this race did not load." error={error} />
-			)}
+			<RaceAlert entry={entry} race={race} error={error} />
 
 			{view === 'overview' ? <RaceOverview entry={entry} race={race} query={query} /> : null}
 
