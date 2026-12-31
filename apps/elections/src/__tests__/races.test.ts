@@ -3,6 +3,7 @@ import { CivicUnavailable } from '../server/civic'
 import { nationalRace, race } from '../server/races'
 import acre from './fixtures/br-ac-governor-runoff.json'
 import matoGrosso from './fixtures/br-mt-senate.json'
+import brazilSenate from './fixtures/br-senate.json'
 import gaSenate from './fixtures/ga-senate.json'
 import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
@@ -43,6 +44,18 @@ afterEach(() => {
 })
 
 describe('nationalRace', () => {
+	it('rejects another country before it requests the state races of the aggregate', async () => {
+		const fetch = stubCivic(async () => Response.json(brazilSenate))
+
+		await expect(nationalRace(87528, 'us')).rejects.toThrow(
+			'Race 87528 names country br instead of us.',
+		)
+
+		expect(fetch).toHaveBeenCalledOnce()
+
+		expect(cacheLife).not.toHaveBeenCalled()
+	})
+
 	it('keeps a national race for hours once each race is called at 99.9% reporting', async () => {
 		const regions = Object.entries(senate.region_results).map(([key, region]) => [
 			key,
@@ -58,7 +71,7 @@ describe('nationalRace', () => {
 
 		stubCivic(async () => Response.json({ ...senate, region_results: Object.fromEntries(regions) }))
 
-		await nationalRace(87528)
+		await nationalRace(87528, 'us')
 
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('hours')
 	})
@@ -66,7 +79,7 @@ describe('nationalRace', () => {
 	it('reads a national race, and the cache keeps it while the count goes on', async () => {
 		stubCivic(async () => Response.json(senate))
 
-		const read = await nationalRace(87528)
+		const read = await nationalRace(87528, 'us')
 
 		expect(read.regions.length).toBeGreaterThan(0)
 
@@ -78,7 +91,7 @@ describe('nationalRace', () => {
 	it('takes the result of a region from its runoff', async () => {
 		stubCivic(async (url) => Response.json(String(url).endsWith('/race/192000') ? runoff : house))
 
-		const read = await nationalRace(87524, { 'la-05': 192000 })
+		const read = await nationalRace(87524, 'us', { 'la-05': 192000 })
 
 		expect(read.regions.find((region) => region.key === 'la-05')?.raceId).toBe(192000)
 
@@ -95,7 +108,7 @@ describe('nationalRace', () => {
 	])('rejects a House runoff with %s', async (_, answer) => {
 		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? answer : house))
 
-		await expect(nationalRace(87524, { 'la-05': 192000 })).rejects.toThrow(
+		await expect(nationalRace(87524, 'us', { 'la-05': 192000 })).rejects.toThrow(
 			'Runoff 192000 does not match region la-05.',
 		)
 
@@ -105,7 +118,7 @@ describe('nationalRace', () => {
 	it('rejects a state runoff that names a district', async () => {
 		stubCivic(async (url) => Response.json(String(url).endsWith('/192000') ? runoff : senate))
 
-		await expect(nationalRace(87528, { la: 192000 })).rejects.toThrow(
+		await expect(nationalRace(87528, 'us', { la: 192000 })).rejects.toThrow(
 			'Runoff 192000 does not match region la.',
 		)
 	})
@@ -115,7 +128,7 @@ describe('nationalRace', () => {
 
 		stubCivic(async (url) => Response.json(String(url).endsWith('/162820') ? brazil : governors))
 
-		await expect(nationalRace(87535, { ma: 162820 })).rejects.toThrow(
+		await expect(nationalRace(87535, 'us', { ma: 162820 })).rejects.toThrow(
 			'Runoff 162820 does not match the country of race 87535.',
 		)
 	})
@@ -130,7 +143,7 @@ describe('nationalRace', () => {
 
 		const message = 'civicAPI answered 503 for race 192000. Race 87524 needs it for a runoff.'
 
-		await expect(nationalRace(87524, { 'la-05': 192000 })).rejects.toThrow(message)
+		await expect(nationalRace(87524, 'us', { 'la-05': 192000 })).rejects.toThrow(message)
 
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('seconds')
 
@@ -142,7 +155,7 @@ describe('nationalRace', () => {
 	it('throws an answer that is not OK, and the cache keeps it for seconds', async () => {
 		stubCivic(async () => new Response(null, { status: 522 }))
 
-		await expect(nationalRace(87528)).rejects.toThrow('civicAPI answered 522 for race 87528.')
+		await expect(nationalRace(87528, 'us')).rejects.toThrow('civicAPI answered 522 for race 87528.')
 
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('seconds')
 	})
@@ -157,7 +170,7 @@ describe('nationalRace', () => {
 		const message =
 			'civicAPI did not answer for race 87528 (Error: connect ECONNREFUSED 1.2.3.4:443).'
 
-		await expect(nationalRace(87528)).rejects.toThrow(message)
+		await expect(nationalRace(87528, 'us')).rejects.toThrow(message)
 
 		expect(cacheLife).toHaveBeenCalledExactlyOnceWith('seconds')
 
@@ -174,7 +187,7 @@ describe('nationalRace', () => {
 
 		stubCivic(() => Promise.reject(new TypeError('fetch failed', { cause })))
 
-		await expect(nationalRace(87528)).rejects.toThrow(
+		await expect(nationalRace(87528, 'us')).rejects.toThrow(
 			'civicAPI did not answer for race 87528 (Error: connect ECONNREFUSED 1.2.3.4:443, Error: connect ECONNREFUSED 1.2.3.5:443).',
 		)
 	})
@@ -194,7 +207,7 @@ describe('nationalRace', () => {
 				}),
 		)
 
-		const read = nationalRace(87528)
+		const read = nationalRace(87528, 'us')
 
 		deadline.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError'))
 
@@ -218,7 +231,7 @@ describe('nationalRace', () => {
 			return new Response(body, { status: 200 })
 		})
 
-		await expect(nationalRace(87528)).rejects.toThrow(
+		await expect(nationalRace(87528, 'us')).rejects.toThrow(
 			'civicAPI broke off the answer for race 87528 (TypeError: terminated).',
 		)
 
@@ -287,7 +300,9 @@ describe('race', () => {
 
 		await expect(race(87087)).rejects.toThrow('Race 87087 names no country of the app.')
 
-		await expect(nationalRace(87528)).rejects.toThrow('Race 87528 names no country of the app.')
+		await expect(nationalRace(87528, 'us')).rejects.toThrow(
+			'Race 87528 names no country of the app.',
+		)
 
 		expect(cacheLife).not.toHaveBeenCalled()
 	})

@@ -62,16 +62,18 @@ async function unwrap<T>(read: Promise<Read<T>>): Promise<T> {
  * of the country needs (`regionRaceIds`).
  *
  * @param id - The id of the national race.
+ * @param country - The country of the election in the registry.
  * @param runoffs - The race of the runoff of each region that has one, by the
  * key of the region. The region takes its result from the runoff.
  * @param runoff - The runoff of a race for the whole country.
  */
 export function nationalRace(
 	id: number,
+	country: CountryCode,
 	runoffs: Readonly<Record<string, number>> = {},
 	runoff: number | null = null,
 ): Promise<NationalRace> {
-	return unwrap(cachedNationalRace(id, runoffs, runoff))
+	return unwrap(cachedNationalRace(id, country, runoffs, runoff))
 }
 
 /** One race of a region or a district, with its subregions. */
@@ -145,14 +147,15 @@ async function readRegionRace(id: number, runoffKey?: string): Promise<Read<Regi
  * Reads a national race from civicAPI, with the race of each region that its
  * reader needs. It sets no cache life, as `readRegionRace`.
  */
-async function readNational(
-	id: number,
-): Promise<Read<{ country: CountryCode; race: NationalRace }>> {
+async function readNational(id: number, country: CountryCode): Promise<Read<NationalRace>> {
 	const read = await fetchRace(id)
 
 	if (!read.ok) return read
 
-	const country = readCountry(id, read.raw)
+	const source = readCountry(id, read.raw)
+
+	if (source !== country)
+		throw new Error(`Race ${id} names country ${source} instead of ${country}.`)
 
 	const reader = countryReader(id, country)
 
@@ -170,11 +173,12 @@ async function readNational(
 		races.push(each.value)
 	}
 
-	return { ok: true, value: { country, race: reader.readNationalRace(id, read.raw, races) } }
+	return { ok: true, value: reader.readNationalRace(id, read.raw, races) }
 }
 
 async function cachedNationalRace(
 	id: number,
+	country: CountryCode,
 	runoffs: Readonly<Record<string, number>>,
 	runoff: number | null,
 ): Promise<Read<NationalRace>> {
@@ -183,8 +187,8 @@ async function cachedNationalRace(
 	// Each race comes from civicAPI, not from the cache of the race, whose
 	// entry can be old already. This entry would then serve it after its time.
 	const [read, second, ...rounds] = await Promise.all([
-		readNational(id),
-		runoff === null ? null : readNational(runoff),
+		readNational(id, country),
+		runoff === null ? null : readNational(runoff, country),
 		...Object.entries(runoffs).map(async ([key, raceId]) => ({
 			key,
 			read: await readRegionRace(raceId, key),
@@ -202,15 +206,14 @@ async function cachedNationalRace(
 
 		const { region, race } = round.read.value
 
-		if (region.country !== read.value.country) {
+		if (region.country !== country) {
 			throw new Error(`Runoff ${race.id} does not match the country of race ${id}.`)
 		}
 
 		held.set(round.key, race)
 	}
 
-	const national =
-		second === null ? read.value.race : applyCountryRunoff(read.value.race, second.value.race)
+	const national = second === null ? read.value : applyCountryRunoff(read.value, second.value)
 
 	const race = applyRunoffs(national, held)
 
