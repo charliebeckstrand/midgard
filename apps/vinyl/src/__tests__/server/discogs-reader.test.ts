@@ -159,6 +159,37 @@ describe('readAlbums', () => {
 
 		expect(albums[1]).toMatchObject({ artist: 'Chevelle', title: 'Point', year: 1999 })
 	})
+
+	it('keeps the first title, the first available cover and the order of the pressings', () => {
+		const albums = readAlbums([
+			{ id: 3, master_id: 10, title: 'Radiohead - Kid A' },
+			{ id: 2, title: 'Muse - Drones' },
+			{
+				id: 1,
+				master_id: 10,
+				title: 'Radiohead - Kid A (Reissue)',
+				cover_image: 'front',
+				thumb: 'small',
+			},
+			{
+				id: 4,
+				master_id: 10,
+				title: 'Radiohead - Kid A Deluxe',
+				cover_image: 'other',
+				thumb: 'second',
+			},
+		])
+
+		expect(albums).toMatchObject([
+			{
+				id: '10',
+				title: 'Kid A',
+				cover: { url: 'front', thumbnail: 'small' },
+				pressings: [{ id: '3' }, { id: '1' }, { id: '4' }],
+			},
+			{ id: 'r2', pressings: [{ id: '2' }] },
+		])
+	})
 })
 
 describe('byRelevance', () => {
