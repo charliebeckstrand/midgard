@@ -374,6 +374,22 @@ it('keeps the choice for an album with one pressing', async () => {
 	expect(field).toHaveTextContent('United pressing')
 })
 
+it('reads only the release and shows no loader for other pressings when it has no master', async () => {
+	setup(makeAlbum({ id: 'r42', pressings: [makePressing({ id: '42' })] }))
+
+	await screen.findByText('Bodysnatchers')
+
+	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('42', expect.anything())
+
+	expect(fetchAlbum).not.toHaveBeenCalled()
+
+	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
+
+	expect(await screen.findByText('United States, 2008')).toBeInTheDocument()
+
+	expect(screen.queryByText('Loading pressings')).toBeNull()
+})
+
 it('has a loader at the end of the list until the other pressings load', async () => {
 	let resolve = (_album: Album) => {}
 
@@ -396,12 +412,12 @@ it('has a loader at the end of the list until the other pressings load', async (
 	expect(screen.queryByText('Loading pressings')).toBeNull()
 })
 
-it('loads the other pressings while the pressing still loads', async () => {
+it('loads the other pressings of a master with one match while the pressing still loads', async () => {
 	const answer = holdRelease()
 
 	vi.mocked(fetchAlbum).mockResolvedValue(makeAlbum({ pressings: [british, makePressing()] }))
 
-	setup()
+	setup(makeAlbum({ id: '42' }))
 
 	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
 

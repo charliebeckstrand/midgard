@@ -144,6 +144,9 @@ It stays when the user lets go of the last record.
 The first fact of an album of the catalog is the choice of its pressing (`src/components/release-drawer/pressing-field.tsx`).
 It is there from the start, also for an album with one pressing, so the page does not move when the other pressings load.
 While they load, the open list ends with a loader.
+A release with no master on Discogs is an album of its own.
+For that release, the page skips the request for other pressings and the list has no loader.
+
 One press adds a pressing of the catalog, with no form.
 The press does not wait for the page: `useAddRecord` reads what is not there yet, and then adds the record.
 It does so also when the user leaves the album, and the button then still has its loader when the user comes back.

@@ -9,6 +9,7 @@ import type {
 	VinylGrade,
 	VinylRecord,
 } from '../types'
+import { albumId } from '../utilities/is-id'
 import { splitNote } from '../utilities/pressing-text'
 
 /** An artist as Discogs credits it. */
@@ -238,19 +239,6 @@ export function byRelevance(results: readonly ScoredResult[]): ResultJson[] {
 	return results
 		.toSorted((one, other) => other.named - one.named || compareOwners(one.result, other.result))
 		.map(({ result }) => result)
-}
-
-/** The part of an id that tells a pressing with no album from an album. */
-const SINGLE = 'r'
-
-/** The id of the album of a pressing. A pressing with no album is an album of its own. */
-export function albumId(releaseId: number, masterId: number | undefined): string {
-	return masterId ? String(masterId) : `${SINGLE}${releaseId}`
-}
-
-/** The id of the pressing that is an album of its own, or `undefined` for the id of an album. */
-export function singleId(album: string): string | undefined {
-	return album.startsWith(SINGLE) ? album.slice(SINGLE.length) : undefined
 }
 
 /** The artist and the title of a result. The names of two artists have a comma between them, each with its own number. */

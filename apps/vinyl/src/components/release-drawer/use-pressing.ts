@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useAlbum, useRelease } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { Album, Pressing, VinylRecord } from '../../types'
+import { singleId } from '../../utilities/is-id'
 import { sortPressings } from '../../utilities/pressing-text'
 import { readerCountry } from '../../utilities/reader-country'
 
@@ -63,15 +64,18 @@ export function usePressing(album: Album, scanned: boolean) {
 
 	const release = useRelease(id)
 
-	const full = useAlbum(album.id, !sameBarcode)
+	// A release with no master is its own album. Its list has no other pressing.
+	const loadPressings = !sameBarcode && singleId(album.id) === undefined
+
+	const full = useAlbum(album.id, loadPressings)
 
 	const pressings =
-		full.data && !sameBarcode ? sortPressings(joinPressings(full.data, album), country) : matches
+		full.data && loadPressings ? sortPressings(joinPressings(full.data, album), country) : matches
 
 	return {
 		pressings,
 		/** Whether the full list still loads. */
-		loadingPressings: !sameBarcode && full.isPending,
+		loadingPressings: loadPressings && full.isPending,
 		/** The pressing that shows. */
 		pressing: pressings.find((one) => one.id === id),
 		/** The query of everything that the catalog tells about it. */
