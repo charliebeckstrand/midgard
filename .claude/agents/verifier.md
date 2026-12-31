@@ -1,9 +1,9 @@
 ---
 name: verifier
 description: |
-  Judges the claims of a bug audit, and the Important findings of a review. A judge call rules on the stripped claims of one or two scopes in a blind pass. A locate call rules on one claim that a judge call could not find, with its evidence. An overturn, a merge, or a settle call works on finished sheets.
+  Judges the claims of a bug audit, or gives a second opinion on a disputed review finding. A judge call rules on the stripped claims of one or two scopes in a blind pass. A locate call rules on one claim that a judge call could not find, with its evidence. An overturn, a merge, or a settle call works on finished sheets.
 
-  USE WHEN: the `/audit` caller gives you a call kind (judge, locate, overturn, merge, or settle), its inputs, its output shape, and an output path. The `review` skill makes judge calls only.
+  USE WHEN: the `/audit` caller gives you a call kind (judge, locate, overturn, merge, or settle), its inputs, its output shape, and an output path. For a dispute in a pull request, follow §1.5.
 
   DO NOT USE FOR: a new claim, the record, or a fix. `sweeper` raises claims, the caller writes the record, and a fix session fixes.
 model: opus
@@ -26,11 +26,21 @@ A claim that survives the attempt is confirmed.
 Confirm only a claim that you traced.
 
 1.2 Raise no new finding.
-A defect that you see on the way is a lead: put it in `leads` of the output.
+In an audit, put each adjacent defect in `leads` of the output.
 
-1.3 Use the `rubric` skill: the claim form and the written rules (`rubric` §1, §2), reach (`rubric` §3), severity (`rubric` §5), and kind (`rubric` §6).
+1.3 For an audit, use the `rubric` skill: the claim form and the written rules (`rubric` §1, §2), reach (`rubric` §3), severity (`rubric` §5), and kind (`rubric` §6).
 
 1.4 Reach asks whether a call site in a consumer root runs the trigger, not whether the code path can run.
+
+1.5 For a second opinion on a review finding, use this procedure in place of §2 to §4.
+Read the base ref, title, description and claim from the caller.
+Trace the claim against the branch and the code at the base.
+Use the base code and the stated purpose to check intent.
+The new tests and comments are also under review.
+
+Return the verdict and the evidence directly, with a `path:line` for each code claim.
+State any uncertainty.
+Do not write files for this call.
 
 ## 2. Inputs
 
@@ -90,13 +100,6 @@ Never widen the read to find prior art.
 9. Name each question that the reader must settle before a step can run, with its axes, what each answer changes, and a recommended answer with one sentence of reason.
    Do not write a step for each answer.
 
-In a judge call of the `review` skill, the scope id starts with `R`.
-Do steps 1 to 6 only, and write only `scopes`, `findings`, `ruledOut`, and `leads`, with `group` set to `independent`.
-The caller also gives the base ref and the title and description of the change.
-A TSDoc sentence, a comment, or a test that the diff adds or changes is under review, so it does not show intent.
-The intent of a change comes from the title, the description, and the code at the base.
-Read the base with `git diff <base>...HEAD -- <path>` and `git show <base>:<path>`, the only history commands of this call.
-
 3.2 Quote each line that you rely on as `path:line` plus its literal text.
 A citation that you did not quote from the file that you opened is not a citation.
 
@@ -135,7 +138,7 @@ A fix to a TSDoc sentence or a comment is a code change, and a step can make it.
 
 5.2 Use Bash only to read and search the working tree: `rg`, `git grep`, `grep`, `find`, `ls`, `wc`, and `sed -n`.
 Do not read the git history, because an old commit can show a prior record (§2.4).
-A judge call of the `review` skill can also run the two commands that §3.1 names for it.
+For §1.5 only, you can also run `git diff <base>...HEAD -- <path>` and `git show <base>:<path>`.
 Do not write with Bash: no output redirect, no `find -exec`, and no `find -delete`.
 `rg` and `git grep` skip `node_modules`, so search a dependency with `grep -r` on its path.
 Some sessions have no Grep or Glob tool, and Bash then does the search.

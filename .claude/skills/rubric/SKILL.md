@@ -1,13 +1,13 @@
 ---
 name: rubric
-description: Defines what a defect is, and how to grade one, for the audits and reviews of Midgard. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper, verifier, and reviewer agents preload it, and `/audit` and the rules of the `review` skill cite it.
+description: Defines defects and grades for Midgard audits. It gives the claim form, the written rules that a claim can quote, reach, the lenses, the severity levels, the kinds, and the fix order. The sweeper and verifier agents preload it. Pull request reviews use the exclusions and the polish list.
 user-invocable: false
 ---
 
 # Rubric
 
-This skill is the one definition of a defect for `/audit`, the `sweeper` and `verifier` agents, and a review by the [`review`](../review/rules.md) rules.
-Each of them cites a section here, and none keeps its own copy.
+This skill defines a defect for `/audit` and the `sweeper` and `verifier` agents.
+The [review rules](../review/rules.md) use the exclusions in §2 and the polish list in §6.3.
 
 ## 1. Claim
 
