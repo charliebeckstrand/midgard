@@ -45,7 +45,7 @@ One race of a state gives its counties.
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
 The reader checks that each state returns the race that the aggregate names for it before it counts seats.
-It reads them from civicAPI and not from the cache of each race, whose entry can be old already.
+It reads the state races from civicAPI because a cached result can be out of date.
 Each national race reads up to 14 of the 27 states at a time.
 The runoffs start with the national race and have their own reads.
 

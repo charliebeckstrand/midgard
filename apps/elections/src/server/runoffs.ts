@@ -2,7 +2,7 @@ import type { Candidate, NationalRace, PartySeats, Race, RegionRace } from '../t
 import { winningCandidates } from '../utilities/race-math'
 import { newestUpdate } from '../utilities/results'
 
-/** Keep each result once, in the order of the source. */
+/** Index regions in source order. A repeated key or race id throws. */
 function indexRegions(race: NationalRace) {
 	const regions = new Map<string, RegionRace>()
 	const ids = new Set<number>()
