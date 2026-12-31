@@ -24,7 +24,7 @@ A failure in a test that the change reaches is real until you find its cause.
 If you dispute a finding, explain why with evidence in the discussion.
 
 2.2 Fix each accepted finding, even a Nit.
-Push each branch fix as soon as it passes the checks.
+Push each branch fix as soon as it passes the gate.
 For a change to the title or description alone, edit the pull request directly.
 If the finding has a thread, resolve it after you verify the fix.
 
