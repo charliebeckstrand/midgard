@@ -44,26 +44,44 @@ export async function officeSubregions(
 	return only !== undefined && parts.length === 1 ? only : partySubregions(parts)
 }
 
-/** The visible map on the first paint, with the time of the vote read. */
+/** The visible map with the time of the vote read. */
 export type OfficeMapSeed = {
 	shapes: MapFeatureCollection
 	rows: Seed<SubregionRow[]>
 }
 
+/** A slow district count can finish in the same response after the cards. */
+export type OfficeMapRead = OfficeMapSeed | null | { pending: Promise<OfficeMapSeed | null> }
+
+/** Give a warm district map a short chance to join the first paint. */
+const DISTRICT_WAIT_MS = 200
+
 /** Keep large maps out of the HTML so Messages can show a link preview. */
-export async function officeMapSeed(
-	region: Region,
-	office: RegionOffice,
-): Promise<OfficeMapSeed | null> {
+export async function officeMapSeed(region: Region, office: RegionOffice): Promise<OfficeMapRead> {
 	const shapes = subregionCollection(region)
 
 	if (shapes.features.length > SEED_LIMIT) return null
 
 	await connection()
 
-	const rows = await optionalRead(readResult(() => officeRows(region, office)))
+	const pending = optionalRead(readResult(() => officeRows(region, office))).then((rows) =>
+		rows === null ? null : { shapes, rows },
+	)
 
-	return rows === null ? null : { shapes, rows }
+	if (office.entries.length <= 1) return pending
+
+	// Only the wait for the cards ends. Keep the read alive for the streamed map.
+	let timer: ReturnType<typeof setTimeout> | undefined
+
+	const deadline = new Promise<OfficeMapRead>((resolve) => {
+		timer = setTimeout(() => resolve({ pending }), DISTRICT_WAIT_MS)
+	})
+
+	try {
+		return await Promise.race([pending, deadline])
+	} finally {
+		clearTimeout(timer)
+	}
 }
 
 /** The same map rows for the page and the API. */

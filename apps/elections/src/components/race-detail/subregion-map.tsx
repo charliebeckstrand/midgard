@@ -35,6 +35,8 @@ export type SubregionMapProps = {
 	 * @defaultValue 'auto'
 	 */
 	aspectRatio?: number | 'auto'
+	/** Keep one legend row on district maps, even with fewer than two leaders. */
+	legend?: true | undefined
 	/**
 	 * The subregion shapes of the region, which the page read on the server, so
 	 * the first paint draws the map. Omit it to read them in the browser.
@@ -94,6 +96,7 @@ export function SubregionMap({
 	label,
 	region,
 	whole,
+	legend,
 	subregions,
 	failed = false,
 	onSubregion,
@@ -135,6 +138,7 @@ export function SubregionMap({
 			aria-label={`${label} results by ${COUNTRIES[region.country].subregion?.slug}`}
 			geography={geography}
 			projection="identity"
+			legend={legend}
 			aspectRatio={aspectRatio}
 			loading={subregions === undefined && !failed}
 			regionKey="id"

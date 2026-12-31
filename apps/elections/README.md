@@ -351,8 +351,12 @@ A county can be in more than one district, so a click on it opens nothing.
 The map has the ratio of the state, so its frame has its final size in the first paint.
 
 On a direct visit, the server supplies the outlines and county results of the visible office.
-The first paint includes the colors and the legend.
-A cold page can wait for one read per district, up to eight at once.
+The first paint includes the colors and the legend when the map is ready.
+For an office with several districts, the server reads up to eight districts at once.
+If the county results take more than 200 ms, the page sends the district cards with a placeholder for the map.
+The same response sends the map when all district reads finish.
+The browser starts no extra request while it waits.
+
 For a link with a region in the query, the Drawer takes priority.
 For that link, a map with more than 300 subregions, or a switch to another office, the browser loads the map.
 If civicAPI cannot supply the map on the server, the browser tries again.

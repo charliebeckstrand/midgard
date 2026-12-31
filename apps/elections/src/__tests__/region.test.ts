@@ -1,12 +1,15 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, onTestFinished, vi } from 'vitest'
 import { US_READER } from '../countries/us/reader'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
+import { CivicUnavailable } from '../server/civic'
 import { race } from '../server/races'
 import { officeMapSeed, regionOffices } from '../server/region'
 import { readEntries } from '../utilities/results'
+import { deferred } from './fixtures/deferred'
 import house from './fixtures/house.json'
 
+vi.mock('next/server', () => ({ connection: async () => undefined }))
 vi.mock('../server/races', () => ({ race: vi.fn(async () => ({ subregions: [], updated: null })) }))
 
 const election = findElection('2026', 'us', 'midterms')
@@ -41,4 +44,73 @@ it('leaves a map of 853 municipalities to the browser without a detail read', as
 	expect(await officeMapSeed(region, office)).toBeNull()
 
 	expect(race).not.toHaveBeenCalled()
+})
+
+describe('the first paint of a district map', () => {
+	const [office] = regionOffices([result], georgia)
+
+	if (!office) throw new Error('Missing Georgia House.')
+
+	it('includes a fast map and leaves no timer', async () => {
+		vi.useFakeTimers()
+		onTestFinished(() => {
+			vi.useRealTimers()
+		})
+
+		const seed = await officeMapSeed(georgia, office)
+
+		expect(seed).toHaveProperty('shapes.features.length', 159)
+
+		expect(vi.getTimerCount()).toBe(0)
+	})
+
+	it('lets the cards through after 200 ms and finishes the same district reads', async () => {
+		vi.useFakeTimers()
+		onTestFinished(() => {
+			vi.useRealTimers()
+		})
+
+		const last = deferred<void>()
+
+		const read = vi.mocked(race).getMockImplementation()
+
+		if (!read) throw new Error('Missing race reader.')
+
+		vi.mocked(race).mockImplementationOnce(async (id) => {
+			await last.promise
+
+			return read(id)
+		})
+
+		const ready = vi.fn()
+		const request = officeMapSeed(georgia, office).then((seed) => {
+			ready()
+
+			return seed
+		})
+
+		await vi.advanceTimersByTimeAsync(199)
+
+		expect(ready).not.toHaveBeenCalled()
+
+		await vi.advanceTimersByTimeAsync(1)
+
+		expect(ready).toHaveBeenCalledOnce()
+
+		const seed = await request
+
+		if (!seed || !('pending' in seed)) throw new Error('Expected the pending map.')
+
+		last.resolve()
+
+		expect(await seed.pending).toHaveProperty('shapes.features.length', 159)
+
+		expect(race).toHaveBeenCalledTimes(14)
+	})
+
+	it('keeps the browser retry when a district is unavailable', async () => {
+		vi.mocked(race).mockRejectedValueOnce(new CivicUnavailable('Unavailable'))
+
+		expect(await officeMapSeed(georgia, office)).toBeNull()
+	})
 })

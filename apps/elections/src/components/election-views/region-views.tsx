@@ -1,12 +1,15 @@
+import { Suspense } from 'react'
+import { MapSkeleton } from 'ui/modules/map'
 import { Columns } from 'ui/structure/columns'
 import type { Region } from '../../elections/regions'
 import type { Election } from '../../elections/registry'
-import type { OfficeMapSeed, RegionOffice } from '../../server/region'
+import type { OfficeMapRead, OfficeMapSeed, RegionOffice } from '../../server/region'
 import { regionPath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
 import { closestFirst, newestUpdate } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import { PageBody } from '../page-frame'
+import type { RegionMapProps } from '../region-map'
 import { RegionMap } from '../region-map'
 import { RegionOfficeCard } from './region-office-card'
 
@@ -48,6 +51,17 @@ export function RegionOverviewView({
 	)
 }
 
+/** Limit the height of both the map and its placeholder to 560 px. */
+const MAX_HEIGHT = 560
+
+/** Wait inside the map boundary so that the district cards can render first. */
+async function DistrictMap({
+	pending,
+	...props
+}: Omit<RegionMapProps, 'seed'> & { pending: Promise<OfficeMapSeed | null> }) {
+	return <RegionMap {...props} seed={await pending} />
+}
+
 /**
  * An office of an election in a region: the map of its subregions, then its
  * races that are not called, closest first, and its called races. A race with
@@ -66,22 +80,31 @@ export function RegionOfficeView({
 	office: RegionOffice
 	/** The ratio of the width to the height of the region, for the frame of the map. */
 	aspect: number
-	seed?: OfficeMapSeed | null
+	seed?: OfficeMapRead
 }) {
 	const { contest, entries, updated } = office
+
+	const map = { election, contest, region, entries, aspect }
 
 	const uncalled = entries.filter((entry) => !entry.called)
 
 	return (
 		<PageBody status={{ country: election.country, counting: isCounting(entries), updated }}>
-			<RegionMap
-				election={election}
-				contest={contest}
-				region={region}
-				entries={entries}
-				aspect={aspect}
-				seed={seed}
-			/>
+			<div className="mx-auto w-full" style={{ maxWidth: MAX_HEIGHT * aspect }}>
+				{seed && 'pending' in seed ? (
+					<Suspense
+						fallback={
+							<div aria-busy="true">
+								<MapSkeleton aspectRatio={aspect} projection="identity" legend />
+							</div>
+						}
+					>
+						<DistrictMap {...map} pending={seed.pending} />
+					</Suspense>
+				) : (
+					<RegionMap {...map} seed={seed} />
+				)}
+			</div>
 
 			<ClosestRaces election={election} entries={closestFirst(uncalled)} />
 
