@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { US_READER } from '../countries/us/reader'
 import { findElection } from '../elections/registry'
 import { CivicUnavailable } from '../server/civic'
-import { electionResults, isKnownRace, listedElections } from '../server/results'
+import { electionResults, findRaceEntry, listedElections } from '../server/results'
 import type { NationalRace } from '../types'
 import senate from './fixtures/senate.json'
 
@@ -109,7 +109,7 @@ describe('listedElections', () => {
 	})
 })
 
-describe('isKnownRace', () => {
+describe('findRaceEntry', () => {
 	const midterms = findElection('2026', 'us', 'midterms')
 
 	const read = US_READER.readNationalRace(87528, senate, [])
@@ -125,14 +125,18 @@ describe('isKnownRace', () => {
 			return { ...read, id, regions: id === 87528 ? [region] : [] }
 		})
 
-		expect(await isKnownRace(midterms, region.raceId)).toBe(true)
+		expect(await findRaceEntry(midterms, region.raceId)).toMatchObject({
+			raceId: region.raceId,
+			region: { country: 'us', key: region.key },
+			district: null,
+		})
 
-		expect(await isKnownRace(midterms, 1)).toBe(false)
+		expect(await findRaceEntry(midterms, 1)).toBeUndefined()
 	})
 
 	it('knows no race of a declared result, because its id names no race of civicAPI', async () => {
 		const election = findElection('2026', 'nz', 'general')
 
-		expect(election && (await isKnownRace(election, 1))).toBe(false)
+		expect(election && (await findRaceEntry(election, 1))).toBeUndefined()
 	})
 })

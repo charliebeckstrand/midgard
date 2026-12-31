@@ -23,6 +23,7 @@ import rioGovernor from './fixtures/br-rj-governor.json'
 import senate from './fixtures/br-senate.json'
 import saoPauloSenate from './fixtures/br-sp-senate.json'
 import usSenate from './fixtures/senate.json'
+import { makeStateEntry } from './fixtures/state-entry'
 
 vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
 
@@ -134,6 +135,19 @@ describe('the reader of Brazil', () => {
 
 		expect(() => BR_READER.regionRaceIds({ ...governors, region_results: regions })).toThrow(
 			/repeats region ac/,
+		)
+	})
+
+	it('rejects a district result before counting statewide Senate seats', async () => {
+		const answer = fetch
+		const district = { ...matoGrossoSenate, district: 'BR-MT-01' }
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/130908') ? Response.json(district) : answer(url),
+		)
+
+		await expect(nationalRace(131010, 'br')).rejects.toThrow(
+			'Race 130908 does not match region mt.',
 		)
 	})
 
@@ -326,8 +340,8 @@ describe('the results of Brazil', () => {
 
 		if (!mt || !montana || !sp) throw new Error('Missing state in the registry.')
 
-		const read = { region: mt, race: await race(130908) }
-		const other = { region: sp, race: await race(130923) }
+		const read = { region: mt, race: await race(makeStateEntry(130908, 'br', 'mt')) }
+		const other = { region: sp, race: await race(makeStateEntry(130923, 'br', 'sp')) }
 
 		expect(() => BR_READER.readNationalRace(131010, senate, [read])).toThrow(
 			/number of state results/,
@@ -343,7 +357,10 @@ describe('the results of Brazil', () => {
 	it('gives a national race the newest update of its states, and its parties by their seats', async () => {
 		const updated = '2026-10-06T00:00:00.000Z'
 
-		const [mt, sp] = await Promise.all([race(130908), race(130923)])
+		const [mt, sp] = await Promise.all([
+			race(makeStateEntry(130908, 'br', 'mt')),
+			race(makeStateEntry(130923, 'br', 'sp')),
+		])
 
 		const region = (key: string, read: Race) => {
 			const found = findRegion('br', key)
@@ -406,7 +423,7 @@ describe('the results of Brazil', () => {
 	})
 
 	it('reads one race by its id, with the region of its ISO code', async () => {
-		expect(winners(await race(130923))).toHaveLength(2)
+		expect(winners(await race(makeStateEntry(130923, 'br', 'sp')))).toHaveLength(2)
 	})
 
 	it('names each winner of a race for two seats in a link preview', async () => {

@@ -16,6 +16,7 @@ import acreRunoff from './fixtures/br-ac-president-runoff.json'
 import firstRound from './fixtures/br-president.json'
 import runoff from './fixtures/br-president-runoff.json'
 import usSenate from './fixtures/senate.json'
+import { makeStateEntry } from './fixtures/state-entry'
 
 const cacheLife = vi.hoisted(() => vi.fn())
 
@@ -102,7 +103,7 @@ describe('the reader of the president of Brazil', () => {
 	})
 
 	it('reads the part of a state with no winner, whose count ends', async () => {
-		const read = await race(162829)
+		const read = await race(makeStateEntry(162829, 'br', 'ac'))
 
 		expect(read.seats).toBe(0)
 
@@ -250,7 +251,7 @@ describe('the results of the president of Brazil', () => {
 		const [acre] = entries
 
 		// The race of the state is fully in, but only the whole race can be called.
-		expect(acre && isRaceCalled(acre, await race(162829))).toBe(false)
+		expect(acre && isRaceCalled(acre, await race(makeStateEntry(162829, 'br', 'ac')))).toBe(false)
 	})
 
 	it('names the winner of the race, and the leader of a state, in a link preview', async () => {

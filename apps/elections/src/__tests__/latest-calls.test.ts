@@ -45,7 +45,7 @@ describe('latestCalls', () => {
 
 		vi.mocked(race)
 			.mockClear()
-			.mockImplementation(async (id) => {
+			.mockImplementation(async ({ raceId: id }) => {
 				pending += 1
 				peak = Math.max(peak, pending)
 
@@ -78,7 +78,7 @@ describe('latestCalls', () => {
 
 		if (!first || !second || !third) throw new Error('The fixture needs three calls.')
 
-		vi.mocked(race).mockImplementation(async (id) => {
+		vi.mocked(race).mockImplementation(async ({ raceId: id }) => {
 			if (id === first.raceId) throw new CivicUnavailable('No answer.')
 
 			const at = id === third.raceId ? '2026-11-06T02:00:00.000Z' : '2026-11-05T02:00:00.000Z'
@@ -104,7 +104,7 @@ describe('latestCalls', () => {
 			throw new Error('The fixture has no called Delaware race.')
 		}
 
-		vi.mocked(race).mockImplementation(async (id) =>
+		vi.mocked(race).mockImplementation(async ({ raceId: id }) =>
 			id === delaware.raceId
 				? { ...called, id, calledAt: null, updated: '2026-11-09T05:00:00.000Z' }
 				: {

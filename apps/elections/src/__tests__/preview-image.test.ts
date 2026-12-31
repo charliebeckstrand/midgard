@@ -51,7 +51,7 @@ function stubRaces({
 		return { ...national, regions: national.regions.map(region) }
 	})
 
-	vi.mocked(race).mockImplementation(async (id) => ({ ...georgia, id, subregions }))
+	vi.mocked(race).mockImplementation(async ({ raceId: id }) => ({ ...georgia, id, subregions }))
 }
 
 /** The same region with no winner. */

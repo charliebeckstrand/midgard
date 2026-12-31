@@ -1,15 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { GET as detail } from '../../app/api/elections/[year]/[country]/[election]/races/[id]/route'
 import { CivicUnavailable } from '../server/civic'
 import { nationalRace, race } from '../server/races'
 import acre from './fixtures/br-ac-governor-runoff.json'
 import matoGrosso from './fixtures/br-mt-senate.json'
 import brazilSenate from './fixtures/br-senate.json'
+import gaSixth from './fixtures/ga-06.json'
 import gaSenate from './fixtures/ga-senate.json'
 import governors from './fixtures/governors.json'
 import house from './fixtures/house.json'
 import runoff from './fixtures/la-05-runoff.json'
 import sixth from './fixtures/la-06-runoff.json'
 import senate from './fixtures/senate.json'
+import { makeStateEntry } from './fixtures/state-entry'
 
 // Next keeps the shortest life of all the `cacheLife` calls in one cache scope.
 // So each case expects exactly one call.
@@ -239,11 +242,46 @@ describe('nationalRace', () => {
 	})
 })
 
+describe('the race detail route', () => {
+	function read(id: number, answer: unknown) {
+		const answers: Record<string, unknown> = {
+			87524: house,
+			87528: senate,
+			87535: governors,
+			192000: runoff,
+			192001: sixth,
+			[id]: answer,
+		}
+
+		stubCivic(async (url) => Response.json(answers[String(url).split('/').at(-1) ?? '']))
+
+		const params = { year: '2026', country: 'us', election: 'midterms', id: String(id) }
+
+		return detail(new Request('http://localhost'), { params: Promise.resolve(params) })
+	}
+
+	it.each([
+		['another state', 87087, { ...gaSenate, province: 'AL', region_results: {} }],
+		['a district for a statewide race', 87087, gaSixth],
+		['another district', 87078, { ...gaSixth, district: 'GA-05' }],
+		['no district', 87078, gaSenate],
+		['another country with the same state key', 87247, matoGrosso],
+	] as const)('rejects a result for %s', async (_, id, answer) => {
+		await expect(read(id, answer)).rejects.toThrow(`Race ${id} does not match`)
+	})
+
+	it('accepts the full district code regardless of case', async () => {
+		const response = await read(87078, { ...gaSixth, district: 'ga-06' })
+
+		expect(await response.json()).toMatchObject({ id: 87078 })
+	})
+})
+
 describe('race', () => {
 	it('reads a race of a state with its counties', async () => {
 		stubCivic(async () => Response.json(gaSenate))
 
-		const read = await race(87087)
+		const read = await race(makeStateEntry(87087, 'us', 'ga'))
 
 		expect(read.subregions.length).toBeGreaterThan(0)
 
@@ -255,7 +293,9 @@ describe('race', () => {
 		async (province) => {
 			stubCivic(async () => Response.json({ ...gaSenate, province }))
 
-			await expect(race(87087)).rejects.toThrow('Race 87087 names no region of its country.')
+			await expect(race(makeStateEntry(87087, 'us', 'ga'))).rejects.toThrow(
+				'Race 87087 does not match region ga.',
+			)
 
 			expect(cacheLife).not.toHaveBeenCalled()
 		},
@@ -264,19 +304,23 @@ describe('race', () => {
 	it('rejects a US prefix on the state of Mato Grosso', async () => {
 		stubCivic(async () => Response.json({ ...matoGrosso, province: 'US-MT' }))
 
-		await expect(race(130908)).rejects.toThrow('Race 130908 names no region of its country.')
+		await expect(race(makeStateEntry(130908, 'br', 'mt'))).rejects.toThrow(
+			'Race 130908 does not match region mt.',
+		)
 	})
 
 	it('accepts a prefix that matches the country regardless of case', async () => {
 		stubCivic(async () => Response.json({ ...gaSenate, country: 'us', province: 'Us-Ga' }))
 
-		expect((await race(87087)).subregions.length).toBeGreaterThan(0)
+		expect((await race(makeStateEntry(87087, 'us', 'ga'))).subregions.length).toBeGreaterThan(0)
 	})
 
 	it('rejects a list in place of a country code', async () => {
 		stubCivic(async () => Response.json({ ...gaSenate, country: ['US'] }))
 
-		await expect(race(87087)).rejects.toThrow('Race 87087 names no country of the app.')
+		await expect(race(makeStateEntry(87087, 'us', 'ga'))).rejects.toThrow(
+			'Race 87087 names no country of the app.',
+		)
 	})
 
 	it('cancels the error body and keeps the status even if the cancel fails', async () => {
@@ -284,7 +328,7 @@ describe('race', () => {
 
 		stubCivic(async () => new Response(new ReadableStream({ cancel }), { status: 503 }))
 
-		const read = race(87087)
+		const read = race(makeStateEntry(87087, 'us', 'ga'))
 
 		await expect(read).rejects.toThrow(CivicUnavailable)
 
@@ -298,7 +342,9 @@ describe('race', () => {
 	it('throws an answer of a country that the app does not have', async () => {
 		stubCivic(async () => Response.json({ country: 'ZZ' }))
 
-		await expect(race(87087)).rejects.toThrow('Race 87087 names no country of the app.')
+		await expect(race(makeStateEntry(87087, 'us', 'ga'))).rejects.toThrow(
+			'Race 87087 names no country of the app.',
+		)
 
 		await expect(nationalRace(87528, 'us')).rejects.toThrow(
 			'Race 87528 names no country of the app.',
@@ -310,7 +356,7 @@ describe('race', () => {
 	it('throws an OK answer that is not JSON', async () => {
 		stubCivic(async () => new Response('<html>', { status: 200 }))
 
-		await expect(race(87087)).rejects.toMatchObject({
+		await expect(race(makeStateEntry(87087, 'us', 'ga'))).rejects.toMatchObject({
 			name: 'SyntaxError',
 			message: 'civicAPI returned invalid JSON for race 87087.',
 			cause: expect.any(SyntaxError),

@@ -45,7 +45,7 @@ it('reads one office and only the race of the requested state for its map', asyn
 
 	expect(nationalRace).toHaveBeenCalledOnce()
 
-	expect(race).toHaveBeenCalledExactlyOnceWith(87087)
+	expect(race).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ raceId: 87087 }))
 })
 
 it('rejects a missing district instead of returning a partial county map', async () => {
@@ -183,7 +183,7 @@ it.each([
 			name: 'AbortError',
 		})
 
-		expect(race).toHaveBeenCalledExactlyOnceWith(87087)
+		expect(race).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ raceId: 87087 }))
 	},
 )
 
@@ -207,7 +207,7 @@ it('accepts a decimal race ID with a leading zero', async () => {
 
 	expect(response.status).toBe(200)
 
-	expect(race).toHaveBeenCalledExactlyOnceWith(87087)
+	expect(race).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ raceId: 87087 }))
 })
 
 it('skips race detail if the browser cancels while the route checks the race ID', async () => {
@@ -249,7 +249,7 @@ it('limits county reads and keeps a late Senate answer before both House distric
 	let pending = 0
 	let peak = 0
 
-	vi.mocked(race).mockImplementation(async (id) => {
+	vi.mocked(race).mockImplementation(async ({ raceId: id }) => {
 		pending += 1
 		peak = Math.max(peak, pending)
 
