@@ -89,18 +89,18 @@ export function readFilter(params: URLSearchParams): RecordFilter {
 	)
 }
 
-/** The records that match each key of `filter`. */
+/** The records that match each key of `filter`. With no picks, the list stays the same. */
 export function filterRecords(
 	records: readonly VinylRecord[],
 	filter: RecordFilter,
-): VinylRecord[] {
+): readonly VinylRecord[] {
 	const active = FILTER_KEYS.flatMap((key) => {
 		const picks = filter[key]
 
 		return picks?.length ? [{ read: FILTERS[key].read, picks }] : []
 	})
 
-	if (active.length === 0) return records.slice()
+	if (active.length === 0) return records
 
 	return records.filter((record) =>
 		active.every(({ read, picks }) => read(record).some((pick) => picks.includes(pick))),

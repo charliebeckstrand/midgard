@@ -31,6 +31,12 @@ const match = (filter: RecordFilter, from: VinylRecord[] = records) =>
 	filterRecords(from, filter).map(({ id }) => id)
 
 describe('filterRecords', () => {
+	it('keeps the same list when no field has a pick', () => {
+		expect(filterRecords(records, {})).toBe(records)
+
+		expect(filterRecords(records, { genre: [] })).toBe(records)
+	})
+
 	it.for<{ name: string; filter: RecordFilter; ids: string[] }>([
 		{ name: 'no filter', filter: {}, ids: ['rumours', 'blues', 'demo'] },
 		{ name: 'a decade', filter: { decade: ['1970'] }, ids: ['rumours'] },
