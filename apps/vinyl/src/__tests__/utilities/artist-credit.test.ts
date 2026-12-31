@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { artistName, recordsBy, splitCredit } from '../../utilities/artist-credit'
 import { makeRecord } from '../fixtures'
 
@@ -71,4 +71,21 @@ it('finds the records and the name of an artist', () => {
 	expect(artistName('bowie', records)).toBe('David Bowie')
 
 	expect(artistName('gone', records)).toBeUndefined()
+})
+
+it('stops at the newest record that names the artist', () => {
+	const newest = makeRecord({ artists: [queen, bowie] })
+
+	const read = vi.fn(() => [{ ...bowie, name: 'Bowie' }])
+
+	const older = {
+		...makeRecord({ id: 'older' }),
+		get artists() {
+			return read()
+		},
+	}
+
+	expect(artistName('bowie', [newest, older])).toBe('David Bowie')
+
+	expect(read).not.toHaveBeenCalled()
 })

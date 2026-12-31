@@ -74,5 +74,11 @@ export function recordsBy(artistId: string, records: readonly VinylRecord[]): Vi
 
 /** The name of an artist, as the newest record that names the artist writes it. */
 export function artistName(artistId: string, records: readonly VinylRecord[]): string | undefined {
-	return records.flatMap((record) => record.artists ?? []).find(({ id }) => id === artistId)?.name
+	for (const record of records) {
+		const artist = record.artists?.find(({ id }) => id === artistId)
+
+		if (artist) return artist.name
+	}
+
+	return undefined
 }
