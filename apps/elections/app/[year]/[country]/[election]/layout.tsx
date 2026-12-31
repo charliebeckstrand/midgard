@@ -42,8 +42,8 @@ export function generateStaticParams(): ElectionParams[] {
  * The layout renders the view of each page: the overview and the national map
  * of each office. The view of the current page shows, and the other views stay
  * mounted and hidden, so a switch shows a view that is already rendered. On a
- * page of a region, each of these views is hidden, and the layout of the region
- * renders the views of the region. A page holds only its Drawer.
+ * page of a region, each of these views is hidden, and the page renders the views
+ * of the region with its Drawer.
  */
 export default async function ElectionLayout({
 	params,

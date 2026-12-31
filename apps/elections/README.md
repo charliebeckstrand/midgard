@@ -134,7 +134,8 @@ An election with no votes is still to come, and it is past once each of its race
 The overview shows Latest calls only while the votes are counted, between these two.
 The browser asks for the newest five calls at `/api/elections/2026/us/midterms/calls` when the overview shows.
 The national result gives no call times, so the server checks each called statewide race before it takes the newest five.
-A list or a county map reads up to eight races at once and stops starting reads if the browser cancels the request.
+An API request for a list or a county map reads up to eight races at once.
+If the browser cancels the request, the server starts no more reads.
 If a called race has no call time or its read fails, the overview says that some times are unavailable and still shows the newest calls it can date.
 
 ## The regions
@@ -323,12 +324,16 @@ An empty query shows no rows, so the search of an election opens on the search f
 The layout of an election renders the view of each of its pages, and `src/components/election-views` shows the view of the current page.
 The other views stay mounted and hidden, so an office switch shows a view that is already rendered.
 The heading and the office switch are over the views, so one switch stays in place and its mark travels to the pick.
-A page holds only its Drawer.
-The layout of a state does the same for the pages of the state, and the trail of the header then ends at the state.
+A national page holds only its Drawer.
+Each state page renders the same set of state views and its Drawer.
+The page knows the office in the address, so it can supply that map alone.
+The trail of the header ends at the state.
 
 A pick of the office switch writes the address in place, with no navigation, as a move of the Drawer does (`src/hooks/use-address.ts`).
+A plain click on an office card of a state does the same.
 The views follow the address of the browser at once.
-The layout gets all race cards and their update times from the national results.
+
+The views get all race cards and their update times from the national results.
 Hidden views have no query subscriptions, so the cards need no call times or county results.
 A switch shows the cards at once and can reuse the calls or the county map while the query is fresh.
 The router takes the address too, so Back and a reload go to the page of the pick.
@@ -339,14 +344,21 @@ On the page of an office in a state, an office with one race shows the counties 
 An office with more races, such as the districts of the House, shows the votes of each party in each county, added over the races.
 A county can be in more than one district, so a click on it opens nothing.
 The map has the ratio of the state, so its frame has its final size in the first paint.
-The browser loads the outlines and the county results of the visible office together.
+
+On a direct visit, the server supplies the outlines and county results of the visible office.
+The first paint includes the colors and the legend.
+A cold page can wait for one read per district, up to eight at once.
+For a link with a region in the query, the Drawer takes priority.
+For that link, a map with more than 300 subregions, or a switch to another office, the browser loads the map.
+If civicAPI cannot supply the map on the server, the browser tries again.
+
 For example, `/api/elections/2026/us/midterms/maps/ga/house` reads only the districts of Georgia.
 The page offers Retry if the map results fail, because a map with missing districts would give the wrong totals.
 
 The build prerenders each election of the registry and each of its offices.
 The static shell of a page holds the layout with its results.
 Cache Components serves that shell, and renders the next shell in the background once the time of its results in the cache is over.
-Thus a visit does not wait for civicAPI.
+Thus a visit to a national page does not wait for civicAPI.
 A link to an election prefetches the shell and its code before the click.
 
 A build does not fail when civicAPI is down.

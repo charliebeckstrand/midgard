@@ -1,14 +1,14 @@
 import { Columns } from 'ui/structure/columns'
 import type { Region } from '../../elections/regions'
 import type { Election } from '../../elections/registry'
-import type { RegionOffice } from '../../server/region'
+import type { OfficeMapSeed, RegionOffice } from '../../server/region'
 import { regionPath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
 import { closestFirst, newestUpdate } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
-import { OfficeCard } from '../office-card'
 import { PageBody } from '../page-frame'
 import { RegionMap } from '../region-map'
+import { RegionOfficeCard } from './region-office-card'
 
 /**
  * The overview of a region in an election: a card of each office with a race
@@ -36,7 +36,7 @@ export function RegionOverviewView({
 		>
 			<Columns columns={{ initial: 1, md: 2, lg: 3 }}>
 				{offices.map(({ contest, entries: races }) => (
-					<OfficeCard
+					<RegionOfficeCard
 						key={contest.slug}
 						contest={contest}
 						entries={races}
@@ -59,12 +59,14 @@ export function RegionOfficeView({
 	region,
 	office,
 	aspect,
+	seed,
 }: {
 	election: Election
 	region: Region
 	office: RegionOffice
 	/** The ratio of the width to the height of the region, for the frame of the map. */
 	aspect: number
+	seed?: OfficeMapSeed | null
 }) {
 	const { contest, entries, updated } = office
 
@@ -78,6 +80,7 @@ export function RegionOfficeView({
 				region={region}
 				entries={entries}
 				aspect={aspect}
+				seed={seed}
 			/>
 
 			<ClosestRaces election={election} entries={closestFirst(uncalled)} />

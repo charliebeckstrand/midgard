@@ -39,6 +39,8 @@ beforeEach(() => {
 it('reads one office and only the race of the requested state for its map', async () => {
 	const response = await readMap('senate')
 
+	expect(Number(response.headers.get('X-Elections-Read-At'))).toBeGreaterThan(0)
+
 	expect(await response.json()).toEqual(subregionRows('us', georgia.subregions))
 
 	expect(nationalRace).toHaveBeenCalledOnce()

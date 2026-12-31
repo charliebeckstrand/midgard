@@ -3,7 +3,7 @@ import { US_READER } from '../countries/us/reader'
 import { findRegion } from '../elections/regions'
 import { findContest, findElection } from '../elections/registry'
 import { race } from '../server/races'
-import { regionOffices } from '../server/region'
+import { officeMapSeed, regionOffices } from '../server/region'
 import { readEntries } from '../utilities/results'
 import house from './fixtures/house.json'
 
@@ -30,4 +30,15 @@ describe('regionOffices', () => {
 
 		expect(office?.updated).toBe(national.updated)
 	})
+})
+
+it('leaves a map of 853 municipalities to the browser without a detail read', async () => {
+	const region = findRegion('br', 'mg')
+	const [office] = regionOffices([result], georgia)
+
+	if (!region || !office) throw new Error('Missing map fixture.')
+
+	expect(await officeMapSeed(region, office)).toBeNull()
+
+	expect(race).not.toHaveBeenCalled()
 })

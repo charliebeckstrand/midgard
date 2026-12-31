@@ -1,9 +1,9 @@
 import { findRegion, hasRegionPages } from '@/elections/regions'
 import { findContest, findElection } from '@/elections/registry'
 import type { ElectionParams } from '@/server/params'
-import { officeSubregions, regionOffices } from '@/server/region'
+import { officeRows, regionOffices } from '@/server/region'
 import { contestResult } from '@/server/results'
-import { subregionRows } from '@/utilities/results'
+import { readResult, resultHeaders } from '@/utilities/result-read'
 
 type Context = { params: Promise<ElectionParams & { region: string; office: string }> }
 
@@ -29,5 +29,7 @@ export async function GET(request: Request, { params }: Context) {
 
 	if (own === undefined) return Response.json({ message: 'No race in region' }, { status: 404 })
 
-	return Response.json(subregionRows(region.country, await officeSubregions(own, request.signal)))
+	const rows = await readResult(() => officeRows(region, own, request.signal))
+
+	return Response.json(rows.data, { headers: resultHeaders(rows) })
 }

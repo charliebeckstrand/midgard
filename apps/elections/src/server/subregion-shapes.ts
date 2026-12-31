@@ -5,6 +5,13 @@ import { cacheByKey } from './cache-by-key'
 import { namedSubregions, subregionFeatures } from './subregion-features'
 
 /**
+ * The most subregions that a page sends for a map or a Drawer.
+ * Texas has 254 counties. The 853 municipalities of Minas Gerais would
+ * put the page over the 1 MB limit for a link preview in Messages.
+ */
+export const SEED_LIMIT = 300
+
+/**
  * The scale that rounds a coordinate: `100` keeps two decimals. The atlas is
  * projected onto a frame 975 units wide, and it is quantized to about a
  * hundredth of a unit. Two decimals therefore keep all of it, and they halve

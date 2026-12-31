@@ -8,8 +8,7 @@ export type LinkCardProps = {
 	/** The address of the card, for a plain click without `onPick`, a new tab, or a copied link. */
 	href: string
 	/**
-	 * Moves the Drawer on a plain click, in place of the navigation. Omit it for
-	 * a link to a page.
+	 * Handles a plain click in place. Omit this for a router link.
 	 */
 	onPick?: () => void
 	/** Starts the map preload when a pointer enters or presses the card, or the card gets focus. */
@@ -18,11 +17,10 @@ export type LinkCardProps = {
 }
 
 /**
- * A card that is one link, such as a race card or the card of an
- * election. With
- * `onPick`, a plain click moves the Drawer in place (`inPlaceClick`), so the
- * card takes no router link and no route prefetch. Without it, the card is a router
- * link to a page.
+ * A card that is one link, such as a race card or the card of an election.
+ * With `onPick`, a plain click moves the Drawer or selects an office in place
+ * (`inPlaceClick`), so the card needs no route prefetch. Without it, the card
+ * is a router link to a page.
  *
  * The card fills the height of its cell, so the cards of a row line up. A
  * keyboard focus shows a ring inside the edge of the card. A ring outside the
