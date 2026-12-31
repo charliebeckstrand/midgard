@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { COUNTRIES } from '../countries'
 import { OUTLINE_SIZE, findRegion } from '../elections/regions'
 import * as shapes from '../server/subregion-features'
-import { subregionCollection } from '../server/subregion-shapes'
+import { subregionAspect, subregionCollection } from '../server/subregion-shapes'
 import { subregions } from '../server/subregions'
+import { boundsAspect, shapeBounds } from '../utilities/atlas-shapes'
 
 /** The points of a path of relative lines, in the units of its square. */
 function points(path: string): [number, number][] {
@@ -94,7 +95,7 @@ describe('subregions', () => {
 			[50, 50],
 		]
 
-		const atlas = vi.spyOn(shapes, 'namedSubregions').mockReturnValueOnce([
+		vi.spyOn(shapes, 'namedSubregions').mockReturnValueOnce([
 			{
 				type: 'Feature',
 				id: '13121',
@@ -103,11 +104,7 @@ describe('subregions', () => {
 			},
 		])
 
-		try {
-			expect(subregions('us')[0]?.path).toBe('M0 0l48 0 0 48-48 0z')
-		} finally {
-			atlas.mockRestore()
-		}
+		expect(subregions('us')[0]?.path).toBe('M0 0l48 0 0 48-48 0z')
 	})
 
 	it('draws a dot for cities that the atlas reduces to a point or a line', () => {
@@ -140,6 +137,29 @@ describe('subregions', () => {
 
 		expect(outside.map(({ name }) => name)).toEqual([])
 	})
+})
+
+it('fits the rounded shapes without the names or JSON, even for regions that share an ID', () => {
+	const georgia = findRegion('us', 'ga')
+	const amazonas = findRegion('br', 'am')
+
+	if (georgia === undefined || amazonas === undefined)
+		throw new Error('The fixture lacks a region.')
+
+	expect(georgia.id).toBe(amazonas.id)
+
+	const names = vi.spyOn(shapes, 'namedSubregions')
+
+	const us = subregionAspect(georgia)
+	const br = subregionAspect(amazonas)
+
+	expect(names).not.toHaveBeenCalled()
+
+	expect(us).not.toBe(br)
+
+	expect(us).toBe(boundsAspect(shapeBounds(subregionCollection(georgia))))
+
+	expect(br).toBe(boundsAspect(shapeBounds(subregionCollection(amazonas))))
 })
 
 describe('subregionCollection', () => {
