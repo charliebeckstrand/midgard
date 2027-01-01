@@ -17,9 +17,12 @@ export const k = defineKata({
 		dan.space.option.x,
 		dan.space.option.y,
 		dan.text.body,
+		// Enter picks the one option of a filtered Combobox with no highlight, so that
+		// option takes the wash. `VirtualOptions` puts each option in a row of its own,
+		// so the row and the list must have no sibling too.
 		...mode(
-			'group-data-editing/combobox:only-of-type:bg-zinc-950/5',
-			'dark:group-data-editing/combobox:only-of-type:bg-white/5',
+			'group-data-editing/combobox:only-of-type:not-in-[[data-slot^=virtual-options]:not(:only-child)]:bg-zinc-950/5',
+			'dark:group-data-editing/combobox:only-of-type:not-in-[[data-slot^=virtual-options]:not(:only-child)]:bg-white/5',
 		),
 	],
 	slots: {
