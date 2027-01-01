@@ -266,6 +266,10 @@ When the browser cancels a search, the server drops its requests from the queue 
 A shared read continues until its last reader leaves.
 Each request that started still counts against the limit of Discogs.
 
+The browser loads the code for Search and Scan in idle time or when the reader reaches a button.
+A failed load shows a message only when the reader tries to open Search or Scan.
+The next press or keyboard shortcut tries again.
+
 One field takes a title, an artist, a barcode, or the number on the spine.
 A switch beside the field changes the search from every record to the collection.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
