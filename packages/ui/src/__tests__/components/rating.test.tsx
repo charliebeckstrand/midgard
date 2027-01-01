@@ -185,7 +185,7 @@ describe('Rating', () => {
 		expectFills(container, 3, { receded: false })
 	})
 
-	// A commit that no press starts is a key: an arrow key or Space. The value
+	// A commit that no press starts is a key, such as an arrow key. The value
 	// then moves away from the star under the pointer, so the preview of that
 	// star must go (B01-R6).
 	describe('a commit with no press', () => {
@@ -215,7 +215,7 @@ describe('Rating', () => {
 
 			fireEvent.pointerEnter(label(container, 2), { pointerType: 'mouse' })
 
-			// Space on the checked radio: the click clears the score.
+			// The click of a script has no press, as a key has none.
 			fireEvent.click(stars(container)[1] as HTMLInputElement)
 
 			expect(allBySlot(container, 'rating-fill')).toHaveLength(0)
