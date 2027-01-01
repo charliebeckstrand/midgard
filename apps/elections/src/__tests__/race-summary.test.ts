@@ -46,9 +46,15 @@ describe('a candidate in a detail row', () => {
 
 		expect(rows).toHaveLength(2)
 
-		expect(rows[0]).toHaveTextContent(/Ada Lovelace.*60\.00%/)
+		const [first, second] = rows
 
-		expect(rows[1]).toHaveTextContent(/Democratic.*1,234/)
+		expect(first).toHaveTextContent('Ada Lovelace')
+
+		expect(first).toHaveTextContent('60.00%')
+
+		expect(second).toHaveTextContent('Democratic')
+
+		expect(second).toHaveTextContent('1,234')
 	})
 
 	it('shows the party in a badge of its color, with no avatar and no swatch', () => {
