@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode } from 'react'
 import { useState } from 'react'
 import { createContext } from 'ui/core'
 import { useIntentLoad, useKeybindings } from 'ui/hooks'
+import { useToast } from 'ui/toast'
 import { useSharedId } from '../../hooks/use-shared-id'
 import type { Album } from '../../types'
 import type { SearchScope } from '../record-search'
@@ -68,6 +69,8 @@ const loadSharedPanels = (): Promise<Panels> => import('./shared-panels')
  * search loads, and then the search holds it.
  */
 export function RecordFinderProvider({ children }: { children: ReactNode }) {
+	const { toast } = useToast()
+
 	const [view, setView] = useState<FinderView>(null)
 
 	const [search, setSearch] = useState<FinderSearch>({ scope: 'all', query: '', asked: '' })
@@ -84,9 +87,17 @@ export function RecordFinderProvider({ children }: { children: ReactNode }) {
 		setView('search')
 	}
 
-	const openSearch = () => request(() => showSearch())
+	const openSearch = () =>
+		request(
+			() => showSearch(),
+			() => toast({ severity: 'error', title: "Couldn't open search." }),
+		)
 
-	const openScan = () => request(() => setView('scan'))
+	const openScan = () =>
+		request(
+			() => setView('scan'),
+			() => toast({ severity: 'error', title: "Couldn't open the scanner." }),
+		)
 
 	useKeybindings(
 		{
