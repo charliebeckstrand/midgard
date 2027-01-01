@@ -380,7 +380,11 @@ describe('a shared page', () => {
 
 		fireEvent.change(field, { target: { value: 'nothing like it' } })
 
-		expect(await screen.findByText('No records found.')).toBeInTheDocument()
+		expect(await screen.findByRole('option', { name: 'No records found.' })).toBeInTheDocument()
+
+		expect(
+			await screen.findByText('No records found.', { selector: '[aria-live="polite"]' }),
+		).toBeInTheDocument()
 
 		// The row that leads to the catalog is not there.
 		expect(screen.queryByRole('option', { name: 'Search all records' })).toBeNull()

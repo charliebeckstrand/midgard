@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { RequestError } from 'shared/auth'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
@@ -351,18 +352,60 @@ describe('the search', () => {
 		expect(row).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('tells that the catalog is busy', async ({ signal }) => {
-		vi.mocked(searchCatalog).mockRejectedValue(new Error('busy'))
+	it('announces a catalog failure after a search that found albums', async ({ signal }) => {
+		vi.mocked(searchCatalog)
+			.mockResolvedValueOnce([makeAlbum()])
+			.mockRejectedValueOnce(new RequestError('Refused.', 422))
 
 		setup()
 
-		await search('rainbows', signal)
+		const field = await search('rainbows', signal)
+
+		await screen.findByRole('option', { name: /In Rainbows/ })
+
+		typeAndSettle(field, 'rumours', signal)
+
+		await screen.findByRole('option', { name: /Discogs is busy/ })
+
+		expect(
+			await screen.findByText('Discogs is busy. Try again later.', {
+				selector: '[aria-live="polite"]',
+			}),
+		).toBeInTheDocument()
+
+		expect(field).toHaveValue('rumours')
+
+		expect(field).not.toBeInvalid()
+	})
+
+	it('announces a busy catalog and leaves the next search to the loading indicator', async ({
+		signal,
+	}) => {
+		vi.mocked(searchCatalog)
+			.mockRejectedValueOnce(new Error('busy'))
+			.mockReturnValue(new Promise(() => {}))
+
+		setup()
+
+		const field = await search('rainbows', signal)
 
 		expect(
 			await screen.findByRole('option', { name: /Discogs is busy\. ?Trying again/ }),
 		).toBeInTheDocument()
 
 		expect(screen.getAllByRole('option')).toHaveLength(1)
+
+		await screen.findByText('Discogs is busy. Trying again in a few seconds.', {
+			selector: '[aria-live="polite"]',
+		})
+
+		typeAndSettle(field, 'rumours', signal)
+
+		expect(
+			within(await screen.findByRole('option', { name: 'Searching' })).getByRole('status'),
+		).toHaveTextContent('Searching')
+
+		expect(screen.queryByText('Searching', { selector: '[aria-live="polite"]' })).toBeNull()
 	})
 
 	it('opens the scanner', async () => {
@@ -777,7 +820,9 @@ describe('the search of the collection', () => {
 
 		await searchCollection('rainbows')
 
-		expect(await screen.findByText('Not in your collection.')).toBeInTheDocument()
+		expect(
+			await screen.findByRole('option', { name: 'Not in your collection.' }),
+		).toBeInTheDocument()
 
 		fireEvent.click(screen.getByRole('option', { name: 'Search all records' }))
 
