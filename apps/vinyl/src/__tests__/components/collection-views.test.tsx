@@ -475,18 +475,26 @@ it('puts the covers and the rows under the subtitles of the sort', () => {
 	])
 })
 
+/** The Grid, which can reveal its active cell. jsdom has no scroller for that. */
+function getGrid() {
+	const grid = screen.getByRole('grid')
+
+	for (const cell of grid.querySelectorAll('td')) cell.scrollIntoView = vi.fn()
+
+	return grid
+}
+
 it('raises the selected cover when Enter opens a record from the Grid', async () => {
 	setup({ view: 'list' }, [rainbows, { ...blues, cover: makeCover('blues') }])
 
-	const grid = screen.getByRole('grid')
-	// jsdom has no scroller to reveal the active cell.
-	for (const cell of grid.querySelectorAll('td')) cell.scrollIntoView = vi.fn()
+	const grid = getGrid()
 
 	const first = screen.getByText('Pastel Blues')
 	const second = screen.getByText('In Rainbows')
 
 	fireEvent.mouseDown(first)
 	fireEvent.keyDown(grid, { key: 'ArrowDown' })
+
 	fireEvent.keyDown(grid, { key: 'Enter' })
 
 	await screen.findByRole('dialog', { name: 'In Rainbows' })
@@ -496,23 +504,35 @@ it('raises the selected cover when Enter opens a record from the Grid', async ()
 	expect(second.closest('tr')?.querySelector('img')?.style.visibility).toBe('hidden')
 })
 
-it.each(['cover', 'row'])('opens one record from its %s', async (part) => {
-	setup({ view: 'list' })
-	const title = screen.getByText('In Rainbows')
-	const cover = title.closest('tr')?.querySelector('img')
-	if (!cover) throw new Error('Missing row cover')
-	const push = vi.spyOn(window.history, 'pushState')
-	fireEvent.click(part === 'cover' ? cover : title)
-	expect(window.location.search).toBe('?record=r1')
+it.each(['cover', 'row'])(
+	'opens one record from its %s, and then gives the focus to the Grid',
+	async (part) => {
+		const { rerender } = render(collection({ view: 'list' }))
+		const grid = getGrid()
+		const title = screen.getByText('In Rainbows')
+		const cover = title.closest('tr')?.querySelector('img')
+		if (!cover) throw new Error('Missing row cover')
+		const push = vi.spyOn(window.history, 'pushState')
+		fireEvent.click(part === 'cover' ? cover : title)
+		expect(window.location.search).toBe('?record=r1')
 
-	expect(push).toHaveBeenCalledOnce()
-	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
-	expect(viewer).toHaveAttribute('data-slot', 'lightbox')
+		expect(push).toHaveBeenCalledOnce()
+		const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
 
-	expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toBeInTheDocument()
+		expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toBeInTheDocument()
 
-	expect(cover.style.visibility).toBe('hidden')
-})
+		expect(cover.style.visibility).toBe('hidden')
+
+		fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
+
+		// Next renders the page again when the address changes.
+		rerender(collection({ view: 'list' }))
+
+		// The click gave the Grid no focus, as in Safari. The Grid gets it, so the arrow keys work.
+		await waitFor(() => expect(grid).toHaveFocus())
+	},
+)
 
 it('sizes the covers of the list from the setting', async () => {
 	setup({ view: 'list' })

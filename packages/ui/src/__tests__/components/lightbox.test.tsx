@@ -1803,6 +1803,38 @@ describe('Lightbox with details', () => {
 		expect(screen.queryByText(/1 of 1/)).toBeNull()
 	})
 
+	it('gives the focus to the trigger of the details on close, and not to the last focus', async () => {
+		const trigger = document.createElement('button')
+
+		const last = document.createElement('button')
+
+		document.body.append(trigger, last)
+
+		onTestFinished(() => {
+			trigger.remove()
+
+			last.remove()
+		})
+
+		last.focus()
+
+		const viewer = (index: number | null) => (
+			<Lightbox
+				photos={photos.slice(0, 1)}
+				index={index}
+				details={{ trigger, content: 'Tracks', fallback: 'No picture' }}
+			/>
+		)
+
+		const { rerender } = renderUI(viewer(0))
+
+		await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
+
+		rerender(viewer(null))
+
+		await waitFor(() => expect(trigger).toHaveFocus())
+	})
+
 	it('closes the aside on Escape before the viewer', () => {
 		const onIndexChange = vi.fn()
 
