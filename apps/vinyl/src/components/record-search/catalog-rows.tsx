@@ -2,7 +2,7 @@
 
 import { Library, ScanBarcode } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { CommandPaletteItem, CommandPaletteLabel } from 'ui/command-palette'
+import { CommandPaletteItem, CommandPaletteLabel, CommandPaletteNote } from 'ui/command-palette'
 import { Icon } from 'ui/icon'
 import { useAlbumSearch } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
@@ -59,9 +59,9 @@ function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
 
 	if (search.data === undefined) {
 		return (
-			<SearchNote title="Searching">
+			<CommandPaletteNote>
 				<LoadingGrid label="Searching" />
-			</SearchNote>
+			</CommandPaletteNote>
 		)
 	}
 

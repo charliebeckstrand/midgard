@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
+import { useEffect } from 'react'
 import {
 	CommandPaletteDescription,
 	CommandPaletteLabel,
 	CommandPaletteNote,
 	CommandPaletteText,
 } from 'ui/command-palette'
-import { useA11yAnnouncements } from 'ui/hooks'
+import { announce } from 'ui/core'
 
 /** Props of {@link SearchNote}. */
 export type SearchNoteProps = {
@@ -13,25 +13,25 @@ export type SearchNoteProps = {
 	title: string
 	/** What the reader can do about it, or what goes on. */
 	detail?: string
-	children?: ReactNode
 }
 
 /**
  * A row that tells the state of the search. It is no command, so the highlight
  * skips it, and a live region speaks its text.
  */
-export function SearchNote({ title, detail, children }: SearchNoteProps) {
-	useA11yAnnouncements([title, detail].filter(Boolean).join(' '))
+export function SearchNote({ title, detail }: SearchNoteProps) {
+	const message = detail ? `${title} ${detail}` : title
+
+	// A note can replace the results, so its first message also needs an announcement.
+	useEffect(() => announce(message), [message])
 
 	return (
 		<CommandPaletteNote>
-			{children ?? (
-				<CommandPaletteText>
-					<CommandPaletteLabel>{title}</CommandPaletteLabel>
+			<CommandPaletteText>
+				<CommandPaletteLabel>{title}</CommandPaletteLabel>
 
-					{detail && <CommandPaletteDescription>{detail}</CommandPaletteDescription>}
-				</CommandPaletteText>
-			)}
+				{detail && <CommandPaletteDescription>{detail}</CommandPaletteDescription>}
+			</CommandPaletteText>
 		</CommandPaletteNote>
 	)
 }
