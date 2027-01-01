@@ -434,8 +434,9 @@ jobs:
   # `container` resolves before the steps of its job run. A job that read the
   # version made `engines` wait for a second runner. The boundary test
   # `playwright-image-boundary.test.ts` checks each tag against the UI pin.
-  # This job checks the Vinyl pin against the same version. Renovate moves
-  # the pins and tags together. `resolute` is the Ubuntu of `ubuntu-latest`.
+  # `playwright-pin-boundary.test.ts` of `shared` checks the Vinyl pin against
+  # it. Renovate moves the pins and tags together. `resolute` is the Ubuntu of
+  # `ubuntu-latest`.
   #
   # `--ipc=host` gives the container the shared memory of the runner.
   # Docker gives a container a /dev/shm of 64 MB, and the processes of
@@ -459,14 +460,6 @@ jobs:
       - uses: ./.github/actions/turbo-cache
         with:
           name: engines
-      - name: Check the Playwright version of Vinyl against the UI pin
-        run: |
-          node <<'NODE'
-          const assert = require('node:assert/strict')
-          const vinyl = require('./apps/vinyl/package.json')
-          const ui = require('./packages/ui/package.json')
-          assert.equal(vinyl.devDependencies.playwright, ui.devDependencies.playwright)
-          NODE
       # Filtered to `ui`, as in `browser`. The container runs as root, and
       # Firefox does not start as root when HOME belongs to another user.
       # GitHub sets HOME to a directory of the runner user.

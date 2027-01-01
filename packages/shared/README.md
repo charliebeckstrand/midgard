@@ -72,7 +72,7 @@ Node runs each script, with no other runner.
 The `unit` project of Vitest holds the tests of this package.
 The `workspace` project holds the tests in `src/__tests__/workspace/`, which read more than one package.
 They check the Tailwind sources of each app and the rules of `ui` on its consumers.
-They also check the files of the repository: the rule documents, the citations of CLAUDE.md and CONVENTIONS, the line of each sentence of the Markdown, the Biome plugins, the Dockerfile pins, the commitlint rule for Dependabot headers, and the release age of the dependencies.
+They also check the files of the repository: the rule documents, the citations of CLAUDE.md and CONVENTIONS, the line of each sentence of the Markdown, the Biome plugins, the Dockerfile pins, the Playwright pins, the commitlint rule for Dependabot headers, and the release age of the dependencies.
 Each `inputs` list of the `check-types` task names `vitest.shared.mts`, because `tsc` checks that file in each package (`check-types-input-boundary.test.ts`).
 A check that has a half in `ui` has the same file name as the check of `ui`, and the check of `ui` gives the reason of the rule.
 

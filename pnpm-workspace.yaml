@@ -10,7 +10,7 @@ packages:
 # contract and not a version to track. `playwright` is the one exception:
 # `packages/ui`, `apps/vinyl` and `tools/diagram` pin it as a literal.
 # `playwright-image-boundary.test.ts` checks the image tags against the UI
-# pin. The `engines` job checks the Vinyl pin against the UI pin.
+# pin. `playwright-pin-boundary.test.ts` checks the other pins against it.
 catalog:
   '@biomejs/biome': ^2.6.11
   '@simplewebauthn/browser': ^14.0.0
