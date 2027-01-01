@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { createElement as h } from 'react'
-import { describe, expect, it } from 'vitest'
-import { RaceSummary } from '../components/race-summary'
+import { describe, expect, it, vi } from 'vitest'
+import { CandidateList, RaceSummary } from '../components/race-summary'
 import type { Candidate } from '../types'
+import { stubBox } from './fixtures/measured-box'
 
 const candidate: Candidate = {
 	name: 'Ada Lovelace',
@@ -16,6 +17,28 @@ const candidate: Candidate = {
 }
 
 describe('a candidate in a detail row', () => {
+	it('shows the incumbent button name on tap without a duplicate description', async () => {
+		stubBox(400, 400)
+
+		const matchMedia = window.matchMedia
+
+		vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+			Object.assign(matchMedia(query), { matches: query === '(hover: none)' }),
+		)
+
+		render(h(CandidateList, { candidates: [{ ...candidate, incumbent: true }], detail: true }))
+
+		const button = screen.getByRole('button', { name: 'Incumbent' })
+
+		expect(screen.queryByRole('img', { name: 'Incumbent' })).toBeNull()
+
+		fireEvent.click(button)
+
+		expect((await screen.findByRole('tooltip')).textContent).toBe('Incumbent')
+
+		expect(button).not.toHaveAccessibleDescription()
+	})
+
 	it('shows the party in a badge of its color, with no avatar and no swatch', () => {
 		const { container } = render(
 			h(RaceSummary, { candidates: [candidate], reporting: 50, called: false, detail: true }),
