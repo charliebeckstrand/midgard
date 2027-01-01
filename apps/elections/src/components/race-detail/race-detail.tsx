@@ -21,7 +21,7 @@ import type { Candidate, Race, RegionResult } from '../../types'
 import type { RaceView } from '../../utilities/elections-url'
 import { totalVotes } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
-import { entryName, isRaceCalled, matchesWords, subregionRows } from '../../utilities/results'
+import { isRaceCalled, matchesWords, raceName, subregionRows } from '../../utilities/results'
 import { CandidateList, FirstRoundSection, ReportingRow } from '../race-summary'
 import type { ReadError } from '../retry-alert'
 import { RetryAlert } from '../retry-alert'
@@ -288,7 +288,7 @@ export function RaceDetail({
 	const { subregion: level } = COUNTRIES[entry.region.country]
 
 	const subregionMap = {
-		label: `${entryName(entry)} ${entry.contest.label}`,
+		label: raceName(entry),
 		region: entry.region,
 		whole: entry.district === null,
 		subregions: rows,

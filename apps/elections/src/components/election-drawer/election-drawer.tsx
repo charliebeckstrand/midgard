@@ -413,14 +413,16 @@ function drawerView(
 	const office = races.find((candidate) => candidate.contest.slug === step.office)
 
 	if (office === undefined && step.subregion !== null && place !== null) {
-		const name = place.getName() ?? COUNTRIES[election.country].subregion?.label ?? ''
+		const level = COUNTRIES[election.country].subregion
+
+		const name = place.getName() ?? level?.label ?? ''
 
 		return {
 			steps: [...trail, { label: name }],
 			body: (
 				<SubregionOverview
 					id={step.subregion}
-					name={name}
+					level={level?.slug ?? ''}
 					offices={races}
 					races={place.results?.races}
 					error={place.error}

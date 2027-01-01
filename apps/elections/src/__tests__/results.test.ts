@@ -400,7 +400,7 @@ describe('the detail of a region of a map', () => {
 		expect(raceDetail({ ...ga, reporting: 99.9 })).toEqual([
 			{ value: `${first?.percent.toFixed(2)}%`, label: first?.name, color: first?.slot },
 			{ value: `${second?.percent.toFixed(2)}%`, label: second?.name, color: second?.slot },
-			{ value: '99%', label: 'reporting' },
+			{ value: '99.9%', label: 'reporting' },
 		])
 	})
 

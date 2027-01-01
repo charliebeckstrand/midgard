@@ -76,6 +76,17 @@ describe('RaceCard', () => {
 		expect(onPick).not.toHaveBeenCalled()
 	})
 
+	it('leaves the bar of a race with no votes empty', () => {
+		const candidates = entry.candidates.map((candidate) => ({ ...candidate, votes: 0, percent: 0 }))
+
+		render(h(RaceCard, { entry: { ...entry, candidates }, href, onPick: vi.fn() }))
+
+		const bar = screen.getByRole('link').querySelector('[data-slot="progress-bar"]')
+
+		// The description of the bar gives the value of each half.
+		expect(bar).toHaveTextContent(`${candidates[0]?.name} 0, ${candidates[1]?.name} 0, of 100.`)
+	})
+
 	it('has no head-to-head bar for a race that fills more than one seat', () => {
 		const { rerender } = render(h(RaceCard, { entry, href, onPick: vi.fn() }))
 

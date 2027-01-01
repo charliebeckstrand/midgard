@@ -1,7 +1,7 @@
 import type { Election } from '../elections/registry'
 import { soleContest } from '../elections/registry'
 import type { OfficeRaces, RaceEntry } from './results'
-import { candidateNames, entryKey, entryName } from './results'
+import { candidateNames, entryKey, entryName, raceName } from './results'
 
 /** One row of the search of the candidates of an election. */
 export type CandidateRow = {
@@ -22,12 +22,12 @@ function raceRows(entry: RaceEntry, sole: boolean): CandidateRow[] {
 
 	const place = whole ? contest.slug : entryKey(entry)
 
-	const names = [whole ? '' : entryName(entry), sole ? '' : contest.label]
+	const race = whole ? contest.label : sole ? entryName(entry) : raceName(entry)
 
 	return candidateNames(entry).map((name) => ({
 		key: `${place}:${name}`,
 		name,
-		race: names.filter(Boolean).join(' '),
+		race,
 		entry,
 	}))
 }

@@ -20,48 +20,62 @@ export type RetryAlertProps = {
 	| { refresh: { updated: string; zone: string } | null }
 )
 
-/** A failed refresh leaves the results in view. Only a failed first read has no data. */
+/**
+ * A failed read, with Retry at the end of its row. The alert fills the width of
+ * its place. A failed refresh leaves the results in view, and only a failed first
+ * read has no data.
+ */
 export function RetryAlert(props: RetryAlertProps) {
 	const { error } = props
-	const retry = (
-		<Button loading={error.retrying} onClick={error.onRetry}>
-			Retry
-		</Button>
-	)
 
-	if ('description' in props) {
-		return <Alert severity="error" description={props.description} actions={retry} />
-	}
-
-	const { refresh } = props
+	const first = 'description' in props
 
 	return (
-		<Alert severity="warning" icon={false} className="w-full">
+		<Alert severity={first ? 'error' : 'warning'} icon={false} className="w-full">
 			<Flex justify="between" gap="md">
-				<Stack gap="xs" className="min-w-0 text-sm">
-					<strong className="font-semibold">Couldn’t refresh results.</strong>
-					{refresh === null ? (
-						<span>Showing the last available results.</span>
-					) : (
-						<span>
-							Showing results from{' '}
-							<DateTime
-								value={refresh.updated}
-								format={{
-									month: 'short',
-									day: 'numeric',
-									hour: 'numeric',
-									minute: '2-digit',
-									timeZoneName: 'short',
-									timeZone: refresh.zone,
-								}}
-							/>
-							.
-						</span>
-					)}
-				</Stack>
-				{retry}
+				{first ? (
+					<span className="min-w-0 text-sm">{props.description}</span>
+				) : (
+					<RefreshText refresh={props.refresh} />
+				)}
+
+				<Button
+					variant="soft"
+					color={first ? 'red' : 'amber'}
+					loading={error.retrying}
+					onClick={error.onRetry}
+				>
+					Retry
+				</Button>
 			</Flex>
 		</Alert>
+	)
+}
+
+/** What the results in view are after a failed refresh. */
+function RefreshText({ refresh }: { refresh: { updated: string; zone: string } | null }) {
+	return (
+		<Stack gap="xs" className="min-w-0 text-sm">
+			<strong className="font-semibold">Couldn’t refresh results.</strong>
+			{refresh === null ? (
+				<span>Showing the last available results.</span>
+			) : (
+				<span>
+					Showing results from{' '}
+					<DateTime
+						value={refresh.updated}
+						format={{
+							month: 'short',
+							day: 'numeric',
+							hour: 'numeric',
+							minute: '2-digit',
+							timeZoneName: 'short',
+							timeZone: refresh.zone,
+						}}
+					/>
+					.
+				</span>
+			)}
+		</Stack>
 	)
 }

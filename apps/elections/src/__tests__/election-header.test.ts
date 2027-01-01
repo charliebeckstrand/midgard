@@ -16,6 +16,7 @@ import { candidateRows } from '../utilities/candidate-search'
 import type { OfficeRaces } from '../utilities/results'
 import { readEntries } from '../utilities/results'
 import brPresident from './fixtures/br-president.json'
+import house from './fixtures/house.json'
 import { stubBox } from './fixtures/measured-box'
 import senate from './fixtures/senate.json'
 
@@ -192,6 +193,21 @@ describe('the bar under the header of an election', () => {
 })
 
 describe('candidateRows', () => {
+	it('names the office before the district, as the other lists do', () => {
+		const { election, races } = office(
+			'us',
+			'midterms',
+			'house',
+			US_READER.readNationalRace(87524, house, []),
+		)
+
+		const georgia = candidateRows(election, races).find(
+			({ entry }) => entry.region.key === 'ga' && entry.district === '06',
+		)
+
+		expect(georgia?.race).toBe('Georgia House 6th District')
+	})
+
 	it('gives one row to a candidate of the whole country, and not one for each state', () => {
 		const names = candidateRows(br.election, br.races).map(({ name }) => name)
 

@@ -12,10 +12,10 @@ import type { Election } from '../../elections/registry'
 import { useDrawerGo } from '../../hooks/use-drawer'
 import { readError } from '../../queries/read-error'
 import { useLatestCalls } from '../../queries/view-queries'
-import { districtName, drawerHref } from '../../utilities/elections-url'
+import { drawerHref } from '../../utilities/elections-url'
 import { surname } from '../../utilities/race-math'
-import type { RaceCall, RaceEntry } from '../../utilities/results'
-import { entryKey, entryStep, raceKind } from '../../utilities/results'
+import type { RaceCall } from '../../utilities/results'
+import { entryKey, entryStep, raceKind, raceName } from '../../utilities/results'
 import { RaceHeading } from '../race-heading'
 import { RetryAlert } from '../retry-alert'
 
@@ -54,16 +54,6 @@ export function LatestCallsSection({ election }: { election: Election }) {
 			</Stack>
 		</section>
 	)
-}
-
-/**
- * The race of a call with its office, under the winner: `Virginia Senate`, or
- * `Texas House 3rd District`.
- */
-function raceName(entry: RaceEntry): string {
-	const office = `${entry.region.name} ${entry.contest.label}`
-
-	return entry.district === null ? office : `${office} ${districtName(entry.district)}`
 }
 
 /**

@@ -41,12 +41,13 @@ export type RaceSummaryProps = {
 function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boolean }) {
 	return (
 		<Stack gap="sm" role="listitem">
-			<Flex gap="md">
-				{detail ? null : <Swatch color={candidate.slot} label={candidate.party} />}
+			{/* Each pair is a row of its own, so the share is level with the name, and
+			    the votes are level with the party. */}
+			<Stack gap="xs">
+				<Flex gap="md">
+					{detail ? null : <Swatch color={candidate.slot} label={candidate.party} />}
 
-				{/* The party always sits under the name, so each row has the same shape. */}
-				<Stack gap="xs" flex="1" className="min-w-0">
-					<Flex gap="sm">
+					<Flex gap="sm" flex="1" className="min-w-0">
 						<span className="truncate font-medium">{candidate.name}</span>
 
 						{detail && candidate.incumbent ? <IncumbentMark /> : null}
@@ -54,30 +55,25 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 						{candidate.winner ? <WinnerMark /> : null}
 					</Flex>
 
-					{detail ? (
-						<Flex>
-							<Badge variant="soft" color={candidate.slot}>
-								{candidate.party}
-							</Badge>
-						</Flex>
-					) : null}
-				</Stack>
-
-				{/* The votes sit under the share, as the party sits under the name. */}
-				<Stack gap="xs" align="end" className="shrink-0">
 					<PercentOdometer
 						value={candidate.percent}
 						digits={SHARE_DIGITS}
-						className="font-semibold"
+						className="shrink-0 font-semibold"
 					/>
+				</Flex>
 
-					{detail ? (
-						<Text as="span" tone="muted" className="text-sm">
+				{detail ? (
+					<Flex justify="between" gap="md">
+						<Badge variant="soft" color={candidate.slot}>
+							{candidate.party}
+						</Badge>
+
+						<Text as="span" tone="muted" className="shrink-0 text-sm">
 							<Odometer value={candidate.votes} />
 						</Text>
-					) : null}
-				</Stack>
-			</Flex>
+					</Flex>
+				) : null}
+			</Stack>
 
 			<ProgressBar
 				aria-hidden

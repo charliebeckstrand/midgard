@@ -27,6 +27,7 @@ import {
 	isCalled,
 	lead,
 	leaders,
+	reportingDigits,
 	voteLeader,
 	winningCandidate,
 } from './race-math'
@@ -150,6 +151,19 @@ export function entryName(entry: Pick<RaceEntry, 'region' | 'district'>): string
 	return entry.district === null
 		? entry.region.name
 		: `${entry.region.name} ${districtName(entry.district)}`
+}
+
+/** The name of a race among the races of one place: `Senate`, or `House 6th District`. */
+export function officeRaceName({
+	contest,
+	district,
+}: Pick<RaceEntry, 'contest' | 'district'>): string {
+	return district === null ? contest.label : `${contest.label} ${districtName(district)}`
+}
+
+/** The name of a race with its place: `Georgia Senate`, or `Georgia House 6th District`. */
+export function raceName(entry: Pick<RaceEntry, 'region' | 'contest' | 'district'>): string {
+	return `${entry.region.name} ${officeRaceName(entry)}`
 }
 
 /**
@@ -489,7 +503,11 @@ export function raceDetail({
 						},
 					],
 		),
-		{ value: `${Math.trunc(reporting)}%`, label: 'reporting' },
+		// The percent never rounds up, as in the other screens, so only a full count reads `100%`.
+		{
+			value: `${(Math.trunc(reporting * 10) / 10).toFixed(reportingDigits(reporting))}%`,
+			label: 'reporting',
+		},
 	]
 }
 

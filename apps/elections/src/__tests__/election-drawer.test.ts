@@ -1402,7 +1402,9 @@ describe('ElectionDrawer', () => {
 
 			render(drawer(new QueryClient({ defaultOptions: { queries: { retry: false } } }), null))
 
-			expect(await screen.findByText('The results of County did not load.')).toBeInTheDocument()
+			expect(
+				await screen.findByText('The results of this county did not load.'),
+			).toBeInTheDocument()
 
 			fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
