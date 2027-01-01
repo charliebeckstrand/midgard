@@ -40,7 +40,7 @@ export type DrawerPanelProps = Omit<DrawerPanelVariants, 'surface' | 'height'> &
 		 * It keeps the dim off the page through the slide, a swipe and the exit.
 		 * For a drawer that opens on the client, reduced motion and a stack of
 		 * overlays use the page dim. A drawer that the server paints open keeps
-		 * its scrim through the exit.
+		 * its scrim through the exit, or until an overlay that dims the page opens over it.
 		 * @defaultValue 'page'
 		 */
 		dim?: 'page' | 'backdrop'
