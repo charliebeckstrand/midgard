@@ -223,6 +223,15 @@ function nameWords(name: string): string[] {
 export const SHARE_DIGITS = 2
 
 /**
+ * The decimals of the percent reporting on each screen. civicAPI ends a count at
+ * 99.9 ({@link FULL_REPORTING}), so a percent with no decimals reads `99%` for a
+ * full count. Only 0 and 100 have no decimals.
+ */
+export function reportingDigits(reporting: number): number {
+	return reporting === 0 || reporting === 100 ? 0 : 1
+}
+
+/**
  * A share from 0 to 100 as text in the locale of the app (`en`), such as
  * `59.0%`. The `roundingMode` of `Intl.NumberFormat` sets how the last digit
  * rounds; the default is `halfExpand`. The unit `percent` formats the share

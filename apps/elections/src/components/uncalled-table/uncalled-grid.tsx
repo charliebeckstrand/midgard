@@ -5,7 +5,7 @@ import { Grid } from 'ui/modules/grid'
 import { ProgressBar } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
 import { Swatch } from 'ui/swatch'
-import { marginLabel, voteLeader } from '../../utilities/race-math'
+import { marginLabel, reportingDigits, voteLeader } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryKey, entryName, raceKind } from '../../utilities/results'
 import { PercentOdometer } from '../percent-odometer'
@@ -21,7 +21,7 @@ function ReportingCell({ reporting }: { reporting: number }) {
 				size="xs"
 				className="w-16 shrink-0"
 			/>
-			<PercentOdometer value={reporting} digits={0} roundingMode="trunc" />{' '}
+			<PercentOdometer value={reporting} digits={reportingDigits(reporting)} roundingMode="trunc" />{' '}
 			{/* The Grid hides the column headers below sm. */}
 			<span className="sr-only sm:hidden">reporting</span>
 		</Flex>

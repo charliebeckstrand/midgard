@@ -64,12 +64,12 @@ describe('UncalledTable', () => {
 			}),
 		)
 
-		expect(container).toHaveTextContent('99%')
+		expect(container).toHaveTextContent('99.9%')
 
 		expect(container).not.toHaveTextContent('100%')
 
 		// The cell gives the count once. On a phone it also supplies the missing header.
-		expect(screen.getByRole('gridcell', { name: '99% reporting' })).toBeInTheDocument()
+		expect(screen.getByRole('gridcell', { name: '99.9% reporting' })).toBeInTheDocument()
 
 		expect(screen.getByText('reporting')).toHaveClass('sr-only', 'sm:hidden')
 

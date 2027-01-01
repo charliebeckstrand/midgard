@@ -3,9 +3,9 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import type { SubregionRace } from '../../types'
 import type { DrawerStep } from '../../utilities/elections-url'
-import { districtName, drawerHref } from '../../utilities/elections-url'
-import type { OfficeRaces, RaceEntry } from '../../utilities/results'
-import { entryKey, entryStep, raceKind } from '../../utilities/results'
+import { drawerHref } from '../../utilities/elections-url'
+import type { OfficeRaces } from '../../utilities/results'
+import { entryKey, entryStep, officeRaceName, raceKind } from '../../utilities/results'
 import { LinkCard } from '../link-card'
 import { RaceHeading } from '../race-heading'
 import { RaceSummary } from '../race-summary'
@@ -16,8 +16,8 @@ import { RetryAlert } from '../retry-alert'
 export type SubregionOverviewProps = {
 	/** The id of the subregion. */
 	id: string
-	/** The name of the subregion, or of its level until the name loads. */
-	name: string
+	/** The level of the subregion in a sentence, such as `county`. */
+	level: string
 	/** The races of each office in the region of the subregion. */
 	offices: readonly OfficeRaces[]
 	/** The races of the subregion, or `undefined` while they load or after they fail. */
@@ -30,11 +30,6 @@ export type SubregionOverviewProps = {
 	go: (step: DrawerStep) => void
 }
 
-/** The name of a race among the races of one subregion, such as `Senate` or `House 5th District`. */
-function raceTitle({ contest, district }: RaceEntry): string {
-	return district === null ? contest.label : `${contest.label} ${districtName(district)}`
-}
-
 /**
  * The overview of a subregion, such as a county: a card of each race on its
  * ballots, with the votes of the subregion only. A card leads to the race in
@@ -45,7 +40,7 @@ function raceTitle({ contest, district }: RaceEntry): string {
  */
 export function SubregionOverview({
 	id,
-	name,
+	level,
 	offices,
 	races,
 	error,
@@ -53,7 +48,7 @@ export function SubregionOverview({
 	go,
 }: SubregionOverviewProps) {
 	if (error !== null && races === undefined) {
-		return <RetryAlert description={`The results of ${name} did not load.`} error={error} />
+		return <RetryAlert description={`The results of this ${level} did not load.`} error={error} />
 	}
 
 	if (races === undefined) {
@@ -90,7 +85,7 @@ export function SubregionOverview({
 						>
 							<Stack gap="md">
 								<RaceHeading overline={raceKind(entry)}>
-									<span className="text-base/6 font-semibold">{raceTitle(entry)}</span>
+									<span className="text-base/6 font-semibold">{officeRaceName(entry)}</span>
 								</RaceHeading>
 
 								<RaceSummary

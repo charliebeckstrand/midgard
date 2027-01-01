@@ -97,8 +97,12 @@ function HomeList({ elections, flags, days }: ListProps) {
 			<Drawer open={open} onOpenChange={setOpen}>
 				<div>
 					<DrawerTrigger>
-						<Button ref={filters} type="button" variant="bare">
-							<Icon icon={<ListFilter />} />
+						<Button
+							ref={filters}
+							type="button"
+							variant="flush"
+							prefix={<Icon icon={<ListFilter />} />}
+						>
 							Filters{count ? ` (${count})` : null}
 						</Button>
 					</DrawerTrigger>

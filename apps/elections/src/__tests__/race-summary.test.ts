@@ -39,6 +39,24 @@ describe('a candidate in a detail row', () => {
 		expect(button).not.toHaveAccessibleDescription()
 	})
 
+	it('puts the share in the row of the name, and the votes in the row of the party', () => {
+		render(h(CandidateList, { candidates: [candidate], detail: true }))
+
+		const rows = Array.from(screen.getByRole('listitem').firstElementChild?.children ?? [])
+
+		expect(rows).toHaveLength(2)
+
+		const [first, second] = rows
+
+		expect(first).toHaveTextContent('Ada Lovelace')
+
+		expect(first).toHaveTextContent('60.00%')
+
+		expect(second).toHaveTextContent('Democratic')
+
+		expect(second).toHaveTextContent('1,234')
+	})
+
 	it('shows the party in a badge of its color, with no avatar and no swatch', () => {
 		const { container } = render(
 			h(RaceSummary, { candidates: [candidate], reporting: 50, called: false, detail: true }),

@@ -91,6 +91,9 @@ describe('election lists', () => {
 
 		const button = screen.getByRole('button', { name: 'Filters' })
 
+		// The padding takes no room, so the button lines up with the list under it.
+		expect(button).toHaveAttribute('data-variant', 'flush')
+
 		expect(button).toHaveAttribute('aria-haspopup', 'dialog')
 
 		expect(button).toHaveAttribute('aria-expanded', 'false')

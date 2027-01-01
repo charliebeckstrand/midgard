@@ -9,6 +9,7 @@ import { StatusDot } from 'ui/status'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
 import { Tooltip } from 'ui/tooltip'
+import { reportingDigits } from '../../utilities/race-math'
 import { PercentOdometer } from '../percent-odometer'
 
 /**
@@ -63,7 +64,7 @@ export function ReportingRow({ reporting, called }: { reporting: number; called:
 				<span>
 					<PercentOdometer
 						value={reporting}
-						digits={reporting === 100 ? 0 : 1}
+						digits={reportingDigits(reporting)}
 						roundingMode="trunc"
 					/>{' '}
 					reporting

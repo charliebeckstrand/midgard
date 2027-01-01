@@ -371,6 +371,10 @@ If the browser cancels the request or a race fails, the route starts no more rac
 A failed read gives no partial list of cards.
 
 Screen readers skip the bars that repeat the vote shares, seat counts, or candidate names in the text of a card.
+The bar of a race with no votes is empty, because two equal halves read as a tie.
+
+Each screen gives the percent reporting with one decimal, and never rounds it up.
+Only 0% and 100% have no decimal.
 
 A special election or runoff has an overline 8 px above its title on a page, card, or search result.
 A region page names the office in the overline.

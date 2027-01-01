@@ -27,6 +27,7 @@ import {
 	isCalled,
 	lead,
 	leaders,
+	reportingDigits,
 	voteLeader,
 	winningCandidate,
 } from './race-math'
@@ -150,6 +151,19 @@ export function entryName(entry: Pick<RaceEntry, 'region' | 'district'>): string
 	return entry.district === null
 		? entry.region.name
 		: `${entry.region.name} ${districtName(entry.district)}`
+}
+
+/** The name of a race among the races of one place: `Senate`, or `House 6th District`. */
+export function officeRaceName({
+	contest,
+	district,
+}: Pick<RaceEntry, 'contest' | 'district'>): string {
+	return district === null ? contest.label : `${contest.label} ${districtName(district)}`
+}
+
+/** The name of a race with its place: `Georgia Senate`, or `Georgia House 6th District`. */
+export function raceName(entry: Pick<RaceEntry, 'region' | 'contest' | 'district'>): string {
+	return `${entry.region.name} ${officeRaceName(entry)}`
 }
 
 /**
@@ -467,8 +481,8 @@ export function newestUpdate(races: readonly { updated: string }[]): string | nu
 
 /**
  * What a map says of a race or a subregion: its two leaders with their shares,
- * and the percent reporting, cut to a whole number so that a count short of
- * 100 never shows `100%`. A candidate with no votes does not lead, so a race
+ * and the percent reporting (`reportingDigits`). The percent never rounds up, so a
+ * count short of 100 never shows `100%`. A candidate with no votes does not lead, so a race
  * with no votes gives the reporting alone.
  */
 export function raceDetail({
@@ -489,7 +503,10 @@ export function raceDetail({
 						},
 					],
 		),
-		{ value: `${Math.trunc(reporting)}%`, label: 'reporting' },
+		{
+			value: `${(Math.trunc(reporting * 10) / 10).toFixed(reportingDigits(reporting))}%`,
+			label: 'reporting',
+		},
 	]
 }
 

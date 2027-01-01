@@ -23,6 +23,14 @@ describe('ReportingRow', () => {
 		expect(container.firstElementChild).toHaveClass('text-zinc-500')
 	})
 
+	it('shows no decimal before the first votes', () => {
+		const { container } = render(h(ReportingRow, { reporting: 0, called: false }))
+
+		expect(container.textContent).toContain('0%')
+
+		expect(container.textContent).not.toContain('0.0%')
+	})
+
 	it('shows 100% when the count is full', () => {
 		const { container } = render(h(ReportingRow, { reporting: 100, called: true }))
 

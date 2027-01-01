@@ -52,12 +52,13 @@ function LeaderRow({ candidate }: { candidate: Candidate }) {
 /**
  * The bar of a head-to-head: the leader from the start and the runner-up from
  * the end, as shares of the two, with a mark at 50%. The card and the search
- * row give the comparison in text, so a screen reader skips the bar.
+ * row give the comparison in text, so a screen reader skips the bar. A race with
+ * no votes has an empty track, because two equal halves read as a tie.
  */
 export function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: Candidate }) {
 	const both = leader.percent + runnerUp.percent
 
-	const share = (candidate: Candidate) => (both === 0 ? 50 : (candidate.percent / both) * 100)
+	const share = (candidate: Candidate) => (both === 0 ? 0 : (candidate.percent / both) * 100)
 
 	return (
 		<ProgressBar
