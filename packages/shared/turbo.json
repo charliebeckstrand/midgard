@@ -15,6 +15,7 @@
 				"$TURBO_ROOT$/apps/*/package.json",
 				"$TURBO_ROOT$/apps/*/tsconfig.json",
 				"$TURBO_ROOT$/apps/*/turbo.json",
+				"$TURBO_ROOT$/tools/*/package.json",
 				"$TURBO_ROOT$/biome.json",
 				"$TURBO_ROOT$/lefthook.yml",
 				"$TURBO_ROOT$/.biome/plugins/**",
