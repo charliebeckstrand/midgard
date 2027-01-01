@@ -21,6 +21,64 @@ it('reads each key once in the span, also for two readers at one time', async ()
 	expect(read).toHaveBeenCalledTimes(3)
 })
 
+it('stops the read only when its last reader leaves and lets a new reader start at once', async () => {
+	const read = vi.fn(async (_key: string, _signal: AbortSignal) => 'answer')
+
+	const get = remember(1000, read)
+
+	const first = new AbortController()
+
+	const last = new AbortController()
+
+	const one = get('a', 'refresh', first.signal)
+
+	const two = get('a', undefined, last.signal)
+
+	first.abort()
+
+	const signal = read.mock.calls[0]?.[1]
+
+	expect(signal?.aborted).toBe(false)
+
+	last.abort()
+
+	expect(signal?.aborted).toBe(true)
+
+	const next = get('a')
+
+	await expect(one).rejects.toBe(first.signal.reason)
+
+	await expect(two).rejects.toBe(last.signal.reason)
+
+	expect(await next).toBe('answer')
+
+	expect(get('a')).toBe(next)
+
+	expect(read).toHaveBeenCalledTimes(2)
+})
+
+it('keeps the read for a reader without a signal', async () => {
+	const read = vi.fn(async () => 'answer')
+
+	const get = remember(1000, read)
+
+	const reader = new AbortController()
+
+	const cancelled = get('a', undefined, reader.signal)
+
+	const kept = get('a')
+
+	reader.abort()
+
+	await expect(cancelled).rejects.toBe(reader.signal.reason)
+
+	expect(await kept).toBe('answer')
+
+	expect(get('a')).toBe(kept)
+
+	expect(read).toHaveBeenCalledOnce()
+})
+
 it('shares a slow read past the span but does not reuse its answer after it ends', async () => {
 	const read = vi.fn<() => Promise<string>>().mockResolvedValue('new')
 
@@ -107,7 +165,7 @@ it('shares a refresh with a read of the same key and keeps the other keys', asyn
 
 	await get('b')
 
-	expect(read.mock.calls).toEqual([['b'], ['a'], ['a']])
+	expect(read.mock.calls.map(([key]) => key)).toEqual(['b', 'a', 'a'])
 })
 
 it('lets the next reader try again after a shared refresh fails', async () => {

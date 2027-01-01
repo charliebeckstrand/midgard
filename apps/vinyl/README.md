@@ -262,6 +262,10 @@ The server can reuse that answer for 10 seconds from the start of the read.
 The search ranks the results by the full text and keeps each pressing once.
 A separate request for one album returns at most 100 pressings, those that most people own first.
 
+When the browser cancels a search, the server drops its requests from the queue and stops those in progress.
+A shared read continues until its last reader leaves.
+Each request that started still counts against the limit of Discogs.
+
 One field takes a title, an artist, a barcode, or the number on the spine.
 A switch beside the field changes the search from every record to the collection.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
@@ -311,6 +315,7 @@ A browser gives the camera only to a page on HTTPS or on `localhost`.
 
 A scan that matches one album opens it over the scanner, and an add there goes back to the camera.
 A scan that matches none, or more than one, goes on in the search.
+When the reader leaves the scanner, the browser stops the lookup unless the search still needs it.
 
 ## The link preview
 

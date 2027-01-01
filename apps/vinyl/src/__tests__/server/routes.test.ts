@@ -97,6 +97,34 @@ describe('a read', () => {
 		)
 	})
 
+	it('passes the request signal to the search and reports no outage on disconnect', async () => {
+		const { NextRequest } = await import('next/server')
+
+		const reader = new AbortController()
+
+		const request = new NextRequest('https://vinyl.test/?q=muse', { signal: reader.signal })
+
+		vi.mocked(searchAlbums).mockImplementationOnce(async () => {
+			reader.abort()
+
+			throw request.signal.reason
+		})
+
+		expect((await search(request)).status).toBe(204)
+
+		expect(searchAlbums).toHaveBeenCalledWith('muse', request.signal)
+
+		expect(console.error).not.toHaveBeenCalled()
+	})
+
+	it('reports a timeout when the reader still waits for the search', async () => {
+		const { NextRequest } = await import('next/server')
+
+		vi.mocked(searchAlbums).mockRejectedValueOnce(new DOMException('Timeout', 'TimeoutError'))
+
+		expect((await search(new NextRequest('https://vinyl.test/?q=muse'))).status).toBe(503)
+	})
+
 	it('is a 503 when Discogs is busy, so that the browser tries again', async () => {
 		vi.mocked(refreshRecords).mockRejectedValue(new DiscogsError(429))
 
