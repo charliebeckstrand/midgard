@@ -84,6 +84,36 @@ describe('election lists', () => {
 		expect(push).toHaveBeenCalledWith('/2026/br/general')
 	})
 
+	it('connects the Filters button to its drawer', async () => {
+		stubBox(400, 400)
+
+		render(view('home'))
+
+		const button = screen.getByRole('button', { name: 'Filters' })
+
+		expect(button).toHaveAttribute('aria-haspopup', 'dialog')
+
+		expect(button).toHaveAttribute('aria-expanded', 'false')
+
+		expect(button).not.toHaveAttribute('aria-controls')
+
+		fireEvent.click(button)
+
+		const panel = await screen.findByRole('dialog', { name: 'Filters' })
+
+		expect(button).toHaveAttribute('aria-expanded', 'true')
+
+		expect(button).toHaveAttribute('aria-controls', panel.id)
+
+		fireEvent.keyDown(panel, { key: 'Escape' })
+
+		await waitFor(() => expect(button).toHaveFocus())
+
+		expect(button).toHaveAttribute('aria-expanded', 'false')
+
+		expect(button).not.toHaveAttribute('aria-controls')
+	})
+
 	it('keeps the date picker open until both custom dates are set', async () => {
 		stubBox(400, 400)
 		render(view('home'))
@@ -275,5 +305,7 @@ describe('election lists', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Show 1 election' }))
 
 		await waitFor(() => expect(window.location.search).toBe('?country=br'))
+
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Filters (1)' })).toHaveFocus())
 	})
 })

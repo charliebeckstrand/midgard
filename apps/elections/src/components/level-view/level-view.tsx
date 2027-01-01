@@ -11,7 +11,7 @@ import {
 	ComboboxOptions,
 	useComboboxDeferredQuery,
 } from 'ui/combobox'
-import { Drawer, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
+import { Drawer, DrawerHeader, DrawerPanel, DrawerTitle, DrawerTrigger } from 'ui/drawer'
 import { Heading } from 'ui/heading'
 import { Icon } from 'ui/icon'
 import { Stack } from 'ui/structure/stack'
@@ -94,13 +94,15 @@ function HomeList({ elections, flags, days }: ListProps) {
 
 	return (
 		<>
-			<div>
-				<Button ref={filters} variant="bare" onClick={() => setOpen(true)}>
-					<Icon icon={<ListFilter />} />
-					Filters{count ? ` (${count})` : null}
-				</Button>
-			</div>
 			<Drawer open={open} onOpenChange={setOpen}>
+				<div>
+					<DrawerTrigger>
+						<Button ref={filters} type="button" variant="bare">
+							<Icon icon={<ListFilter />} />
+							Filters{count ? ` (${count})` : null}
+						</Button>
+					</DrawerTrigger>
+				</div>
 				<DrawerPanel height="fit">
 					<DrawerHeader closable>
 						<DrawerTitle>Filters</DrawerTitle>
