@@ -8,7 +8,7 @@ import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
-import { fetchSharedTracks } from '../../api/shared-api'
+import { fetchSharedFolders, fetchSharedRecords, fetchSharedTracks } from '../../api/shared-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
 // A press or a render starts the first load of the drawer, of the Grid, and of the search. A cold
@@ -19,6 +19,7 @@ import '../../components/record-finder/shared-panels'
 import '../../components/record-grid'
 import { VinylHeader } from '../../components/vinyl-header'
 import { SharedCollectionProvider } from '../../hooks/use-shared-id'
+import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
@@ -143,8 +144,10 @@ describe('a shared page', () => {
 	} = {}) {
 		window.history.replaceState(null, '', `/collection/c1${search}`)
 
+		const client = makeClient()
+
 		render(
-			<QueryClientProvider client={makeClient()}>
+			<QueryClientProvider client={client}>
 				<UIProvider>
 					<AppearanceProvider>
 						<SharedCollectionProvider id="c1">
@@ -157,7 +160,33 @@ describe('a shared page', () => {
 				</UIProvider>
 			</QueryClientProvider>,
 		)
+
+		return client
 	}
+
+	it('retries a failed refresh of an empty shared collection as a visitor', async () => {
+		vi.mocked(fetchSharedRecords)
+			.mockRejectedValueOnce(new Error('down'))
+			.mockResolvedValueOnce([rainbows])
+
+		const client = setup({ records: [] })
+
+		await act(() => client.invalidateQueries({ queryKey: recordKeys.shared('c1') }))
+
+		const alert = await screen.findByRole('alert')
+
+		expect(screen.getByText('No records yet.')).toBeInTheDocument()
+
+		fireEvent.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+		expect(await screen.findByRole('link', { name: /In Rainbows/ })).toBeInTheDocument()
+
+		expect(screen.queryByRole('alert')).toBeNull()
+
+		expect(fetchSharedRecords).toHaveBeenLastCalledWith('c1', expect.anything())
+
+		expect(fetchSharedFolders).not.toHaveBeenCalled()
+	})
 
 	it('shows the records with no action, and a way to sign in', () => {
 		setup()
