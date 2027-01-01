@@ -16,6 +16,7 @@ import { subregionShapes } from '../server/subregion-shapes'
 import { readEntries } from '../utilities/results'
 import acreRunoff from './fixtures/br-ac-president-runoff.json'
 import firstRound from './fixtures/br-president.json'
+import gaSenate from './fixtures/ga-senate.json'
 import senate from './fixtures/senate.json'
 
 vi.mock('../api/region-api', () => ({ fetchSubregionShapes: vi.fn(() => new Promise(() => {})) }))
@@ -69,6 +70,33 @@ describe('RaceDetail', () => {
 		expect(pulses(null)).toBe(true)
 
 		expect(pulses({ onRetry: () => {}, retrying: false })).toBe(false)
+	})
+
+	it('names the map of a district race with the office before the district', () => {
+		const house = election && findContest(election, 'house')
+
+		if (house === undefined) throw new Error('The registry has no 2026 House.')
+
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(RaceDetail, {
+					entry: { ...entry, contest: house, district: '06' },
+					race: US_READER.readRace(87087, gaSenate, '13', subregionNames('us')),
+					error: null,
+					query: '',
+					onSubregion: () => {},
+					view: 'map',
+					onViewChange: () => {},
+					shapes,
+					SubregionMap,
+				}),
+			}),
+		)
+
+		expect(
+			document.querySelector('[aria-label="Georgia House 6th District results by county"]'),
+		).not.toBeNull()
 	})
 
 	it('does not call the part of a race for the whole country before that race', () => {
