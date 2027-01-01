@@ -113,17 +113,17 @@
 }
 
 /*
- * A row of the aside of the album viewer (`src/components/record-view`) comes in after the
- * row before it, by the delay in `--row`. `backwards` holds the start through the delay.
+ * The tracks in the aside of the album viewer (`src/components/record-view`) come in with the
+ * move that makes room for them. `--slide-x` is how far they start to the side of their place.
+ * It has the direction of that move, so the tracks do not move at an angle.
  */
 @theme {
-	--animate-row-in: row-in 420ms cubic-bezier(0.22, 1, 0.36, 1) calc(120ms + var(--row, 0) * 22ms)
-		backwards;
+	--animate-tracks-in: tracks-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
 
-	@keyframes row-in {
+	@keyframes tracks-in {
 		from {
 			opacity: 0;
-			translate: 0 -1rem;
+			translate: var(--slide-x, 0) 0;
 		}
 	}
 }

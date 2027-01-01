@@ -1,48 +1,32 @@
-import type { CSSProperties } from 'react'
 import { Text } from 'ui/text'
 import { longestLength } from '../../utilities/pressing-text'
 import type { RecordSide } from '../../utilities/record-sides'
 import { TrackRow } from './track-row'
 
-/** The last row that waits for the row before it. The rows after it come in with it. */
-const LAST_WAIT = 14
-
-/** The place of a row in the order that the rows come in. */
-const rowStyle = (row: number) => ({ '--row': Math.min(row, LAST_WAIT) }) as CSSProperties
-
-/** The tracks of one record in playing order, side by side with the same space for each length. */
+/**
+ * The tracks of one record in playing order, side by side with the same space for each length.
+ * They fade in. Beside the sleeve they also slide in from the end, which is the way that the
+ * album moves. On a phone the album moves up, and takes them with it.
+ */
 export function RecordTracks({ sides }: { sides: readonly RecordSide[] }) {
 	const longest = longestLength(sides.flatMap(({ tracks }) => tracks))
 
-	return sides.map(({ name, tracks }, index) => {
-		// The heading of a side is a row too.
-		const before = sides.slice(0, index).reduce((rows, side) => rows + side.tracks.length + 1, 0)
+	return sides.map(({ name, tracks }) => (
+		<div
+			key={name ?? ''}
+			className="not-first:pt-4 motion-safe:animate-tracks-in lightbox-beside:[--slide-x:1rem]"
+		>
+			{name && (
+				<Text as="h4" size="md" tone="muted" className="pb-1.5 font-medium">
+					Side {name}
+				</Text>
+			)}
 
-		return (
-			<div key={name ?? ''} className="not-first:pt-4">
-				{name && (
-					<Text
-						as="h4"
-						size="md"
-						tone="muted"
-						style={rowStyle(before)}
-						className="pb-1.5 font-medium motion-safe:animate-row-in"
-					>
-						Side {name}
-					</Text>
-				)}
-
-				<ol aria-label={name ? `Side ${name}` : 'Tracks'}>
-					{tracks.map((track, place) => (
-						<TrackRow
-							key={`${track.position} ${track.title}`}
-							track={track}
-							longest={longest}
-							style={rowStyle(before + 1 + place)}
-						/>
-					))}
-				</ol>
-			</div>
-		)
-	})
+			<ol aria-label={name ? `Side ${name}` : 'Tracks'}>
+				{tracks.map((track) => (
+					<TrackRow key={`${track.position} ${track.title}`} track={track} longest={longest} />
+				))}
+			</ol>
+		</div>
+	))
 }
