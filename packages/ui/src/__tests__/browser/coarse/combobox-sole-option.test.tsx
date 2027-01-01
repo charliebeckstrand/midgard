@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
 	Combobox,
@@ -59,10 +59,15 @@ async function washes(count: number): Promise<boolean[]> {
  * option of the list. The wash then shows that option.
  */
 describe('the wash of the sole option of a Combobox', () => {
+	afterEach(() => document.documentElement.classList.remove('dark'))
+
 	it.each([
-		['rows of ComboboxOptions', true],
-		['plain options', false],
-	])('marks one match, and none of more, in %s', async (_name, rows) => {
+		['rows of ComboboxOptions', true, false],
+		['rows of ComboboxOptions on a dark page', true, true],
+		['plain options', false, false],
+	])('marks one match, and none of more, in %s', async (_name, rows, dark) => {
+		document.documentElement.classList.toggle('dark', dark)
+
 		renderUI(<Fruits rows={rows} />)
 
 		await userEvent.type(screen.getByRole('combobox'), 'ap')
