@@ -1,7 +1,6 @@
 'use client'
 
 import { CircleCheck, Landmark } from 'lucide-react'
-import type { ReactElement } from 'react'
 import { FOCUS_RING } from 'shared/focus-ring'
 import { cn } from 'ui/core'
 import { useHasHover } from 'ui/hooks'
@@ -9,7 +8,7 @@ import { Icon } from 'ui/icon'
 import { StatusDot } from 'ui/status'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
-import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
+import { Tooltip } from 'ui/tooltip'
 import { PercentOdometer } from '../percent-odometer'
 
 /**
@@ -34,30 +33,21 @@ export function WinnerMark() {
 	)
 }
 
-/**
- * A gray icon that a tooltip names. A hover opens the tooltip on a device with
- * a mouse or a pen. A touch screen gives no hover, so a tap opens it there. A
- * screen reader hears the name of the button.
- */
-function NamedMark({ icon, label }: { icon: ReactElement; label: string }) {
+/** The tooltip shows the name of the button and adds no description. */
+export function IncumbentMark() {
 	const trigger = useHasHover() ? 'hover' : 'click'
 
 	return (
-		<Tooltip trigger={trigger}>
-			<TooltipTrigger>
-				<button type="button" className={cn('inline-flex shrink-0', FOCUS_RING)}>
-					<Icon icon={icon} size="sm" label={label} className="text-zinc-500 dark:text-zinc-400" />
-				</button>
-			</TooltipTrigger>
-
-			<TooltipContent>{label}</TooltipContent>
+		<Tooltip trigger={trigger} content>
+			<button
+				type="button"
+				aria-label="Incumbent"
+				className={cn('inline-flex shrink-0', FOCUS_RING)}
+			>
+				<Icon icon={<Landmark />} size="sm" className="text-zinc-500 dark:text-zinc-400" />
+			</button>
 		</Tooltip>
 	)
-}
-
-/** The mark of an incumbent after the name: a landmark, which a tooltip names `Incumbent`. */
-export function IncumbentMark() {
-	return <NamedMark icon={<Landmark />} label="Incumbent" />
 }
 
 /**
