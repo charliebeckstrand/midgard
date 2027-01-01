@@ -368,6 +368,8 @@ The route and the page check up to eight races of the state at a time, in the or
 If the browser cancels the request or a race fails, the route starts no more races.
 A failed read gives no partial list of cards.
 
+Screen readers skip the bars that repeat the vote shares, seat counts, or candidate names in the text of a card.
+
 A special election or runoff has an overline 8 px above its title on a page, card, or search result.
 A region page names the office in the overline.
 A view with many races labels the individual races.

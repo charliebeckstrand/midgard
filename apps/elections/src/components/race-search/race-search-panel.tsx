@@ -69,8 +69,7 @@ function RowResult({ race }: { race: RaceEntry }) {
 			{race.called ? null : <CallDot called={false} />}
 
 			{runnerUp === undefined || race.seats > 1 ? null : (
-				// The lead and the names of the row say what the bar shows.
-				<span aria-hidden="true" className="w-28 max-sm:hidden">
+				<span className="w-28 max-sm:hidden">
 					<HeadToHead leader={leader} runnerUp={runnerUp} />
 				</span>
 			)}

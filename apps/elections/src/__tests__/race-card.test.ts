@@ -79,15 +79,17 @@ describe('RaceCard', () => {
 	it('has no head-to-head bar for a race that fills more than one seat', () => {
 		const { rerender } = render(h(RaceCard, { entry, href, onPick: vi.fn() }))
 
-		expect(screen.queryByRole('img', { name: /against/ })).not.toBeNull()
+		const bar = () => screen.getByRole('link').querySelector('[data-slot="progress-bar"]')
+
+		expect(bar()).toHaveAttribute('aria-hidden', 'true')
 
 		// The candidates of the part of a race for the whole country run against each other.
 		rerender(h(RaceCard, { entry: { ...entry, seats: 0 }, href, onPick: vi.fn() }))
 
-		expect(screen.queryByRole('img', { name: /against/ })).not.toBeNull()
+		expect(bar()).toHaveAttribute('aria-hidden', 'true')
 
 		rerender(h(RaceCard, { entry: { ...entry, seats: 2 }, href, onPick: vi.fn() }))
 
-		expect(screen.queryByRole('img', { name: /against/ })).toBeNull()
+		expect(bar()).toBeNull()
 	})
 })
