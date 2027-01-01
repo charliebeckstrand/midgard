@@ -1,6 +1,7 @@
 import type { CountryCode } from '../../countries/types'
 import { winnerCategories } from '../../elections/parties'
 import type { ShapePaths } from '../../server/shape-paths'
+import type { Ink } from './ink'
 import { partyInk } from './ink'
 
 /** The text color of the regions with no called result. */
@@ -10,7 +11,7 @@ const NEUTRAL = partyInk('zinc')
 const BOX = { width: 1100, height: 550 }
 
 /** One color of the map: the shapes that take it, and how they take it. */
-type Layer = { key: string; ink: string; path: string; fill?: string; opacity?: number }
+type Layer = { key: string; ink: Ink; path: string; fill?: string; opacity?: number }
 
 /** Props for {@link PreviewPicture}. */
 export type PreviewPictureProps = {
@@ -72,7 +73,7 @@ export function PreviewPicture({ country, shapes, winners }: PreviewPictureProps
 				{layers
 					.filter((layer) => layer.path !== '')
 					.map(({ key, ink, path, fill = 'currentColor', opacity }) => (
-						<div key={key} tw={`flex absolute ${ink}`}>
+						<div key={key} tw={`flex absolute ${ink.tw ?? ''}`} style={ink.style}>
 							<svg aria-hidden="true" width={mapWidth} height={mapHeight} viewBox={shapes.viewBox}>
 								<defs>
 									<pattern

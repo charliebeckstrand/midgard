@@ -16,12 +16,19 @@ const INK: Record<PartySlot, string> = {
 	zinc: 'text-zinc-500',
 }
 
-/** The light step of a `light-dark(…)` color. */
-const LIGHT_STEP = /^light-dark\((#[0-9a-f]+),/i
+/** The light step of a `light-dark(…)` color, which can be a function such as `rgb(…)`. */
+const LIGHT_STEP = /^light-dark\(\s*([^(),]+(?:\([^)]*\))?)\s*,/i
 
-/** The text color of a party: the light step of its slot, or of its raw color. */
-export function partyInk(color: string): string {
+/** The text color of a layer: a class of `tw`, or a style for a color that no class holds. */
+export type Ink = { tw?: string; style?: { color: string } }
+
+/**
+ * The ink of a party: the light step of its slot, or of its raw color. A raw
+ * color is a style, because `tw` splits a class at each space.
+ * `ImageResponse` cannot read `oklch(…)`, so a party has a hex or an `rgb(…)` color.
+ */
+export function partyInk(color: string): Ink {
 	return Object.hasOwn(INK, color)
-		? INK[color as PartySlot]
-		: `text-[${LIGHT_STEP.exec(color)?.[1] ?? color}]`
+		? { tw: INK[color as PartySlot] }
+		: { style: { color: LIGHT_STEP.exec(color)?.[1] ?? color } }
 }
