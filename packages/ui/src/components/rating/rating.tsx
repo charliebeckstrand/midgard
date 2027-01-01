@@ -1,7 +1,7 @@
 'use client'
 
 import { Star } from 'lucide-react'
-import type { ComponentProps, PointerEvent, ReactNode } from 'react'
+import type { ComponentProps, KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
@@ -19,6 +19,7 @@ import { TouchTarget } from '../../primitives/touch'
 import type { RatingVariants, scale } from '../../recipes/kata/rating'
 import { k } from '../../recipes/kata/rating'
 import { clamp } from '../../utilities/clamp'
+import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { rangeKeys } from '../../utilities/range-keys'
 import { useControlName } from '../control/use-control-name'
 import { useControlProps } from '../control/use-control-props'
@@ -137,7 +138,7 @@ export type RatingProps = RatingVariants & {
 	 */
 	invalid?: boolean
 	/**
-	 * Lets a click on the current score clear it. A star rating has no other way
+	 * Lets a click or a Space press on the current score clear it. A star rating has no other way
 	 * back to "unrated", because every star a reader can reach sets a score.
 	 *
 	 * The stars recede while the pointer rests on the one that would clear them,
@@ -260,6 +261,7 @@ export function Rating({
 	onPointerCancel,
 	onPointerLeave,
 	onKeyDown,
+	onKeyUp,
 	onBlur,
 	...props
 }: RatingProps) {
@@ -291,6 +293,9 @@ export function Rating({
 	// goes. A press keeps the preview, so the score it sets recedes under the
 	// pointer as the next click's result.
 	const pressed = useRef(false)
+
+	// The star that took the press of Space that is now down, or `null`.
+	const spaceTarget = useRef<EventTarget | null>(null)
 
 	const locked = useControlLock()
 
@@ -421,6 +426,42 @@ export function Rating({
 		pressed.current = false
 	})
 
+	// The browser clicks a control on the release of Space only when the press
+	// started on that control. So the row keeps the star that took the press, and a
+	// different key or a blur drops it. A chord is for the browser, whichever key goes up first.
+	const startKey = useStableEvent((event: KeyboardEvent<HTMLElement>) => {
+		pressed.current = false
+
+		if (event.repeat) return
+
+		const held = event.key === ' ' && !event.defaultPrevented && !hasBrowserModifier(event)
+
+		spaceTarget.current = held ? event.target : null
+	})
+
+	const leaveStar = useStableEvent(() => {
+		spaceTarget.current = null
+
+		setTouched()
+	})
+
+	// Space on the current score clears it, as a click does. Chromium sends no click
+	// for Space on a checked radio. A different browser can send one on the release
+	// of the key, so the release clears the score, and the cancel stops that click.
+	const endKey = useStableEvent((event: KeyboardEvent<HTMLElement>) => {
+		if (event.key !== ' ' || spaceTarget.current !== event.target) return
+
+		spaceTarget.current = null
+
+		const star = event.target as HTMLInputElement
+
+		if (!clearable || Number(star.value) !== current) return
+
+		event.preventDefault()
+
+		commit(null)
+	})
+
 	if (!radios) {
 		const valueText = getValueText(current, count)
 
@@ -437,6 +478,7 @@ export function Rating({
 				onPointerCancel={onPointerCancel}
 				onPointerLeave={onPointerLeave}
 				onKeyDown={onKeyDown}
+				onKeyUp={onKeyUp}
 				onBlur={onBlur}
 				id={scope.id}
 				data-slot={slot}
@@ -572,9 +614,10 @@ export function Rating({
 			// always goes down before the commit that it causes, so a key commit never
 			// takes a press that did not end.
 			onPointerCancel={composeEventHandlers(onPointerCancel, endPress, ungated)}
-			onKeyDown={composeEventHandlers(onKeyDown, endPress, ungated)}
+			onKeyDown={composeEventHandlers(onKeyDown, startKey, ungated)}
+			onKeyUp={composeEventHandlers(onKeyUp, endKey)}
 			onPointerLeave={composeEventHandlers(onPointerLeave, () => setPreviewed(null), ungated)}
-			onBlur={composeEventHandlers(onBlur, () => setTouched(), ungated)}
+			onBlur={composeEventHandlers(onBlur, leaveStar, ungated)}
 		>
 			{fives.map((five, set) => (
 				<span key={five} className={k().five}>
