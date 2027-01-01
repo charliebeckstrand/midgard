@@ -68,7 +68,14 @@ describe('UncalledTable', () => {
 
 		expect(container).not.toHaveTextContent('100%')
 
-		// The rows of a phone have no header, so a menu sorts them.
+		// The cell gives the count once. On a phone it also supplies the missing header.
+		expect(screen.getByRole('gridcell', { name: '99% reporting' })).toBeInTheDocument()
+
+		expect(screen.getByText('reporting')).toHaveClass('sr-only', 'sm:hidden')
+
+		expect(screen.getByRole('progressbar', { hidden: true })).toHaveAttribute('aria-hidden', 'true')
+
+		// A menu sorts the rows on a phone.
 		expect(
 			container.querySelector('[data-slot="grid-phone-menu"] [aria-label="Sort"]'),
 		).toBeInTheDocument()
