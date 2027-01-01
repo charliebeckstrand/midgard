@@ -21,6 +21,32 @@ it('reads each key once in the span, also for two readers at one time', async ()
 	expect(read).toHaveBeenCalledTimes(3)
 })
 
+it('shares a slow read past the span but does not reuse its answer after it ends', async () => {
+	const read = vi.fn<() => Promise<string>>().mockResolvedValue('new')
+
+	read.mockImplementationOnce(
+		() => new Promise((resolve) => setTimeout(() => resolve('old'), 1500)),
+	)
+
+	const get = remember(1000, read)
+
+	const first = get('a')
+
+	await vi.advanceTimersByTimeAsync(1000)
+
+	expect(get('a')).toBe(first)
+
+	expect(get('a', 'refresh')).toBe(first)
+
+	await vi.advanceTimersByTimeAsync(500)
+
+	expect(await first).toBe('old')
+
+	expect(await get('a')).toBe('new')
+
+	expect(read).toHaveBeenCalledTimes(2)
+})
+
 it('reads again after it forgets, and keeps the new answer when the old read fails', async () => {
 	let fail = (_error: Error) => {}
 
