@@ -177,7 +177,7 @@ it('has the full height of the search on a phone, so tracks that load later do n
 	expect(body).toHaveClass('max-md:basis-[100dvh]')
 
 	// The body is a tab stop only while it scrolls.
-	expect(body).not.toHaveAttribute('tabindex')
+	expect(body).toHaveAttribute('tabindex', '-1')
 })
 
 /** Each fact that shows, as its term and its value. */
