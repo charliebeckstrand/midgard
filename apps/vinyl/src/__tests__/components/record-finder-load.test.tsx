@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { expect, it, vi } from 'vitest'
@@ -17,9 +18,11 @@ vi.mock('../../components/record-finder/shared-panels', shared)
 const panels = { FinderPanels: ({ view }: { view: string | null }) => view }
 
 const finder = (
-	<RecordFinderProvider>
-		<StartFinder />
-	</RecordFinderProvider>
+	<QueryClientProvider client={new QueryClient()}>
+		<RecordFinderProvider>
+			<StartFinder />
+		</RecordFinderProvider>
+	</QueryClientProvider>
 )
 
 it('keeps a preload failure quiet, reports a failure to open the scanner and retries on the next press', async ({

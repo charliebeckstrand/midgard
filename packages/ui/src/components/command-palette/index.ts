@@ -1,4 +1,8 @@
-export { CommandPalette, type CommandPaletteProps } from './command-palette'
+export {
+	CommandPalette,
+	type CommandPaletteLoadingOptions,
+	type CommandPaletteProps,
+} from './command-palette'
 export {
 	CommandPaletteClose,
 	type CommandPaletteCloseProps,

@@ -79,6 +79,11 @@ export function useHeldRecords(): VinylRecord[] | undefined {
 	return useHeld(useListKey(), useServerLists()?.records.data)
 }
 
+/** The record of the collection on the page with this id, or `undefined` when it has none. */
+export function useHeldRecord(id: string | null | undefined): VinylRecord | undefined {
+	return useHeldRecords()?.find((record) => record.id === id)
+}
+
 /** A pressing of the catalog that goes into the collection, and the folder that it goes into. */
 export type RecordAdd = { releaseId: string; folderId?: string }
 

@@ -20,10 +20,10 @@ export type LightboxAsideProps = ComponentProps<'div'> & {
  * then move to make room for it.
  *
  * @remarks It is beside the photo, with the height of the screen, from a width of 56rem up
- * and on a short screen. Its one child is in the middle of that height, and a high one takes all
- * of it. On any other screen it is under the content, down to the bottom of
- * the screen. Give a long child a scroll of its own. An overlay that opens over the aside
- * takes Escape first.
+ * and on a short screen. Its one child is in the middle of that height, with the line of the
+ * close button clear above it and the same space clear below it. On any other screen it is under
+ * the content, down to the bottom of the screen. Give a long child a scroll of its own. An
+ * overlay that opens over the aside takes Escape first.
  */
 export function LightboxAside({ className, onClose, ...props }: LightboxAsideProps) {
 	const handleEscape = useEffectEvent(() => onClose())

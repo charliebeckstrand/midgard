@@ -183,13 +183,16 @@ An album opens on the pressing that the collection has, when the search or the s
 Beside the button, a link opens the copy of the user, also when that copy is another pressing.
 After a scan that matches one album, an add goes back to the camera for the next sleeve.
 
-The title and the artist are under the cover, with the buttons of the record.
-The records of the album come out at the edge of the cover when it is at rest (`src/components/record-view/record-discs.tsx`).
-A quarter of the last record shows, and half of it beside its tracks.
+The title and the artist are under the cover.
+The buttons of the record are beside the close button.
+The records of the album come out at the edge of the cover while it opens (`src/components/record-view/record-discs.tsx`).
+A quarter of one record shows, and half of it beside its tracks.
 Under the pointer or with the focus, it comes out halfway between the two.
+Several records are out that far from the start, each with the same part in view, and they stay still under the pointer.
+Only the light tells which one a press picks, because a record that moves takes the next one away from the pointer.
 A press on a record shows its tracks, and the album moves to make room for them: to one side on a wide or a short screen, and up on a phone.
 A second press puts the record back, and so does Escape.
-The button "Record details" shows all the facts in the place of the tracks, and the record goes part of the way back.
+The button "Record details" opens a dialog with all the facts (`src/components/record-view/details-dialog.tsx`), and the tracks stay as they are behind it.
 The menu of the owner edits, moves, or removes the record.
 A press on a star of the row "Rating" starts a save at once.
 Discogs rates the release and not the copy, so two copies of a pressing have one rating.
@@ -222,7 +225,8 @@ Two sides are on each record, so `C1` is on the second one.
 When a position names no side, such as `1`, the album shows one record with all its tracks, because a wrong split is worse than none.
 The sleeve shows one record while the tracks load, and the others come out when they are there.
 The list has a heading for each side.
-Beside the cover, it is in the middle of the height of the screen, and it scrolls only when it does not fit in that height.
+Beside the cover, it is in the middle of the height of the screen, with the line of the close button clear above it and the same space clear below it.
+It scrolls only when it does not fit, and it then fades at each edge with more tracks past it.
 It scrolls on its own, so a swipe in the list does not close the viewer.
 The longest duration sets the width of the last column, also for a row with no duration.
 
@@ -285,9 +289,12 @@ A failed load shows a message only when the reader tries to open Search or Scan.
 The next press or keyboard shortcut tries again.
 
 One field takes a title, an artist, a barcode, or the number on the spine.
-A switch beside the field changes the search from every record to the collection.
+A switch beside the field changes the search between the collection and every record.
+Each open starts with the collection, and neither search lists a record until the reader types.
+Until the rows are there, the field has a ripple.
+The rows change only when the reader stops typing (`src/components/record-search/use-settled-text.ts`).
+A collection with no record starts with every record, and so does a barcode that the scan did not find.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
-A blank search skips the text of the records.
 The first search with text keeps each title, artist and catalog number in lower case and without accents for later searches.
 A search by the start of a catalog number uses the same text without spaces or hyphens.
 A change to a record replaces it, so the search reads its new text.
@@ -300,8 +307,7 @@ The address does not name a record that shows in the search, or its form.
 
 People write the color of the vinyl in the free text of a format, such as `Red Marble`, and `src/utilities/vinyl-color.ts` finds the texts that name one.
 Such a text is the fact "Color" of a record, which comes after the format, and another text is its note.
-The fact shows the color name.
-A button beside it shows the details in parentheses or square brackets in a tooltip.
+The fact shows the whole text, also what is in parentheses or square brackets.
 
 ## The drawing of a record
 
@@ -319,7 +325,7 @@ The [terms of the API](https://support.discogs.com/hc/en-us/articles/36000933459
 
 - The words "Data provided by Discogs." are directly next to the data, as a link to its page on Discogs with no `nofollow`.
   The app differs from this by choice: the credit is in one place, and it is not a link to the page of the data.
-  The foot of the collection (`src/components/discogs-notice`) stays on the screen in each view, and has the words as a button.
+  The foot of the collection (`src/components/collection-foot`) stays on the screen in each view, and has the words as a button.
   They are also the title of its dialog.
   An open record, an album, and the results of the search have no credit of their own.
 - A notice tells that Discogs does not endorse the app.

@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { DiscogsNotice } from '../../components/discogs-notice'
+import { CollectionFoot } from '../../components/collection-foot'
 
 it('opens the notice that the terms of Discogs ask for, with the credit as its title', async () => {
-	render(<DiscogsNotice />)
+	render(<CollectionFoot />)
 
 	const button = screen.getByRole('button', { name: 'Data provided by Discogs.' })
 
-	expect(button.closest('[data-slot="discogs-notice"]')).toHaveClass('sticky', 'bottom-0', 'pt-4')
+	expect(button.closest('[data-slot="collection-foot"]')).toHaveClass('sticky', 'bottom-0', 'pt-4')
 
 	expect(screen.queryByRole('dialog')).toBeNull()
 

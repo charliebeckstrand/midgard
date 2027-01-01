@@ -7,7 +7,7 @@ import { IconButton } from 'ui/icon-button'
 import { Flex } from 'ui/structure/flex'
 import { useFinderPress } from './context'
 
-/** The search in the header. It has a row that opens the scanner. */
+/** The search in the header. A button in its field opens the scanner. */
 export function HeaderFinder() {
 	return (
 		<IconButton

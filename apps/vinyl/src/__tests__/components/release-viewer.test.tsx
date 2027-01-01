@@ -12,6 +12,7 @@ import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, Release, VinylRecord } from '../../types'
 import { FOLDERS, makeAlbum, makeCover, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { openDetails } from '../open-details'
 import { openTracks } from '../open-tracks'
 
 vi.mock('next/navigation', () => ({
@@ -181,7 +182,7 @@ function readFacts() {
 		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
 }
 
-it('shows the facts in the place of the tracks, and the tracks again', async () => {
+it('shows the facts in a dialog, and keeps the tracks', async () => {
 	setup()
 
 	openTracks()
@@ -190,7 +191,7 @@ it('shows the facts in the place of the tracks, and the tracks again', async () 
 
 	expect(readFacts()).toEqual([])
 
-	fireEvent.click(getAdd('Record details'))
+	await openDetails()
 
 	expect(readFacts()).toEqual([
 		['Released', 'Jan 1, 2008'],
@@ -201,13 +202,7 @@ it('shows the facts in the place of the tracks, and the tracks again', async () 
 		['Format', '12-inch'],
 	])
 
-	expect(screen.queryByText('Bodysnatchers')).toBeNull()
-
-	openTracks()
-
 	expect(screen.getByText('Bodysnatchers')).toBeInTheDocument()
-
-	expect(readFacts()).toEqual([])
 })
 
 /** Gives the window the width of a desktop. */
@@ -269,11 +264,11 @@ it('has the pressing in a row under the credit', () => {
 
 	expect(field.textContent).toBe('United pressing')
 
-	const credit = getAdd('Record details').parentElement
+	const title = screen.getByRole('heading', { name: 'In Rainbows' })
 
-	expect(credit).not.toContainElement(field)
+	expect(title.parentElement).not.toContainElement(field)
 
-	expect(credit?.nextElementSibling).toContainElement(field)
+	expect(title.compareDocumentPosition(field)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 })
 
 it('shows each pressing with its own cover, and an empty sleeve for one with none', async () => {

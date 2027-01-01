@@ -61,9 +61,11 @@ When CSS hides a `LightboxTrigger` at some screen widths, give `thumbnailMedia` 
 The browser then loads the thumbnail only at those widths.
 
 Give `Lightbox` the `details` prop (`LightboxDetails`) for content under a square photo.
-In it, `LightboxEdge` comes out from behind the photo, and `LightboxAside` is beside it.
 A control can supply the thumbnail and take focus on close.
 With no photo, index zero shows the fallback and the content.
+
+In that content, `LightboxEdge` comes out from behind the photo, and `LightboxAside` is beside the photo.
+`LightboxActions` puts the buttons for the photo beside the close button.
 
 > A component that a tooltip can describe takes the one `tooltip` prop of `TooltipProp` from `tooltip`.
 > `<Tooltip content={tooltip}>` lets a component of an app take the prop too.

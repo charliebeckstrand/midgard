@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
 import { UIProvider } from 'ui/providers/ui'
@@ -92,11 +92,17 @@ function setup(buttons = <StartFinder />, held: VinylRecord[] | null = []) {
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-function openSearch() {
+/** Opens the search of every record. */
+async function openSearch() {
 	press('Search')
+
+	fireEvent.click(await screen.findByRole('radio', { name: 'Everywhere' }))
 
 	return screen.findByRole('combobox', { name: 'Search' })
 }
+
+/** The ripple in the field, which shows while the rows are still to come. */
+const getRipple = () => document.querySelector('[data-slot="loading-ripple"]')
 
 /** Types the text and advances only the typing delay. The panel opens and the results load on the real clock. */
 function typeAndSettle(field: HTMLElement, text: string, signal: AbortSignal) {
@@ -321,10 +327,28 @@ describe('the search', () => {
 
 		expect(searchCatalog).toHaveBeenCalled()
 
-		expect(document.querySelector('[data-slot="loading-grid"]')).toHaveTextContent('Searching')
+		expect(getRipple()).toBeInTheDocument()
 
-		for (const row of screen.getAllByRole('option')) {
-			expect(row).toHaveAttribute('aria-disabled', 'true')
+		expect(screen.queryByRole('option')).toBeNull()
+
+		expect(screen.queryByText('No results')).toBeNull()
+	})
+
+	it('waits with no connection, and does not say that it found nothing', async ({ signal }) => {
+		onlineManager.setOnline(false)
+
+		try {
+			setup()
+
+			await search('rainbows', signal)
+
+			expect(searchCatalog).not.toHaveBeenCalled()
+
+			expect(getRipple()).toBeInTheDocument()
+
+			expect(screen.queryByText('No results')).toBeNull()
+		} finally {
+			onlineManager.setOnline(true)
 		}
 	})
 
@@ -428,7 +452,7 @@ describe('the search', () => {
 		fireEvent.click(retry)
 
 		// The albums of the earlier search do not come back while the new one runs.
-		expect(await screen.findByRole('option', { name: 'Searching' })).toBeInTheDocument()
+		await waitFor(() => expect(getRipple()).toBeInTheDocument())
 
 		expect(screen.queryByRole('option', { name: /In Rainbows/ })).toBeNull()
 
@@ -462,11 +486,9 @@ describe('the search', () => {
 
 		typeAndSettle(field, 'rumours', signal)
 
-		expect(
-			within(await screen.findByRole('option', { name: 'Searching' })).getByRole('status'),
-		).toHaveTextContent('Searching')
+		await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
 
-		expect(screen.queryByText('Searching', { selector: '[aria-live="polite"]' })).toBeNull()
+		expect(getRipple()).toBeInTheDocument()
 	})
 
 	it('opens the scanner', async () => {
@@ -795,13 +817,12 @@ it('shows the record of the collection in the search, from its album', async ({ 
 })
 
 describe('the search of the collection', () => {
-	/** Switch before the catalog delay ends, as the reader can while typing. */
 	async function searchCollection(text: string) {
-		const field = await openSearch()
+		press('Search')
+
+		const field = await screen.findByRole('combobox', { name: 'Search collection' })
 
 		fireEvent.change(field, { target: { value: text } })
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
 	}
 
 	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, releasedOn: '2000' })
@@ -840,7 +861,7 @@ describe('the search of the collection', () => {
 	it('goes back to the results after the reader removes the record', async () => {
 		setup(<HeaderFinder />, [makeRecord(), kidA])
 
-		await searchCollection('')
+		await searchCollection('radiohead')
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
@@ -863,7 +884,7 @@ describe('the search of the collection', () => {
 			[makeRecord(), kidA].map((one) => ({ ...one, releaseId: `rel-${one.id}` })),
 		)
 
-		await searchCollection('')
+		await searchCollection('radiohead')
 
 		const row = await screen.findByRole('option', { name: /Kid A/ })
 
@@ -939,12 +960,126 @@ describe('the search of the collection', () => {
 		expect(window.location.search).toBe('?folder=office')
 	})
 
-	it('starts with every record again at the next open', async () => {
+	it('comes first in the switch, and lists nothing until the reader types', async () => {
+		setup(<HeaderFinder />, [makeRecord(), kidA])
+
+		await searchCollection('  ')
+
+		const scopes = screen.getAllByRole('radio')
+
+		expect(scopes.map((scope) => scope.getAttribute('aria-label'))).toEqual([
+			'Your collection',
+			'Everywhere',
+		])
+
+		expect(scopes[0]).toBeChecked()
+
+		expect(screen.queryByRole('option')).toBeNull()
+
+		fireEvent.change(screen.getByRole('combobox'), { target: { value: 'kid' } })
+
+		expect(await screen.findByRole('option', { name: /Kid A/ })).toBeInTheDocument()
+	})
+
+	it('changes its rows one time, when the reader stops typing', async ({ signal }) => {
+		setup(<HeaderFinder />, [makeRecord(), kidA])
+
+		await searchCollection('radiohead')
+
+		// The search did not look yet, so it does not say that it found nothing.
+		expect(screen.queryByText('No results')).toBeNull()
+
+		expect(getRipple()).toBeInTheDocument()
+
+		const rows = () => screen.getAllByRole('option')
+
+		await waitFor(() => expect(rows()).toHaveLength(2))
+
+		signal.throwIfAborted()
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		const field = screen.getByRole('combobox')
+
+		const type = (text: string) => fireEvent.change(field, { target: { value: text } })
+
+		const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+
+		for (const text of ['k', 'ki', 'kid']) {
+			type(text)
+
+			wait(199)
+
+			expect(rows()).toHaveLength(2)
+
+			expect(getRipple()).toBeInTheDocument()
+		}
+
+		// The rows are still those of the last text, so a press opens none of them.
+		fireEvent.click(rows()[0] as HTMLElement)
+
+		expect(screen.queryByRole('button', { name: 'Record actions' })).toBeNull()
+
+		wait(1)
+
+		expect(rows()).toHaveLength(1)
+
+		expect(getRipple()).toBeNull()
+
+		// An empty field has nothing to wait for, also in the middle of a wait.
+		type('ki')
+
+		expect(getRipple()).toBeInTheDocument()
+
+		type('')
+
+		expect(getRipple()).toBeNull()
+
+		expect(screen.queryByRole('option')).toBeNull()
+
+		vi.useRealTimers()
+	})
+
+	it('drops the wait of a search that closes, so the next one starts empty', async ({ signal }) => {
 		setup(<HeaderFinder />, [kidA])
 
-		await searchCollection('kid')
+		press('Search')
 
-		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
+		const field = await screen.findByRole('combobox')
+
+		signal.throwIfAborted()
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		fireEvent.change(field, { target: { value: 'kid' } })
+
+		fireEvent.keyDown(field, { key: 'Escape' })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Search', hidden: true }))
+
+		act(() => vi.advanceTimersByTime(400))
+
+		vi.useRealTimers()
+
+		expect(await screen.findByRole('combobox')).toHaveValue('')
+
+		expect(screen.queryByRole('option')).toBeNull()
+
+		expect(getRipple()).toBeNull()
+	})
+
+	it('gives way to the search of every record when the collection has none', async () => {
+		setup(<HeaderFinder />)
+
+		press('Search')
+
+		expect(await screen.findByRole('radio', { name: 'Everywhere' })).toBeChecked()
+	})
+
+	it('starts with the collection again at the next open', async ({ signal }) => {
+		setup(<HeaderFinder />, [kidA])
+
+		await search('rainbows', signal)
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
 		const input = await screen.findByRole('combobox')
@@ -953,7 +1088,9 @@ describe('the search of the collection', () => {
 
 		press('Search')
 
-		expect(await screen.findByRole('radio', { name: 'Everywhere' })).toBeChecked()
+		expect(await screen.findByRole('radio', { name: 'Your collection' })).toBeChecked()
+
+		expect(screen.getByRole('combobox')).toHaveValue('')
 	})
 
 	it('goes on in the catalog with the same text', async () => {

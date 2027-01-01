@@ -1,6 +1,6 @@
 'use client'
 
-import { useHeldRecords } from '../../queries/records-queries'
+import { useHeldRecord } from '../../queries/records-queries'
 import { AlbumViewer } from '../album-viewer'
 import { LibrarySearch } from '../record-search'
 import type { FinderSearch } from './context'
@@ -14,7 +14,7 @@ export function FinderPanels({
 	onSearchChange,
 	onSearch,
 }: FinderPanelsProps) {
-	const record = useHeldRecords()?.find(({ id }) => id === search.recordId)
+	const record = useHeldRecord(search.recordId)
 
 	const change = (next: Partial<FinderSearch>) => onSearchChange((prev) => ({ ...prev, ...next }))
 
@@ -25,8 +25,11 @@ export function FinderPanels({
 				onOpenChange={(open) => (open ? onSearch() : onViewChange(null))}
 				query={search.query}
 				onQueryChange={(query) => change({ query })}
+				asked={search.asked}
+				onAsk={(asked) => change({ asked })}
 				onPickRecord={(recordId, thumbnail) => change({ recordId, thumbnail })}
 			/>
+
 			<AlbumViewer
 				record={view === 'search' ? record : undefined}
 				origin={{ thumbnail: search.thumbnail }}

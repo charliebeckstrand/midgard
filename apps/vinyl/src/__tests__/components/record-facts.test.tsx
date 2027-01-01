@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { expect, it } from 'vitest'
 import { RecordFacts } from '../../components/record-view'
@@ -44,21 +44,16 @@ it('has the color after the format', () => {
 		'Color',
 		'Note',
 	])
-
-	expect(screen.queryByRole('button', { name: 'About this color' })).toBeNull()
 })
 
-it.each([
-	['Blue Lagoon (Transparent Light Blue)', 'Blue Lagoon', 'Transparent Light Blue'],
-	['Turquoise Marble [Tidal Wave]', 'Turquoise Marble', 'Tidal Wave'],
-])('shows the detail of %s in a tooltip on press', async (color, name, detail) => {
+it('shows the color as the catalog gives it', () => {
+	const color = 'Blue Lagoon (Transparent Light Blue), Turquoise [Tidal Wave]'
+
 	render(<RecordFacts record={{ color }} />)
 
-	expect(screen.getByRole('definition').textContent).toBe(name)
+	expect(screen.getByRole('definition').textContent).toBe(color)
 
-	fireEvent.click(screen.getByRole('button', { name: 'About this color' }))
-
-	expect(await screen.findByRole('tooltip')).toHaveTextContent(detail)
+	expect(screen.queryByRole('button')).toBeNull()
 })
 
 it('keeps the rating ahead of the format when there are no stars', () => {

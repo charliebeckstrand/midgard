@@ -5,11 +5,12 @@ import type { ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { useScrollRegion } from 'ui/hooks'
 import { IconButton } from 'ui/icon-button'
-import { LightboxAside, LightboxEdge } from 'ui/lightbox'
-import { Flex } from 'ui/structure/flex'
+import { LightboxActions, LightboxAside, LightboxEdge } from 'ui/lightbox'
+import { Text } from 'ui/text'
 import type { TracksRead } from '../../queries/tracks-queries'
 import type { VinylFormat } from '../../types'
 import { splitDiscs } from '../../utilities/record-sides'
+import { DetailsDialog } from './details-dialog'
 import { ReadTracks } from './read-tracks'
 import { RecordDiscs } from './record-discs'
 
@@ -31,17 +32,18 @@ export type RecordViewProps = {
 	children: ReactNode
 }
 
-/** What the aside shows: the tracks of the record with this index, or the facts. */
-type Shown = number | 'facts'
-
-/** The part beside the sleeve that scrolls, or under it on a phone. */
-function Scroller({ label, children }: { label: string; children: ReactNode }) {
-	const ref = useScrollRegion({ label })
+/**
+ * The tracks beside the sleeve, or under it on a phone. They scroll when they do not fit, and
+ * fade at an edge with more tracks past it. The fade is higher than a track, so it always shows.
+ * The scrollbar is beside the list and has its height, so the space above and below is a margin.
+ */
+function Tracklist({ children }: { children: ReactNode }) {
+	const ref = useScrollRegion({ label: 'Tracklist' })
 
 	return (
 		<div
 			ref={ref}
-			className="scroll-fade-block min-h-0 overflow-y-auto overscroll-contain -ms-4 ps-4 pt-4 pb-4 focus-visible:outline-offset-[-2px]"
+			className="scroll-fade-block [--scroll-fade-size:--spacing(20)] min-h-0 overflow-y-auto overscroll-contain -mx-4 my-4 px-4 focus-visible:outline-offset-[-2px]"
 		>
 			{children}
 		</div>
@@ -51,8 +53,7 @@ function Scroller({ label, children }: { label: string; children: ReactNode }) {
 /**
  * The sleeve of an album, with its credit under it and its records out of its edge. A press
  * on a record shows its tracks, and the album moves to make room for them. A second press
- * puts the record back. The facts take the place of the tracks, and the record goes part of
- * the way back.
+ * puts the record back. The details open in a dialog over them.
  */
 export function RecordView({
 	title,
@@ -65,82 +66,80 @@ export function RecordView({
 	footer,
 	children,
 }: RecordViewProps) {
-	const [shown, setShown] = useState<Shown | null>(null)
+	/** The index of the record whose tracks show. */
+	const [picked, setPicked] = useState<number | null>(null)
+
+	const [detailed, setDetailed] = useState(false)
 
 	// One record is out while the tracks load. The others come out when they are there.
 	const discs = splitDiscs(read.tracks ?? [])
 
 	// Another pressing can have fewer records.
-	const at = typeof shown === 'number' ? Math.min(shown, discs.length - 1) : undefined
+	const at = picked === null ? undefined : Math.min(picked, discs.length - 1)
 
-	// The control that opened the aside, which takes the focus back from it on Escape.
-	const openerRef = useRef<HTMLElement>(null)
+	// The record that shows its tracks, which takes the focus back from them on Escape.
+	const discRef = useRef<HTMLElement>(null)
 
-	const toggle = (next: Shown, opener: HTMLElement) => {
-		openerRef.current = opener
+	const pick = (index: number, disc: HTMLElement) => {
+		discRef.current = disc
 
-		setShown(next === (at ?? shown) ? null : next)
+		setPicked(index === at ? null : index)
 	}
 
 	const handleClose = () => {
-		openerRef.current?.focus()
+		discRef.current?.focus()
 
-		setShown(null)
+		setPicked(null)
 	}
 
 	return (
 		<>
 			<LightboxEdge>
-				<RecordDiscs
-					count={discs.length}
-					open={shown !== null}
-					picked={at}
-					onPick={toggle}
-					format={format}
-					label={label}
-				/>
+				<RecordDiscs count={discs.length} picked={at} onPick={pick} format={format} label={label} />
 
 				{/* The shadow of the sleeve, so a label in the color of the cover keeps its edge. */}
 				<span className="pointer-events-none absolute inset-y-[4cqh] start-0 z-50 w-[6cqh] bg-linear-to-r from-black/60 to-transparent" />
 			</LightboxEdge>
 
-			<Flex align="center" gap="sm" className="shrink-0 pt-4">
-				<div className="min-w-0 grow wrap-anywhere">
-					<h2 className="text-xl/6 font-semibold">{title}</h2>
-					<div className="mt-1 text-zinc-500 dark:text-zinc-400">{artist}</div>
-				</div>
+			<div className="shrink-0 pt-4 wrap-anywhere">
+				<h2 className="text-xl/6 font-semibold">{title}</h2>
+				<Text as="div" tone="muted" className="mt-1">
+					{artist}
+				</Text>
+			</div>
 
+			<LightboxActions>
 				<IconButton
-					variant="bare"
+					variant="flush"
 					aria-label="Record details"
-					aria-expanded={shown === 'facts'}
+					aria-haspopup="dialog"
 					icon={Info}
-					onClick={(event) => toggle('facts', event.currentTarget)}
+					onClick={() => setDetailed(true)}
 				/>
 
 				{menu}
-			</Flex>
+			</LightboxActions>
 
 			{pressing && <div className="shrink-0 pt-3.5">{pressing}</div>}
 
 			{footer && <div className="shrink-0 pt-3.5">{footer}</div>}
 
-			{shown !== null && (
+			{at !== undefined && (
 				<LightboxAside onClose={handleClose}>
-					{at === undefined ? (
-						<Scroller label="Record details">{children}</Scroller>
-					) : (
-						// Each record starts at its first track.
-						<Scroller key={at} label="Tracklist">
-							<h3 className="sr-only">
-								{discs.length > 1 ? `Record ${at + 1} of ${discs.length}` : 'Tracks'}
-							</h3>
+					{/* Each record starts at its first track. */}
+					<Tracklist key={at}>
+						<h3 className="sr-only">
+							{discs.length > 1 ? `Record ${at + 1} of ${discs.length}` : 'Tracks'}
+						</h3>
 
-							<ReadTracks {...read} sides={discs[at]?.sides ?? []} />
-						</Scroller>
-					)}
+						<ReadTracks {...read} sides={discs[at]?.sides ?? []} />
+					</Tracklist>
 				</LightboxAside>
 			)}
+
+			<DetailsDialog open={detailed} onOpenChange={setDetailed}>
+				{children}
+			</DetailsDialog>
 		</>
 	)
 }

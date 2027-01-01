@@ -1,8 +1,7 @@
 'use client'
 
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
-import { Button } from 'ui/button'
-import { Icon } from 'ui/icon'
+import { IconButton } from 'ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
 import { useSharedId } from '../../hooks/use-shared-id'
 import type { RecordSort, SortDirection, SortKey } from '../../utilities/record-sort'
@@ -66,13 +65,12 @@ export function SortMenu({ sort, onSort, className }: SortMenuProps) {
 	return (
 		<Menu placement="top-end">
 			<MenuTrigger>
-				<Button
+				<IconButton
 					variant="flush"
+					icon={sort.direction === 'asc' ? ArrowUpNarrowWide : ArrowDownWideNarrow}
 					aria-label={`Sort: ${label}, ${directions[sort.direction]}`}
 					className={className}
-				>
-					<Icon icon={sort.direction === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />} />
-				</Button>
+				/>
 			</MenuTrigger>
 
 			<MenuContent title="Sort">

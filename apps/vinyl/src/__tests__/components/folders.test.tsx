@@ -15,6 +15,7 @@ import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import type { VinylFolder } from '../../types'
 import { FOLDERS, makeRecord } from '../fixtures'
+import { openDetails } from '../open-details'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
@@ -263,7 +264,7 @@ it('names a new folder, and opens it', async () => {
 	expect(screen.getByText('This folder is empty.')).toBeInTheDocument()
 
 	// The controls stay, so the foot does not change. There is nothing to filter.
-	expect(screen.getByRole('button', { name: 'Filter' })).toBeDisabled()
+	expect(screen.getByRole('button', { name: 'Filter' })).toHaveAttribute('aria-disabled', 'true')
 
 	const button = screen.getByRole('button', { name: 'Show all' })
 
@@ -586,10 +587,9 @@ it('moves a record into a new folder, and stays on the page', async () => {
 it('leads from a record to the others of its folder', async () => {
 	setup('/?record=r1')
 
-	const drawer = within(await screen.findByRole('dialog', { name: 'In Rainbows' }))
+	await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Record details' }))
-	const link = drawer.getByRole('link', { name: 'Office' })
+	const link = (await openDetails()).getByRole('link', { name: 'Office' })
 
 	expect(link).toHaveAttribute('href', '/?folder=office')
 

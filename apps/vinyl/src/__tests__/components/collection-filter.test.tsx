@@ -293,7 +293,7 @@ it('makes no step in the history for the filter that is on', async () => {
 it('has the sort and the filter as icons at the end of the foot', () => {
 	setup()
 
-	const foot = document.querySelector<HTMLElement>('[data-slot="discogs-notice"]') as HTMLElement
+	const foot = document.querySelector<HTMLElement>('[data-slot="collection-foot"]') as HTMLElement
 
 	const buttons = within(foot).getAllByRole('button')
 

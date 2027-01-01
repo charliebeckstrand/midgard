@@ -20,6 +20,7 @@ import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { FOLDERS, makeCover, makeRecord, makeRelease } from '../fixtures'
+import { openDetails } from '../open-details'
 import { openTracks } from '../open-tracks'
 
 vi.mock('../../api/folders-api', () => ({
@@ -343,34 +344,27 @@ it('skips the sort when only the open record changes', () => {
 	expect(screen.getByText('No records match.')).toBeInTheDocument()
 })
 
-it('shows the facts up to the stars on a phone, and the copy, the number, the format, and the notes on request', async () => {
+it('shows all the facts of a record on request', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
-	const viewer = within(await screen.findByRole('dialog'))
+	await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	/** Each fact that shows, as its term and its value. */
-	const facts = () => {
-		const values = viewer
-			.getAllByRole('definition')
-			.map((value) => within(value).queryByRole('radiogroup')?.ariaLabel ?? value.textContent)
+	expect(screen.queryByRole('term')).toBeNull()
 
-		return viewer.getAllByRole('term').map(({ textContent }, index) => [textContent, values[index]])
-	}
+	const details = await openDetails()
 
-	const first = [
+	const values = details
+		.getAllByRole('definition')
+		.map((value) => within(value).queryByRole('radiogroup')?.ariaLabel ?? value.textContent)
+
+	const terms = details.getAllByRole('term').map(({ textContent }) => textContent)
+
+	expect(terms.map((term, index) => [term, values[index]])).toEqual([
 		['Country', 'United States'],
 		['Genres', 'Alternative Rock'],
 		['Rating', 'Your rating'],
-	]
-
-	expect(viewer.queryByRole('term')).toBeNull()
-
-	fireEvent.click(viewer.getByRole('button', { name: 'Record details' }))
-
-	expect(facts()).toEqual([
-		...first,
 		['Record', 'Very good plus'],
 		['Sleeve', 'Near mint'],
 		['Number', 'XLLP324'],
@@ -401,11 +395,11 @@ it('has a record with no stars under "Record details", and keeps their row there
 
 	expect(screen.queryByRole('term')).toBeNull()
 
-	fireEvent.click(viewer.getByRole('button', { name: 'Record details' }))
+	const details = await openDetails()
 
 	expect(terms().slice(0, 4)).toEqual([...first, 'Rating', 'Record'])
 
-	const star = viewer.getByRole('radio', { name: /^4 / })
+	const star = details.getByRole('radio', { name: /^4 / })
 
 	fireEvent.click(star)
 
@@ -416,14 +410,20 @@ it('has a record with no stars under "Record details", and keeps their row there
 
 	expect(star).toBeInTheDocument()
 
+	fireEvent.click(details.getByRole('button', { name: 'Close' }))
+
+	await waitFor(() => expect(star).not.toBeInTheDocument())
+
 	fireEvent.click(viewer.getByRole('button', { name: 'Close' }))
 
 	update()
 
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-	const reopened = await open()
-	fireEvent.click(reopened.getByRole('button', { name: 'Record details' }))
+	await open()
+
+	await openDetails()
+
 	expect(terms().slice(0, 3)).toEqual([...first, 'Rating'])
 })
 
@@ -486,6 +486,8 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 
 	setup()
 
+	await screen.findByRole('dialog')
+
 	openTracks()
 
 	const loader = (await screen.findByText('Loading tracks')).closest('[data-slot="loading-grid"]')
@@ -510,6 +512,8 @@ it('keeps the same scroll area while the tracks load', async () => {
 
 	setup()
 
+	await screen.findByRole('dialog')
+
 	openTracks()
 
 	await screen.findByText('Loading tracks')
@@ -532,6 +536,8 @@ it('tells that the tracks did not load', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
+
+	await screen.findByRole('dialog')
 
 	openTracks()
 
@@ -643,7 +649,7 @@ it('does not repeat the title and the artist of the record in its menu', async (
 	expect(menu).not.toHaveTextContent('Radiohead')
 })
 
-it('has the stars in line with their term, and under it in a list that is too narrow for the two', async () => {
+it('has the stars in line with the other values, and under their term in a list that is too narrow for the two', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
@@ -653,8 +659,8 @@ it('has the stars in line with their term, and under it in a list that is too na
 
 	expect(stars).toHaveAttribute('data-density', 'sm')
 
-	// The offset of a star of 18 px in its target of 48 px.
-	expect(stars).toHaveClass('-ms-3.75', 'align-middle')
+	// The offset of a star of 18 px in its target: 24 px for a mouse, and 44 px for a finger.
+	expect(stars).toHaveClass('-ms-0.75', 'pointer-coarse:-ms-3.25', 'align-middle')
 
 	const list = stars.closest('dl')
 

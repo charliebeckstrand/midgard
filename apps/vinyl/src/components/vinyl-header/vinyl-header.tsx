@@ -11,9 +11,8 @@ export type VinylHeaderProps = {
 }
 
 /**
- * The one bar at the top of the page: the trail, the search, and the menu of
- * the user. The records scroll under it, so their
- * `scroll-mt` keeps them clear of it.
+ * The one bar at the top of the page: the trail, the search, and the menu of the user. The
+ * records scroll under it, so their `scroll-mt` keeps them clear of it.
  */
 export function VinylHeader({ user }: VinylHeaderProps) {
 	return (

@@ -34,7 +34,8 @@ export type SelectionBarProps = {
 /**
  * The card at the bottom of the page while the user selects records: the covers
  * of the first ones, and what to do with them all. It is above the foot of the
- * page, whose menu can still select each record. The card slides in and out in an `AnimatePresence` under a `MotionRoot`.
+ * page, so the filter stays in reach. The card slides in and out in an
+ * `AnimatePresence` under a `MotionRoot`.
  */
 export function SelectionBar({ selection, total, inList, onClear }: SelectionBarProps) {
 	const { records, picked } = selection

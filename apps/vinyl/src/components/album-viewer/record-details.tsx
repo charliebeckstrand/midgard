@@ -26,8 +26,8 @@ function OwnRating({ record }: { record: VinylRecord }) {
 			value={rating || null}
 			onValueChange={(next) => save.mutate({ record, change: { rating: next ?? 0 } })}
 			aria-label="Your rating"
-			// The target of a star is wider than the star, so the first star is in line with the text over it.
-			className="-ms-3.75 align-middle"
+			// The target of a star is wider than the star, and more so for a finger. The first star is in line with the other values.
+			className="-ms-0.75 pointer-coarse:-ms-3.25 align-middle"
 		/>
 	)
 }

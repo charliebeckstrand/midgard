@@ -4,12 +4,12 @@ import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
-import { useHeldRecords, useRemoveRecords } from '../../queries/records-queries'
+import { useHeldRecord, useRemoveRecords } from '../../queries/records-queries'
 import { CoverArt } from '../cover-art'
 
 /** The last record that a scan added, over the camera, with the way to take it back. It goes away with the record. */
 export function AddedCard({ id }: { id: string | null }) {
-	const record = useHeldRecords()?.find((one) => one.id === id)
+	const record = useHeldRecord(id)
 
 	const remove = useRemoveRecords()
 

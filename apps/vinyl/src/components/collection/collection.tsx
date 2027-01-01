@@ -1,43 +1,24 @@
 'use client'
 
-import { RotateCw } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useSearchParams } from 'next/navigation'
 import type { ReactNode, RefObject } from 'react'
 import {
-	lazy,
 	memo,
 	startTransition,
 	useCallback,
 	useDeferredValue,
-	useEffect,
-	useEffectEvent,
 	useLayoutEffect,
 	useOptimistic,
 	useRef,
 	useState,
 } from 'react'
 import type { Seed } from 'shared/queries'
-import { Alert } from 'ui/alert'
-import { Button } from 'ui/button'
-import { cn } from 'ui/core'
-import {
-	useA11yAnnouncements,
-	useHydrated,
-	useIdleLoad,
-	useIntentLoad,
-	useMediaQuery,
-} from 'ui/hooks'
-import { Icon } from 'ui/icon'
+import { useA11yAnnouncements } from 'ui/hooks'
 import type { GridHandle } from 'ui/modules/grid'
 import { MotionRoot } from 'ui/primitives/motion'
-import { Flex } from 'ui/structure/flex'
-import { Stack } from 'ui/structure/stack'
-import { Text } from 'ui/text'
-import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useFailedRefresh } from '../../hooks/use-failed-refresh'
-import { useHoldToSelect } from '../../hooks/use-hold-to-select'
 import { useKeptPlace } from '../../hooks/use-kept-place'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
@@ -48,206 +29,20 @@ import type { VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
-import { RECORD_SECTIONS } from '../../utilities/record-sections'
-import type { SortKey } from '../../utilities/record-sort'
 import { sortRecords } from '../../utilities/record-sort'
-import type { AlbumViewerProps } from '../album-viewer'
 import { CollectionControls } from '../collection-controls'
+import { CollectionFoot } from '../collection-foot'
 import { useCollectionSettings } from '../collection-settings'
-import { DiscogsNotice } from '../discogs-notice'
 import { EmptyCollection } from '../empty-collection'
 import { FilterChips } from '../filter-chips'
 import { FilterDialog } from '../filter-dialog'
-import type { RecordGridProps } from '../record-grid'
 import type { RecordWallProps } from '../record-wall'
-import { RecordWall } from '../record-wall'
 import { SelectionBar } from '../selection-bar'
-import { PhoneList } from './phone-list'
-
-const loadGrid = () => import('../record-grid')
-
-/** The Grid is a large part of the code of the page, and the wall does not need it. The server still renders it, for a user who chose it. */
-const RecordGrid = lazy(() => loadGrid().then((module) => ({ default: module.RecordGrid })))
-
-const loadViewer = () => import('../album-viewer')
-
-const AlbumViewer = lazy(() => loadViewer().then((module) => ({ default: module.AlbumViewer })))
-
-/** Props for {@link NoRecords}. */
-type NoRecordsProps = {
-	/** How many records the page has with no filter. */
-	total: number
-	/** Why the page has none with no filter. */
-	emptyText: string
-	onShowAll: () => void
-	onClearFilters: () => void
-}
-
-/** A folder, an artist, or a filter with no record, and the way out of it. */
-function NoRecords({ total, emptyText, onShowAll, onClearFilters }: NoRecordsProps) {
-	return (
-		<Flex justify="center" align="center" className="grow px-6 pb-24">
-			<Stack align="center" gap="lg">
-				<Text tone="muted">{total === 0 ? emptyText : 'No records match.'}</Text>
-
-				<Button variant="soft" onClick={total === 0 ? onShowAll : onClearFilters}>
-					{total === 0 ? 'Show all' : 'Clear filters'}
-				</Button>
-			</Stack>
-		</Flex>
-	)
-}
-
-// Enter comes from the Grid's table. Its active cell identifies the row,
-// while the table itself takes focus on return.
-function recordOrigin(id: string, trigger: HTMLElement | null) {
-	const active = trigger?.getAttribute('aria-activedescendant')
-	const row = active ? document.getElementById(active)?.closest('tr') : trigger
-
-	return {
-		id,
-		trigger: trigger?.closest('table') ?? trigger ?? undefined,
-		thumbnail: row?.querySelector<HTMLImageElement>('img[data-cover]') ?? undefined,
-	}
-}
-
-type OpenRecordProps = AlbumViewerProps & {
-	page: RefObject<HTMLDivElement | null>
-}
-
-/**
- * The viewer of the open record. A record that the address opens is in the
- * server render, so the viewer paints with the page. The hydration then waits
- * for the code of the viewer. On a page that opens with no record, the viewer
- * comes once its code loads.
- */
-function OpenRecord({ page, ...props }: OpenRecordProps) {
-	const { toast } = useToast()
-
-	const { module, request, preload } = useIntentLoad(loadViewer)
-
-	const open = props.record !== undefined
-
-	const [opensWithPage] = useState(open)
-
-	const load = useEffectEvent(() =>
-		request(
-			() => {},
-			() => {
-				toast({ severity: 'error', title: "Couldn't open the record." })
-
-				// The record closes, so the next press opens it, and loads again.
-				props.onClose()
-			},
-		),
-	)
-
-	// A finger can reach a record before the idle load. Only the click opens it.
-	useEffect(() => {
-		const root = page.current
-
-		if (!root || module) return
-
-		const prepare = ({ target }: PointerEvent) => {
-			if (target instanceof Element && target.closest('[data-row-index]')) preload()
-		}
-
-		root.addEventListener('pointerdown', prepare, true)
-
-		return () => root.removeEventListener('pointerdown', prepare, true)
-	}, [module, page, preload])
-
-	// The address can open a record before the idle load.
-	useEffect(() => {
-		if (open) load()
-	}, [open])
-
-	if (opensWithPage) return <AlbumViewer {...props} />
-
-	return module && <module.AlbumViewer {...props} />
-}
-
-/** The server and the first hydration render leave the choice of list to CSS. */
-function usePhoneList(): boolean | undefined {
-	// Rotation can also request the lazy Grid. Keep the phone rows until it is ready.
-	const hydrated = useHydrated()
-	const narrow = useMediaQuery('(width < 40rem)')
-	const phone = useDeferredValue(hydrated ? narrow : undefined)
-
-	useIdleLoad(phone === false ? loadGrid : null)
-
-	return phone
-}
-
-/** Props for {@link ShownRecords}. */
-type ShownRecordsProps = Omit<RecordWallProps & RecordGridProps, 'section'> & {
-	inList: boolean
-	phone: boolean | undefined
-	sort: SortKey
-}
-
-/** The records in the view that the user chose. */
-function ShownRecords({ inList, phone, sort, recordHref, ...props }: ShownRecordsProps) {
-	const { records, selection } = props
-
-	const section = RECORD_SECTIONS[sort]
-
-	const hold = useHoldToSelect((index) => {
-		const record = records[index]
-
-		if (record) selection?.toggle(record.id)
-	})
-
-	return (
-		<>
-			<div
-				{...(selection && hold)}
-				className={cn(
-					'contents',
-					selection && 'pointer-coarse:select-none [-webkit-touch-callout:none]',
-				)}
-			>
-				{/* CSS selects the first list. Keep its rows when the browser reports the width. */}
-				{inList && phone !== false && (
-					<div className={cn('contents', phone === undefined && 'sm:hidden')}>
-						<PhoneList
-							records={records}
-							section={section}
-							selection={selection}
-							onOpen={props.onOpen}
-						/>
-					</div>
-				)}
-				{inList && !phone && (
-					// The page takes the height of the screen, so many rows scroll under the headers.
-					// The foot of the page has the space under the rows.
-					// A cell has its own padding from `sm`, so the covers line up with the header.
-					<div
-						data-view="list"
-						className={cn(
-							'flex min-h-0 flex-col px-6 sm:px-4',
-							phone === undefined && 'max-sm:hidden',
-						)}
-					>
-						<RecordGrid {...props} section={section} />
-					</div>
-				)}
-				{!inList && (
-					<RecordWall
-						records={records}
-						section={section}
-						recordHref={recordHref}
-						onOpen={props.onOpen}
-						selection={selection}
-					/>
-				)}
-			</div>
-
-			{/* The card of the selection covers no record at the end. */}
-			{selection?.active && <div className="h-22 shrink-0" />}
-		</>
-	)
-}
+import { NoRecords } from './no-records'
+import { OpenRecord, recordOrigin } from './open-record'
+import { RefreshWarning } from './refresh-warning'
+import { ShownRecords } from './shown-records'
+import { usePhoneList } from './use-phone-list'
 
 /** Props for {@link Collection}. */
 export type CollectionProps = {
@@ -258,10 +53,9 @@ export type CollectionProps = {
 }
 
 /**
- * The page of a collection: its records as a wall or as a list, the viewer
- * of the one that the address opens, and its foot. The address can also name a folder or an
- * artist, and a filter, and then the page has only the records of that folder or
- * artist, and only those that match.
+ * The page of a collection: its records as a wall or as a list, the viewer of the one that the
+ * address opens, and its foot. The address can also name a folder or an artist, and a filter,
+ * and then the page has only the records of that folder or artist, and only those that match.
  */
 export function Collection({ records: storedRecords, folders: storedFolders }: CollectionProps) {
 	const records = useRecords(storedRecords)
@@ -298,29 +92,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 
 	const page = useRef<HTMLDivElement>(null)
 
-	function retry() {
-		// A successful read removes the button.
-		page.current?.focus({ preventScroll: true })
-
-		for (const list of failed) void list.refetch({ cancelRefetch: false })
-	}
-
-	const warning = failed.length > 0 && (
-		<Alert severity="warning" icon={false} className="mx-6 mb-4 w-auto shrink-0">
-			<Flex justify="between" align="center" gap="md">
-				<span>Couldn't refresh.</span>
-
-				<Button
-					type="button"
-					prefix={<Icon icon={<RotateCw />} />}
-					loading={failed.some((list) => list.fetchStatus !== 'idle')}
-					onClick={retry}
-				>
-					Retry
-				</Button>
-			</Flex>
-		</Alert>
-	)
+	const warning = failed.length > 0 && <RefreshWarning failed={failed} page={page} />
 
 	return (
 		<>
@@ -351,6 +123,7 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 /** The box of the page, which takes the focus when a button in it goes. */
 const PAGE_BOX = 'flex min-h-0 grow flex-col outline-none'
 
+/** Props for {@link CollectionBody}. */
 type CollectionBodyProps = {
 	page: RefObject<HTMLDivElement | null>
 	records: VinylRecord[]
@@ -441,7 +214,7 @@ const CollectionBody = memo(function CollectionBody({
 					<EmptyCollection />
 				</div>
 
-				<DiscogsNotice />
+				<CollectionFoot />
 			</>
 		)
 	}
@@ -513,7 +286,7 @@ const CollectionBody = memo(function CollectionBody({
 				/>
 			</div>
 
-			<DiscogsNotice>{controls}</DiscogsNotice>
+			<CollectionFoot>{controls}</CollectionFoot>
 		</>
 	)
 })

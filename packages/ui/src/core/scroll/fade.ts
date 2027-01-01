@@ -13,7 +13,8 @@
  * position drives the two widths in each frame. The fade at an edge grows over
  * the first 1.5rem of scroll away from that edge. It shrinks over the last
  * 1.5rem of scroll toward it, and it is gone when the content reaches the
- * edge.
+ * edge. `--scroll-fade-size` gives another width, for content whose rows are
+ * so high that a fade of 1.5rem can fall in the space between two of them.
  *
  * A third animation sets the mask image. When the content fits, the scroll
  * timeline is inactive, so no animation applies and the box has no mask. A
@@ -40,12 +41,12 @@ import type { PluginCreator } from 'tailwindcss/plugin'
 import { directionRules } from '../direction/variants.ts'
 
 /** The width of the fade at an edge with content behind it. */
-const WIDTH = '1.5rem'
+const WIDTH = 'var(--scroll-fade-size, 1.5rem)'
 
 /**
  * The mask image toward `side`: one gradient with a full fade at each end. The
- * gradient holds no `var()`, because a keyframe resolves a `var()` once, and
- * the widths change in each frame.
+ * gradient does not hold the widths that show, because a keyframe resolves a
+ * `var()` once, and those widths change in each frame.
  */
 function mask(side: 'right' | 'bottom') {
 	return `linear-gradient(to ${side}, transparent, #000 ${WIDTH}, #000 calc(100% - ${WIDTH}), transparent)`

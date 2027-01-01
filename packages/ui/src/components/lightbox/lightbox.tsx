@@ -118,10 +118,9 @@ export type LightboxProps = {
 	/** The accessible name of the link that opens the `original` of a photo. @defaultValue `'Open the original photo'`, in the language of the reader. */
 	originalLabel?: string
 	/**
-	 * A panel under a single square photo. From a width of 56rem up, the panel is beside the
-	 * photo and has its height. Pass the image of the control that
-	 * opened it to raise the photo from there. Without that image it fades.
-	 * At index zero an empty list shows the fallback and keeps the panel open.
+	 * Content under a single square photo (see `LightboxDetails`). Pass the image of the
+	 * control that opened the viewer to raise the photo from there. Without that image the
+	 * photo fades. At index zero an empty list shows the fallback and the content.
 	 */
 	details?: LightboxDetails
 	/** The thumbnails (`LightboxTrigger`), in any layout. */
@@ -129,11 +128,11 @@ export type LightboxProps = {
 }
 
 /**
- * Keep the last open index through the return. A detail panel can also show
- * index zero with no photo, so it stays open when the picture is missing.
+ * Keeps the last open index through the return. A viewer with details also shows index zero
+ * with no photo, so it stays open when the photo is missing.
  */
 function useShownPhoto(
-	{ photos, index: indexProp, defaultIndex, onIndexChange, details: panel }: LightboxProps,
+	{ photos, index: indexProp, defaultIndex, onIndexChange, details: detailsProp }: LightboxProps,
 	getLoad: (source: string) => LightboxLoad | undefined,
 ) {
 	const [index, setIndex] = useControllable<number>({
@@ -142,7 +141,7 @@ function useShownPhoto(
 		onValueChange: onIndexChange,
 	})
 
-	const details = photos.length <= 1 ? panel : undefined
+	const details = photos.length <= 1 ? detailsProp : undefined
 	const viewable = viewablePhotos(photos, getLoad)
 
 	const current =

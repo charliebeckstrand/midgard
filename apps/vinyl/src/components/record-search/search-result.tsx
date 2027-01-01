@@ -6,7 +6,7 @@ import {
 	CommandPaletteText,
 } from 'ui/command-palette'
 import type { RecordCover } from '../../types'
-import { CoverArt } from '../cover-art'
+import { CoverArt, findCover } from '../cover-art'
 
 /** Props of {@link SearchResult}. */
 export type SearchResultProps = {
@@ -38,9 +38,7 @@ export function SearchResult({
 			disabled={disabled}
 			closeOnAction={false}
 			onPointerEnter={onReach}
-			onClick={(event) =>
-				onPick(event.currentTarget.querySelector<HTMLImageElement>('img[data-cover]') ?? undefined)
-			}
+			onClick={(event) => onPick(findCover(event.currentTarget))}
 		>
 			<CoverArt src={cover?.thumbnail} className="size-14" />
 

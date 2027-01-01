@@ -8,6 +8,9 @@ import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
 import { COVER_EDGE } from './cover-edge'
 
+/** A clear picture, for the list that does not show. */
+const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
+
 /** Props for {@link CoverArt}. */
 export type CoverArtProps = {
 	/** The address of the picture. A record with no cover has none. */
@@ -25,7 +28,6 @@ export type CoverArtProps = {
  * record whose picture does not load shows an empty sleeve.
  */
 export function CoverArt({ src, className, eager = false, only }: CoverArtProps) {
-	const pixel = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
 	const [failed, setFailed] = useState<string>()
 
 	const image = src !== undefined && failed !== src && (
@@ -33,7 +35,7 @@ export function CoverArt({ src, className, eager = false, only }: CoverArtProps)
 		<Image
 			key={src}
 			data-cover=""
-			src={only === 'grid' ? pixel : src}
+			src={only === 'grid' ? PIXEL : src}
 			alt=""
 			fill
 			unoptimized
@@ -61,7 +63,7 @@ export function CoverArt({ src, className, eager = false, only }: CoverArtProps)
 					<link rel="preload" as="image" href={src} media="(width < 40rem)" fetchPriority="high" />
 				)}
 				<picture className="relative block size-full rounded-[inherit]">
-					<source media="(width >= 40rem)" srcSet={only === 'grid' ? src : pixel} />
+					<source media="(width >= 40rem)" srcSet={only === 'grid' ? src : PIXEL} />
 					{image}
 				</picture>
 			</>
@@ -87,4 +89,9 @@ export function CoverArt({ src, className, eager = false, only }: CoverArtProps)
 			)}
 		</Flex>
 	)
+}
+
+/** The picture of a {@link CoverArt} in `box`, which the viewer raises. A cover with no picture has none. */
+export function findCover(box: Element | null | undefined): HTMLImageElement | undefined {
+	return box?.querySelector<HTMLImageElement>('img[data-cover]') ?? undefined
 }

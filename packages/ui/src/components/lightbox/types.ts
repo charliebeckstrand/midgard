@@ -3,7 +3,7 @@ import type { Size } from '../../utilities/size'
 
 /**
  * The content under a single photo, and the control that opened it. The content can hold
- * a `LightboxEdge` and a `LightboxAside`.
+ * a `LightboxEdge`, a `LightboxAside`, and `LightboxActions`.
  */
 export type LightboxDetails = {
 	/** The content under the photo. */

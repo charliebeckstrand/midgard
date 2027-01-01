@@ -1161,6 +1161,58 @@ describe('CommandPalette no results', () => {
 
 		await waitFor(() => expect(status.textContent).toBe(''))
 	})
+
+	it('gives the loading indicator the look and the label of the loading options', () => {
+		renderUI(
+			<CommandPalette
+				open
+				onOpenChange={() => {}}
+				loading={{ variant: 'ripple', color: 'aurora', label: 'Searching' }}
+			>
+				{null}
+			</CommandPalette>,
+		)
+
+		const indicator = getSlot(document.body, 'loading-ripple')
+
+		expect(indicator).toHaveTextContent('Searching')
+
+		expect(getSlot(document.body, 'control-frame')).toContainElement(indicator)
+	})
+
+	it('has a spinner for the clear button, and no no-results text, while the results load', async () => {
+		const palette = (loading: boolean) => (
+			<CommandPalette open onOpenChange={() => {}} loading={loading} clearable>
+				{null}
+			</CommandPalette>
+		)
+
+		const { rerender } = renderUI(palette(true))
+
+		const input = screen.getByRole('combobox')
+
+		const status = getSlot(document.body, 'command-palette-no-results')
+
+		await setupUser().type(input, 'zzz')
+
+		await waitFor(() => expect(input).toBeCollapsed())
+
+		expect(status.textContent).toBe('')
+
+		const field = getSlot(document.body, 'control-frame')
+
+		expect(field).toContainElement(bySlot(document.body, 'loading-spinner'))
+
+		expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+
+		rerender(palette(false))
+
+		expect(status).toHaveTextContent('No results')
+
+		expect(bySlot(document.body, 'loading-spinner')).toBeNull()
+
+		expect(screen.getByRole('button', { name: 'Clear' })).toBeInTheDocument()
+	})
 })
 
 describe('CommandPaletteGroup', () => {

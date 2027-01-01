@@ -143,8 +143,8 @@ function paintedOpacity(element: HTMLElement): number {
  *
  * A swipe to close carries the photo with the finger, and fades the scrim and
  * the controls as it travels. The stage has `data-raised` during the swipe and
- * during the return, so the photo moves over the controls. It has `data-rising`
- * from the start of the raise until the photo lands or another move takes it.
+ * during the return, so the photo moves over the controls. It has `data-fading`
+ * while a raise with no flight fades the photo in.
  *
  * Each move writes only `transform` and `opacity`, and a flight also the radius
  * of its clip. Under reduced motion, a zoom, a lift, and a restore land at once.
@@ -183,7 +183,7 @@ export function useLightboxPose(
 
 	const measure = () => measureCenter(trackRef.current)
 
-	const stamp = (name: 'data-zoomed' | 'data-raised' | 'data-rising', on: boolean) =>
+	const stamp = (name: 'data-zoomed' | 'data-raised' | 'data-fading', on: boolean) =>
 		trackRef.current?.parentElement?.toggleAttribute(name, on)
 
 	// Paints the scrim and the controls at `opacity`, or at rest with `''`.
@@ -226,7 +226,7 @@ export function useLightboxPose(
 
 		if (!move) return
 
-		stamp('data-rising', false)
+		stamp('data-fading', false)
 
 		running.current = null
 
@@ -366,11 +366,11 @@ export function useLightboxPose(
 
 			rest()
 
-			stamp('data-rising', true)
-
 			const raised = frameOver(thumbnail, layout)
 
 			if (!raised) {
+				stamp('data-fading', true)
+
 				const from = painted?.opacity ?? 0
 
 				photo.style.opacity = String(from)

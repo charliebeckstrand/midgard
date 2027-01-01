@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
 import { RecordView } from '../../components/record-view'
 
@@ -95,56 +95,49 @@ it('shows the last record when another pressing has fewer', () => {
 	expect(songs()).toEqual(['Song C1'])
 })
 
-it('shows the facts in place of the tracks, and nothing when the facts close', () => {
+it('opens the details over the tracks, which stay as they are', async () => {
 	render(view(['A1', 'B1']))
-
-	const disc = screen.getByRole('button', { name: 'Tracks' })
-
-	const details = screen.getByRole('button', { name: 'Record details' })
-
-	fireEvent.click(disc)
-
-	fireEvent.click(details)
-
-	expect(screen.getByText('Facts')).toBeInTheDocument()
-
-	expect(songs()).toEqual([])
-
-	expect(disc).toHaveAttribute('aria-expanded', 'false')
-
-	expect(details).toHaveAttribute('aria-expanded', 'true')
-
-	fireEvent.click(details)
-
-	expect(screen.queryByText('Facts')).toBeNull()
-
-	expect(songs()).toEqual([])
-})
-
-it('shows the tracks in place of the facts', () => {
-	render(view(['A1', 'B1']))
-
-	press('Record details')
 
 	press('Tracks')
 
 	expect(screen.queryByText('Facts')).toBeNull()
+
+	press('Record details')
+
+	const dialog = within(await screen.findByRole('dialog', { name: 'Record details' }))
+
+	expect(dialog.getByText('Facts')).toBeInTheDocument()
+
+	expect(songs()).toEqual(['Song A1', 'Song B1'])
+
+	fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
 	expect(songs()).toEqual(['Song A1', 'Song B1'])
 })
 
-it('closes the facts on Escape, and gives the focus back to their button', () => {
-	render(view(['A1', 'B1']))
+it('closes the tracks on Escape, and gives the focus back to their record', () => {
+	render(view(['A1', 'B1', 'C1']))
 
-	press('Tracks')
-
-	press('Record details')
+	press('Tracks of record 2')
 
 	fireEvent.keyDown(document.body, { key: 'Escape' })
 
-	expect(screen.queryByText('Facts')).toBeNull()
-
 	expect(songs()).toEqual([])
 
-	expect(screen.getByRole('button', { name: 'Record details' })).toHaveFocus()
+	expect(screen.getByRole('button', { name: 'Tracks of record 2' })).toHaveFocus()
+})
+
+it('moves one record to meet the pointer, and keeps several still', () => {
+	const { rerender } = render(view(['A1']))
+
+	expect(screen.getByRole('button', { name: 'Tracks' })).toHaveClass('hover:[--reach:37.5%]')
+
+	rerender(view(['A1', 'C1']))
+
+	// A record that moves under the pointer takes the next one away from it.
+	for (const disc of screen.getAllByRole('button', { name: /^Tracks of record/ })) {
+		expect(disc.className).not.toMatch(/hover\S*(reach|translate)/)
+	}
 })

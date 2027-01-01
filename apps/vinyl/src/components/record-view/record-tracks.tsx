@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react'
 import { Text } from 'ui/text'
 import { longestLength } from '../../utilities/pressing-text'
 import type { RecordSide } from '../../utilities/record-sides'
-import { TrackRow, trackKey } from './track-row'
+import { TrackRow } from './track-row'
 
 /** The last row that waits for the row before it. The rows after it come in with it. */
 const LAST_WAIT = 14
@@ -35,11 +35,10 @@ export function RecordTracks({ sides }: { sides: readonly RecordSide[] }) {
 				<ol aria-label={name ? `Side ${name}` : 'Tracks'}>
 					{tracks.map((track, place) => (
 						<TrackRow
-							key={trackKey(track)}
+							key={`${track.position} ${track.title}`}
 							track={track}
 							longest={longest}
 							style={rowStyle(before + 1 + place)}
-							className="not-first:border-t border-white/10 py-2.5 motion-safe:animate-row-in"
 						/>
 					))}
 				</ol>

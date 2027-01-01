@@ -17,16 +17,10 @@ const MEASURES: Readonly<Record<VinylFormat, DiscMeasures>> = {
 	'7-inch': { '--disc-size': '58%', '--disc-label': '50%' },
 }
 
-/** The paper label, and the hole of the spindle. A turn goes around once, and back. */
-function DiscLabel({ picture, turned }: { picture?: string; turned: boolean }) {
+/** The paper label, and the hole of the spindle. */
+function DiscLabel({ picture }: { picture?: string }) {
 	return (
-		<span
-			className={cn(
-				'absolute inset-[calc((100%-var(--disc-label))/2)] flex items-center justify-center rounded-full bg-zinc-200 bg-radial from-transparent from-40% via-black/10 via-42% to-transparent to-44% ring-1 ring-black/20',
-				'transition-[rotate] duration-1500 ease-[cubic-bezier(0.2,0.7,0.2,1)] motion-reduce:transition-none',
-				turned && 'rotate-360',
-			)}
-		>
+		<span className="absolute inset-[calc((100%-var(--disc-label))/2)] flex items-center justify-center rounded-full bg-zinc-200 bg-radial from-transparent from-40% via-black/10 via-42% to-transparent to-44% ring-1 ring-black/20">
 			{picture && <CoverArt src={picture} className="absolute inset-0 rounded-full" />}
 
 			<span className="relative size-[8%] min-h-px min-w-px rounded-full bg-zinc-700" />
@@ -44,8 +38,6 @@ export type VinylDiscProps = {
 	sleeved?: boolean
 	/** The picture on the label. With none, the label is plain paper. */
 	label?: string
-	/** Whether the record is turned. Each change turns it around once. */
-	turned?: boolean
 	/** The square that a 12-inch record fills, such as `size-10`. A smaller record is in its center. */
 	className?: string
 }
@@ -56,7 +48,6 @@ export function VinylDisc({
 	picked = false,
 	sleeved = false,
 	label,
-	turned = false,
 	className,
 }: VinylDiscProps) {
 	return (
@@ -77,7 +68,7 @@ export function VinylDisc({
 				{/* The edge catches the light, so a black disc shows on a black page. */}
 				<span className="absolute inset-0 rounded-full bg-disc-rim forced-colors:border forced-colors:mask-none mask-[radial-gradient(closest-side,transparent_calc(100%-1.25px),black_calc(100%-0.75px))]" />
 
-				<DiscLabel picture={label} turned={turned} />
+				<DiscLabel picture={label} />
 			</span>
 		</span>
 	)

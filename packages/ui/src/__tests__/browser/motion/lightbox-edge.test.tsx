@@ -5,8 +5,8 @@ import { getSlot, present, renderUI, screen } from '../../helpers'
 import { fieldPhoto } from '../helpers/lightbox'
 
 /**
- * The order of the moves of a `LightboxEdge` and of the photo: the photo lands before the
- * edge comes out, and the edge goes back while the two fly to the thumbnail.
+ * The moves of a `LightboxEdge` and of the photo: the edge comes out and goes back while the two
+ * fly, and it waits for a photo that fades in.
  *
  * Rides the real browser because jsdom runs no animation.
  */
@@ -15,7 +15,51 @@ beforeAll(() => page.viewport(1280, 800))
 
 const nextFrame = () => new Promise(requestAnimationFrame)
 
-it('comes out after the photo lands, and goes back while it flies with the photo', async () => {
+/** The viewer with an edge, closed with an `index` of `null`. */
+const viewer = (index: number | null, thumbnail?: HTMLImageElement) => (
+	<Lightbox
+		photos={[fieldPhoto('white')]}
+		index={index}
+		details={{
+			thumbnail,
+			fallback: 'No photo',
+			content: (
+				<LightboxEdge>
+					<span>Record</span>
+				</LightboxEdge>
+			),
+		}}
+	/>
+)
+
+/** The parts that move, and how they stand in this frame. */
+function getMoves() {
+	const stage = getSlot(document, 'lightbox-stage')
+
+	const photo = present(stage.querySelector('[data-offset="0"] img'), 'the photo')
+
+	const edge = getSlot(document, 'lightbox-edge')
+
+	const content = present(edge.firstElementChild, 'the content of the edge')
+
+	const read = () => {
+		const box = edge.getBoundingClientRect()
+
+		const { right, width } = photo.getBoundingClientRect()
+
+		return {
+			/** How far the content is behind the photo, from 0 to 1. */
+			hidden: (box.left - content.getBoundingClientRect().left) / box.width,
+			/** The space between the photo and the edge. */
+			gap: box.left - right,
+			width,
+		}
+	}
+
+	return { stage, edge, read }
+}
+
+it('comes out and goes back while it flies with the photo', async () => {
 	const thumbnail = document.createElement('img')
 
 	thumbnail.style.cssText = 'position: fixed; inset: 0 auto auto 0; width: 40px; height: 40px'
@@ -24,69 +68,58 @@ it('comes out after the photo lands, and goes back while it flies with the photo
 
 	onTestFinished(() => thumbnail.remove())
 
-	const viewer = (index: number | null) => (
-		<Lightbox
-			photos={[fieldPhoto('white')]}
-			index={index}
-			details={{
-				thumbnail,
-				fallback: 'No photo',
-				content: (
-					<LightboxEdge>
-						<span>Record</span>
-					</LightboxEdge>
-				),
-			}}
-		/>
-	)
+	const { rerender } = renderUI(viewer(0, thumbnail))
 
-	const { rerender } = renderUI(viewer(0))
+	const { edge, read } = getMoves()
 
-	const stage = getSlot(document, 'lightbox-stage')
+	const first = read()
 
-	const clip = present(stage.querySelector('[data-offset="0"]'), 'the clip of the photo')
+	const opening = [first]
 
-	const edge = getSlot(document, 'lightbox-edge')
+	for (let now = first; now.hidden > 0; now = read()) {
+		opening.push(now)
 
-	const content = present(edge.firstElementChild, 'the content of the edge')
+		await nextFrame()
+	}
 
-	/** How far the content is behind the photo, from 0 to 1. */
-	const hidden = () =>
-		(edge.getBoundingClientRect().left - content.getBoundingClientRect().left) /
-		edge.getBoundingClientRect().width
+	const rest = read().width
 
-	while (stage.hasAttribute('data-rising')) {
+	rerender(viewer(null, thumbnail))
+
+	const closing: ReturnType<typeof read>[] = []
+
+	while (edge.isConnected) {
+		closing.push(read())
+
+		await nextFrame()
+	}
+
+	expect(first.hidden).toBeNear(1, 0.01)
+
+	for (const moves of [opening, closing]) {
+		// The record is on its way while the photo flies, and no frame has a space between the two.
+		expect(
+			moves.filter(({ hidden, width }) => hidden > 0 && hidden < 1 && width < rest).length,
+		).toBeGreaterThan(1)
+
+		for (const { gap } of moves) expect(gap).toBeNear(0, 1)
+	}
+})
+
+it('waits for a photo with no thumbnail, which fades in', async () => {
+	renderUI(viewer(0))
+
+	const { stage, read } = getMoves()
+
+	expect(stage).toHaveAttribute('data-fading')
+
+	while (stage.hasAttribute('data-fading')) {
 		expect(screen.getByText('Record')).not.toBeVisible()
 
 		await nextFrame()
 	}
 
-	expect(hidden()).toBeGreaterThan(0.5)
+	expect(read().hidden).toBeGreaterThan(0.5)
 
-	await expect.poll(hidden).toBe(0)
-
-	const rest = clip.getBoundingClientRect().width
-
-	rerender(viewer(null))
-
-	const moves: { hidden: number; gap: number; isHome: boolean }[] = []
-
-	while (edge.isConnected) {
-		const photo = clip.getBoundingClientRect()
-
-		moves.push({
-			hidden: hidden(),
-			gap: edge.getBoundingClientRect().left - photo.right,
-			isHome: photo.width === rest,
-		})
-
-		await nextFrame()
-	}
-
-	// The record is on its way while the photo flies, and no frame has a space between the two.
-	expect(
-		moves.filter((move) => move.hidden > 0 && move.hidden < 1 && !move.isHome).length,
-	).toBeGreaterThan(1)
-
-	for (const { gap } of moves) expect(gap).toBeNear(0, 1)
+	await expect.poll(() => read().hidden).toBe(0)
 })

@@ -6,17 +6,18 @@ import { createContext } from 'ui/core'
 import { useIntentLoad, useKeybindings } from 'ui/hooks'
 import { useToast } from 'ui/toast'
 import { useSharedId } from '../../hooks/use-shared-id'
+import { useHeldRecords } from '../../queries/records-queries'
 import type { Album } from '../../types'
 import type { SearchScope } from '../record-search'
 import type { FinderPanelsProps } from './finder-panels'
 
 /** The search, as the page holds it. */
 export type FinderSearch = {
-	/** Where the search looks. Each open starts with every record. */
+	/** Where the search looks. Each open starts with the collection, if it has a record. */
 	scope: SearchScope
 	/** The text in the field. */
 	query: string
-	/** The text for the catalog: what the field had when the reader last stopped typing. */
+	/** The text whose rows show: what the field had when the reader last stopped typing. */
 	asked: string
 	/** The album of the catalog that shows over the results. */
 	album?: Album
@@ -77,7 +78,9 @@ export function RecordFinderProvider({ children }: { children: ReactNode }) {
 
 	const [view, setView] = useState<FinderView>(null)
 
-	const [search, setSearch] = useState<FinderSearch>({ scope: 'all', query: '', asked: '' })
+	const [search, setSearch] = useState<FinderSearch>({ scope: 'library', query: '', asked: '' })
+
+	const isEmpty = useHeldRecords()?.length === 0
 
 	const {
 		module: panels,
@@ -85,8 +88,9 @@ export function RecordFinderProvider({ children }: { children: ReactNode }) {
 		preload,
 	} = useIntentLoad(useSharedId() !== undefined ? loadSharedPanels : loadPanels)
 
+	// A text comes from a scan, which looks for a record to add.
 	const showSearch = (text = '') => {
-		setSearch({ scope: 'all', query: text, asked: text })
+		setSearch({ scope: text || isEmpty ? 'all' : 'library', query: text, asked: text })
 
 		setView('search')
 	}

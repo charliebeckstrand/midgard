@@ -1,12 +1,7 @@
 'use client'
 
-import { Info } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Button } from 'ui/button'
 import { DateTime } from 'ui/date-time'
-import { Icon } from 'ui/icon'
-import { Flex } from 'ui/structure/flex'
-import { Tooltip, TooltipContent, TooltipTrigger } from 'ui/tooltip'
 import type { VinylRecord } from '../../types'
 import { GRADES } from '../../utilities/grades'
 import {
@@ -14,33 +9,9 @@ import {
 	formatDiscs,
 	formatGenres,
 	releaseDateFormat,
-	splitColor,
 } from '../../utilities/pressing-text'
 import type { Fact } from './fact-list'
 import { FactList } from './fact-list'
-
-/** A button shows the color details in parentheses or square brackets, also on a touch screen. */
-function Color({ children }: { children: string }) {
-	const { name, detail } = splitColor(children)
-
-	if (detail === undefined) return name
-
-	return (
-		<Flex as="span" align="center" gap="xs">
-			<span className="min-w-0">{name}</span>
-
-			<Tooltip trigger="click">
-				<TooltipTrigger>
-					<Button type="button" variant="bare" size="sm" aria-label="About this color">
-						<Icon icon={<Info />} />
-					</Button>
-				</TooltipTrigger>
-
-				<TooltipContent>{detail}</TooltipContent>
-			</Tooltip>
-		</Flex>
-	)
-}
 
 /** Props for {@link RecordFacts}. */
 export type RecordFactsProps = {
@@ -84,8 +55,7 @@ export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
 		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
 		['Number', record.catalogNumber],
 		['Format', formatDiscs(record.format, record.discs)],
-		['Color', record.color && <Color>{record.color}</Color>],
-
+		['Color', record.color],
 		['Note', record.pressing],
 		['Your notes', record.notes],
 	]

@@ -1,6 +1,13 @@
+import { Info } from 'lucide-react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import { Lightbox, LightboxAside, LightboxEdge } from '../../../components/lightbox'
+import { IconButton } from '../../../components/icon-button'
+import {
+	Lightbox,
+	LightboxActions,
+	LightboxAside,
+	LightboxEdge,
+} from '../../../components/lightbox'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { createFixedStore } from '../../../utilities/emitter'
 import { getSlot, present, renderUI, screen } from '../../helpers'
@@ -19,6 +26,9 @@ const photo = fieldPhoto('white')
 /** The height of the content in each case. */
 const ROOM = 68
 
+/** The bottom of the close button. */
+const CLOSE_LINE = 46
+
 /** Renders the open viewer, and gives its photo, its content, and its close button. */
 function renderViewer(asideHeight?: number) {
 	renderUI(
@@ -31,7 +41,13 @@ function renderViewer(asideHeight?: number) {
 					content: (
 						<>
 							<LightboxEdge>Record</LightboxEdge>
-							<p style={{ height: ROOM }}>Title</p>
+							<div style={{ display: 'flex', alignItems: 'center', height: ROOM }}>
+								<p style={{ flexGrow: 1 }}>Title</p>
+								<LightboxActions>
+									<IconButton variant="flush" aria-label="Facts" icon={Info} />
+									<IconButton variant="flush" aria-label="Menu" icon={Info} />
+								</LightboxActions>
+							</div>
 							{asideHeight !== undefined && (
 								<LightboxAside onClose={() => {}}>
 									<div style={{ overflowY: 'auto' }}>
@@ -105,7 +121,7 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 		expect(edge.height).toBeNear(box.height, PIXEL)
 
 		// The viewer centers the photo with the part of the edge that shows at rest.
-		expect(box.left).toBeNear(width - box.left - box.width * (beside ? 1.25 : 1.42), PIXEL)
+		expect(box.left).toBeNear(width - box.left - box.width * (beside ? 1.25 : 1.475), PIXEL)
 
 		expect(edge.right).toBeLessThanOrEqual(width)
 	})
@@ -133,12 +149,47 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 			expect(aside.top).toBeNear(box.bottom + ROOM, PIXEL)
 
 			expect(aside.bottom).toBeNear(height, PIXEL)
+
+			// The content ends at the margin of the page, and so does an edge that comes out 47.5%.
+			expect(box.right + box.width * 0.475).toBeNear(width - box.left, PIXEL)
+
+			expect(aside.right).toBeNear(width - box.left, PIXEL)
 		}
 	})
 
-	it('scrolls an aside only when it does not fit, in the full height beside the photo', async () => {
-		// Higher than the photo, and not than the screen.
-		const fits = beside ? height - 20 : 60
+	it.for([undefined, 2000])(
+		'has the actions in the line of the close button, with an aside of %s px',
+		async (asideHeight) => {
+			const { cover, close } = renderViewer(asideHeight)
+
+			await settle(cover)
+
+			const [facts, menu, x] = [
+				screen.getByRole('button', { name: 'Facts' }),
+				screen.getByRole('button', { name: 'Menu' }),
+				close,
+			].map((button) => present(button.querySelector('svg'), 'icon').getBoundingClientRect())
+
+			if (!facts || !menu || !x) throw new Error('An icon is missing.')
+
+			expect(facts.top).toBeNear(x.top, PIXEL)
+
+			expect(menu.top).toBeNear(x.top, PIXEL)
+
+			// The three icons have one distance.
+			expect(x.left - menu.left).toBeNear(menu.left - facts.left, PIXEL)
+
+			if (asideHeight === undefined) return
+
+			const list = present(screen.getByText('Tracks').parentElement, 'the list')
+
+			expect(list.getBoundingClientRect().top).toBeGreaterThanOrEqual(x.bottom)
+		},
+	)
+
+	it('scrolls an aside only when it does not fit, with the same space above and below it', async () => {
+		// Almost all the height between the two spaces.
+		const fits = beside ? height - 2 * CLOSE_LINE - 10 : 60
 
 		const { cover } = renderViewer(fits)
 
@@ -154,9 +205,9 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 
 		const box = list.getBoundingClientRect()
 
-		expect(box.bottom).toBeNear(height, PIXEL)
+		expect(box.bottom).toBeNear(beside ? height - CLOSE_LINE : height, PIXEL)
 
-		if (beside) expect(box.top).toBeNear(0, PIXEL)
+		if (beside) expect(box.top).toBeNear(CLOSE_LINE, PIXEL)
 	})
 })
 

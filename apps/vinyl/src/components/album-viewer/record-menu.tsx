@@ -1,6 +1,6 @@
 import { EllipsisVertical, FolderInput, Pencil, Trash } from 'lucide-react'
-import { Button } from 'ui/button'
 import { Icon } from 'ui/icon'
+import { IconButton } from 'ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSub, MenuTrigger } from 'ui/menu'
 import type { VinylRecord } from '../../types'
 import { MoveItems } from '../folder-items'
@@ -17,9 +17,7 @@ export function RecordMenu({ record, onEdit, onRemove }: RecordMenuProps) {
 	return (
 		<Menu placement="bottom-end">
 			<MenuTrigger>
-				<Button variant="flush" aria-label="Record actions">
-					<Icon icon={<EllipsisVertical />} />
-				</Button>
+				<IconButton variant="flush" icon={EllipsisVertical} aria-label="Record actions" />
 			</MenuTrigger>
 
 			<MenuContent>

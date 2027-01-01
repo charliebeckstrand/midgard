@@ -6,8 +6,8 @@ import { Button } from 'ui/button'
 import { Flex } from 'ui/structure/flex'
 import { DiscogsDialog } from './discogs-dialog'
 
-/** Props for {@link DiscogsNotice}. */
-export type DiscogsNoticeProps = {
+/** Props for {@link CollectionFoot}. */
+export type CollectionFootProps = {
 	/** The controls of the records, at the end of the foot. A collection with no record has none. */
 	children?: ReactNode
 }
@@ -18,12 +18,12 @@ export type DiscogsNoticeProps = {
  * show, below the credit. No other part of the app has the credit, because the
  * foot is on each view of the collection.
  */
-export function DiscogsNotice({ children }: DiscogsNoticeProps) {
+export function CollectionFoot({ children }: CollectionFootProps) {
 	const [open, setOpen] = useState(false)
 
 	return (
 		<div
-			data-slot="discogs-notice"
+			data-slot="collection-foot"
 			// The bar at the bottom of an iPhone does not cover the button.
 			className="sticky bottom-0 mt-auto shrink-0 bg-(--surface-fill) px-6 pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
 		>

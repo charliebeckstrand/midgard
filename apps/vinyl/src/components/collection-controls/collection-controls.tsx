@@ -2,9 +2,8 @@
 
 import { Columns3, ListFilter } from 'lucide-react'
 import type { Ref } from 'react'
-import { Button } from 'ui/button'
 import { useA11yAnnouncements } from 'ui/hooks'
-import { Icon } from 'ui/icon'
+import { IconButton } from 'ui/icon-button'
 import { useCollectionSettings } from '../collection-settings'
 import { SortMenu } from './sort-menu'
 
@@ -49,26 +48,24 @@ export function CollectionControls({
 				className={isList ? 'sm:hidden' : undefined}
 			/>
 
-			<Button
+			<IconButton
 				ref={filterButton}
 				variant="flush"
+				icon={ListFilter}
 				color={filtered ? 'blue' : undefined}
 				aria-label={filtered ? 'Filter, on' : 'Filter'}
 				disabled={onFilter === undefined}
 				onClick={onFilter}
-			>
-				<Icon icon={<ListFilter />} />
-			</Button>
+			/>
 
 			{isList && onManageColumns && (
-				<Button
+				<IconButton
 					variant="flush"
+					icon={Columns3}
 					aria-label="Columns"
 					onClick={onManageColumns}
 					className="max-sm:hidden"
-				>
-					<Icon icon={<Columns3 />} />
-				</Button>
+				/>
 			)}
 		</>
 	)

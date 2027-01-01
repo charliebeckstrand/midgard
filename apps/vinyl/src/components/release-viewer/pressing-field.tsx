@@ -75,7 +75,7 @@ export function PressingField({
 	const shown = names.get(value.id)
 
 	return (
-		<div className="shrink-0 border-white/10 border-y py-2.5">
+		<div className="border-white/10 border-y py-2.5">
 			<Control variant="bare">
 				<Flex justify="between" align="center" gap="md">
 					<Text as="span" tone="muted" aria-hidden="true">

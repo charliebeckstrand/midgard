@@ -1,18 +1,12 @@
 'use client'
 
 import { Library, RotateCw } from 'lucide-react'
-import {
-	CommandPaletteItem,
-	CommandPaletteItems,
-	CommandPaletteLabel,
-	CommandPaletteNote,
-} from 'ui/command-palette'
+import { CommandPaletteItem, CommandPaletteItems, CommandPaletteLabel } from 'ui/command-palette'
 import { Icon } from 'ui/icon'
 import { useAlbumSearch } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { Album } from '../../types'
 import { readBarcode } from '../../utilities/read-barcode'
-import { LoadingGrid } from '../loading-grid'
 import { SearchNote } from './search-note'
 import { SearchResult } from './search-result'
 
@@ -60,13 +54,10 @@ function AlbumRows({ query, asked, onPick, onReach }: CatalogRowsProps) {
 		return <SearchNote title="Discogs is busy." detail="Trying again in a few seconds." />
 	}
 
-	// After a failure, the rows of the last text are already gone, so a retry does not bring them back.
+	// The field shows that the search runs. After a failure, the rows of the last text are already
+	// gone, so a retry does not bring them back.
 	if (search.data === undefined || (search.isPlaceholderData && search.errorUpdateCount > 0)) {
-		return (
-			<CommandPaletteNote>
-				<LoadingGrid label="Searching" />
-			</CommandPaletteNote>
-		)
+		return null
 	}
 
 	const albums = search.data
@@ -91,7 +82,7 @@ function AlbumRows({ query, asked, onPick, onReach }: CatalogRowsProps) {
 	}
 
 	if (readBarcode(asked) === null) {
-		return <SearchNote title="No records found." detail="Try fewer words, or the spine number." />
+		return <SearchNote title="No records found." />
 	}
 
 	return (
@@ -99,7 +90,7 @@ function AlbumRows({ query, asked, onPick, onReach }: CatalogRowsProps) {
 	)
 }
 
-/** What the search shows for the catalog: nothing until the reader types, and then the albums. */
+/** What the search shows for the catalog: nothing until the reader stops typing, and then the albums. */
 export function CatalogRows(props: CatalogRowsProps) {
-	return props.query.trim() !== '' && <AlbumRows {...props} />
+	return props.asked !== '' && <AlbumRows {...props} />
 }

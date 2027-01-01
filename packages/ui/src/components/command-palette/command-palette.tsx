@@ -23,12 +23,15 @@ import { hasContent } from '../../utilities/children'
 import { isComposing } from '../../utilities/is-composing'
 import { isCoveredByOverlay } from '../../utilities/layer-stack'
 import { NO_HOVER_QUERY, matchesMediaQuery } from '../../utilities/media-query'
+import { resolveOption } from '../../utilities/resolve-option'
 import { ButtonCloseX } from '../button/button-close-x'
 import type { DialogHeight, DialogProps } from '../dialog'
 import { Dialog, DialogBody, DialogFooter, DialogPanel } from '../dialog'
 import { Icon } from '../icon'
 import { Input } from '../input'
 import type { ClearableOptions } from '../input/input-clearable'
+import type { LoadingProps } from '../loading'
+import { Loading } from '../loading'
 import type { CommandPaletteClose } from './command-palette-close'
 import { useCommandPaletteState } from './use-command-palette-state'
 
@@ -46,6 +49,9 @@ const messages = defineMessages({
 	},
 })
 
+/** The defaults of `loading`: those of {@link Loading}. */
+const LOADING_DEFAULTS: CommandPaletteLoadingOptions = {}
+
 /** The slots of the result area. */
 const results = k()
 
@@ -62,6 +68,9 @@ const IGNORE_TAKEN: KeybindingFilter = (event) =>
 
 const IGNORE_TAKEN_OR_FIELD: KeybindingFilter = (event) =>
 	event.defaultPrevented || isComposing(event) || defaultKeybindingsHandlerIgnore(event)
+
+/** The options of the `loading` feature prop of {@link CommandPalette}: the look and the label of its {@link Loading}. */
+export type CommandPaletteLoadingOptions = Pick<LoadingProps, 'variant' | 'color' | 'label'>
 
 /**
  * Props for {@link CommandPalette}. The open state (`open` or `defaultOpen`) comes
@@ -114,6 +123,15 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		 * hover, a filter change clears the highlight and reports `null`.
 		 */
 		onActiveChange?: (optionKey: string | null) => void
+		/**
+		 * Whether the results of the query are still to come, such as while the owner
+		 * waits for the reader to stop typing. A spinner then takes the place of the
+		 * clear button, as in a `SearchInput`. An empty listbox shows no "No results",
+		 * because the search did not look yet. An object gives the indicator another
+		 * look or another label.
+		 * @defaultValue false
+		 */
+		loading?: boolean | CommandPaletteLoadingOptions
 		/**
 		 * Search-input placeholder text; also names the combobox input and the
 		 * listbox via `aria-label`, since the palette has no visible heading.
@@ -235,6 +253,7 @@ export function CommandPalette({
 	query: queryProp,
 	onQueryChange,
 	onActiveChange,
+	loading,
 	placeholder: placeholderProp,
 	suffix,
 	clearable = false,
@@ -258,6 +277,8 @@ export function CommandPalette({
 	})
 
 	const intl = useIntl()
+
+	const indicator = resolveOption(loading, LOADING_DEFAULTS)
 
 	const placeholder = placeholderProp ?? intl.formatMessage(messages.placeholder)
 
@@ -362,8 +383,17 @@ export function CommandPalette({
 										<Input
 											ref={inputRef}
 											prefix={<Icon icon={Search} />}
-											suffix={suffix}
-											clearable={clearable}
+											suffix={
+												indicator ? (
+													<>
+														<Loading {...indicator} />
+														{suffix}
+													</>
+												) : (
+													suffix
+												)
+											}
+											clearable={indicator ? false : clearable}
 											role="combobox"
 											aria-label={placeholder}
 											// The listbox collapses on zero results, so the combobox reports it
@@ -418,7 +448,9 @@ export function CommandPalette({
 									className={results.empty}
 									onMouseDown={keepInputFocus}
 								>
-									{empty && searched ? intl.formatMessage(intlMessages.noResults) : null}
+									{empty && searched && !indicator
+										? intl.formatMessage(intlMessages.noResults)
+										: null}
 								</output>
 								{hasContent(footer) && (
 									<DialogFooter data-slot="command-palette-footer">{footer}</DialogFooter>

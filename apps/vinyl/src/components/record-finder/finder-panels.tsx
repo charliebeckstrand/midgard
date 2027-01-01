@@ -5,7 +5,7 @@ import type { Dispatch, SetStateAction } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { albumSearchQuery } from '../../queries/catalog-queries'
-import { useHeldRecords } from '../../queries/records-queries'
+import { useHeldRecord } from '../../queries/records-queries'
 import type { Album } from '../../types'
 import { BarcodeScanner } from '../barcode-scanner'
 import { RecordSearch } from '../record-search'
@@ -24,10 +24,10 @@ export type FinderPanelsProps = {
 }
 
 /**
- * The search, the scanner, and the album viewer. A pick opens over the
- * results. A scan that matches one album opens it over the scanner. A close goes back to the camera for the next
- * sleeve, and so does an add, which shows the record in a card over the camera.
- * Any other scan goes on in the search, which tells what happened.
+ * The search, the scanner, and the album viewer. A pick opens over the results. A scan that
+ * matches one album opens it over the scanner. A close goes back to the camera for the next
+ * sleeve, and so does an add, which shows the record in a card over the camera. Any other scan
+ * goes on in the search, which tells what happened.
  */
 export function FinderPanels({
 	view,
@@ -105,11 +105,12 @@ export function FinderPanels({
 
 	const { album, recordId } = search
 
-	const record = useHeldRecords()?.find(({ id }) => id === recordId)
+	const record = useHeldRecord(recordId)
 
 	const change = (next: Partial<FinderSearch>) => onSearchChange((prev) => ({ ...prev, ...next }))
 
 	const searching = view === 'search'
+
 	const closeAlbum = () => {
 		if (scanned) setScanned(null)
 		else change({ album: undefined, recordId: undefined, editing: undefined, thumbnail: undefined })
@@ -117,13 +118,14 @@ export function FinderPanels({
 
 	const leave = () => {
 		closeAlbum()
+
 		onViewChange(null)
 	}
 
 	return (
 		<>
 			<RecordSearch
-				open={view === 'search'}
+				open={searching}
 				onOpenChange={(open) => (open ? onSearch() : close('search'))}
 				scope={search.scope}
 				onScopeChange={(scope) => change({ scope })}
@@ -135,6 +137,7 @@ export function FinderPanels({
 				onPickRecord={(recordId, thumbnail) => change({ recordId, thumbnail })}
 				onScan={() => onViewChange('scan')}
 			/>
+
 			<BarcodeScanner
 				open={view === 'scan'}
 				onOpenChange={(open) => open || close('scan')}
@@ -157,6 +160,7 @@ export function FinderPanels({
 					scanned
 						? (record) => {
 								if (visit.current?.signal.aborted) return
+
 								setAddedId(record.id)
 
 								setScanned(null)
@@ -167,6 +171,7 @@ export function FinderPanels({
 					if (searching) change({ album: undefined, recordId: id, thumbnail: undefined })
 					else {
 						leave()
+
 						openRecord(id)
 					}
 				}}

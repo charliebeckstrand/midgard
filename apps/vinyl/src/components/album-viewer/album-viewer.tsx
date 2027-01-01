@@ -1,10 +1,9 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { LightboxDetails } from 'ui/lightbox'
+import type { LightboxDetails, LightboxPhoto } from 'ui/lightbox'
 import { Lightbox } from 'ui/lightbox'
 import type { RecordCover, VinylRecord } from '../../types'
-import { coverPhoto } from '../../utilities/cover-photo'
 import { CoverArt } from '../cover-art'
 import { EditDialog } from '../edit-dialog'
 import { RecordDetails } from './record-details'
@@ -12,6 +11,24 @@ import { useRecordChange } from './use-record-change'
 
 /** The height of the credit of a release, with the choice of its pressing and the button that adds it. */
 const ROOM = '11.25rem'
+
+/** The width and the height of the large copy of a cover, in px. */
+const LARGE = 600
+
+/** The cover for the stage. Until the large copy loads, the copy that `opener` shows is in its place. */
+function coverPhoto(
+	{ url, thumbnail }: RecordCover,
+	title: string,
+	opener: HTMLImageElement | undefined,
+): LightboxPhoto {
+	return {
+		src: url,
+		thumbnail: opener?.getAttribute('src') === url ? url : thumbnail,
+		alt: `Cover of ${title}`,
+		width: LARGE,
+		height: LARGE,
+	}
+}
 
 /** Props for {@link AlbumViewer}. A record and a catalog release use the same stage. */
 export type AlbumViewerProps = {
@@ -37,14 +54,13 @@ export function AlbumViewer({
 	onLeave,
 }: AlbumViewerProps) {
 	const album = record ?? release
+
 	const { edited, removeRecord } = useRecordChange(editing ? record : undefined, onClose)
-	const cover = album?.cover
-	const large = cover && origin?.thumbnail?.getAttribute('src') === cover.url
 
 	return (
 		<Lightbox
 			aria-label={album?.title}
-			photos={cover && album ? [coverPhoto(cover, album.title, large ? 'url' : 'thumbnail')] : []}
+			photos={album?.cover ? [coverPhoto(album.cover, album.title, origin?.thumbnail)] : []}
 			index={album ? 0 : null}
 			onIndexChange={(index) => {
 				if (index === null) onClose()

@@ -173,44 +173,60 @@ function slotsAround(
 	})
 }
 
-/** Keep the source box in the page while the stage owns its image. */
+/**
+ * The photo of a viewer with details, and the image that it raises from. That image keeps its
+ * box in the page, and it is hidden while the stage has the photo.
+ */
 function useStagePhoto(photo: LightboxViewPhoto | undefined, details: LightboxDetails | undefined) {
 	// The overlay keeps this stage and its last open props through the return.
 	const { thumbnail } = useLightboxContext()
+
 	const [failed, setFailed] = useState<string>()
+
 	const missing = !photo || failed === photo.src
 
 	// Only the first photo belongs to its opener. A new opener can interrupt a return.
 	const opener = details?.thumbnail
+
 	const [opening, setOpening] = useState({ opener, src: photo?.src })
 
 	if (opening.opener !== opener) setOpening({ opener, src: photo?.src })
 
 	const source = !missing && photo.src === opening.src ? opener : undefined
 
-	const unavailable = (event: SyntheticEvent<HTMLImageElement>) => {
+	// A photo that does not load shows its thumbnail, and then the fallback.
+	const handleError = (event: SyntheticEvent<HTMLImageElement>) => {
 		if (!photo) return
+
 		const image = event.currentTarget
-		if (photo.thumbnail && image.getAttribute('src') !== photo.thumbnail)
+
+		if (photo.thumbnail && image.getAttribute('src') !== photo.thumbnail) {
 			image.src = photo.thumbnail
-		else setFailed(photo.src)
+		} else {
+			setFailed(photo.src)
+		}
 	}
 
+	/** The image that the photo leaves and goes back to. */
 	const home = () => {
 		if (!details) return thumbnail(photo?.index ?? -1)
+
 		return source?.isConnected ? source : undefined
 	}
 
 	useLayoutEffect(() => {
 		if (!source) return
+
 		const previous = source.style.visibility
+
 		source.style.setProperty('visibility', 'hidden')
+
 		return () => {
 			source.style.setProperty('visibility', previous)
 		}
 	}, [source])
 
-	return { home, missing, unavailable: details ? unavailable : undefined }
+	return { home, missing, handleError: details ? handleError : undefined }
 }
 
 /** The controls that show and the room that they take around the photo. */
@@ -289,7 +305,7 @@ export function LightboxStage(props: LightboxStageProps) {
 	} = props
 	const intl = useIntl()
 
-	const { home, missing, unavailable } = useStagePhoto(photos[index], details)
+	const { home, missing, handleError } = useStagePhoto(photos[index], details)
 
 	const [isPresent, safeToRemove] = usePresence()
 
@@ -317,6 +333,7 @@ export function LightboxStage(props: LightboxStageProps) {
 	const pose = useLightboxPose(trackRef, () => [backdropRef.current, controlsRef.current], edgeRef)
 
 	const visible = missing ? [] : photos
+
 	const track = useLightboxTrack(trackRef, {
 		photos: visible,
 		index,
@@ -336,9 +353,12 @@ export function LightboxStage(props: LightboxStageProps) {
 	const bodyRef = useRef<HTMLDivElement>(null)
 
 	// The return flies from the place of the track. An aside can move the track at that time, so
-	// the track, the edge, and the details stay where they paint. `false` lets them go again.
+	// the track, the edge, the details, and the actions in them stay where they paint. `false`
+	// lets them go again.
 	const holdShift = (hold: boolean) => {
-		for (const element of [trackRef.current, edgeRef.current, bodyRef.current]) {
+		const actions = bodyRef.current?.querySelector<HTMLElement>('[data-slot=lightbox-actions]')
+
+		for (const element of [trackRef.current, edgeRef.current, bodyRef.current, actions]) {
 			if (element) element.style.translate = hold ? getComputedStyle(element).translate : ''
 		}
 	}
@@ -537,7 +557,7 @@ export function LightboxStage(props: LightboxStageProps) {
 										height={photo.height}
 										draggable={false}
 										className={layout.photo}
-										onError={unavailable}
+										onError={handleError}
 										// The thumbnail is in the cache, so it paints at once under the photo,
 										// until the photo loads.
 										style={

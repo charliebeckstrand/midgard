@@ -350,15 +350,13 @@ describe('a shared page', () => {
 
 		fireEvent.change(field, { target: { value: 'pastel' } })
 
-		const options = await screen.findAllByRole('option')
+		const record = await screen.findByRole('option', { name: /Pastel Blues/ })
 
-		expect(options.map((option) => option.textContent)).toEqual([
-			expect.stringContaining('Pastel Blues'),
-		])
+		expect(screen.getAllByRole('option')).toEqual([record])
 
 		expect(screen.queryByRole('radio')).toBeNull()
 
-		fireEvent.click(options[0] as HTMLElement)
+		fireEvent.click(record)
 
 		expect(await screen.findByRole('dialog', { name: 'Pastel Blues' })).toBeInTheDocument()
 

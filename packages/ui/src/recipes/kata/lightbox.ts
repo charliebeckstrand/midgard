@@ -64,13 +64,17 @@ const close = [
 	'in-[[data-zoomed]~*]:bg-zinc-900/90',
 ]
 
+/** The timing of that move. */
+const roomTransition =
+	'transition-[translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
+
 /**
  * The move of the photo and its details that makes room for an aside (see `detail`).
  * The photo takes its flight from the `transform`, so this is a `translate`.
  */
 const makeRoom = [
 	'[translate:var(--detail-x)_var(--detail-y)] rtl:[translate:calc(-1*var(--detail-x))_var(--detail-y)]',
-	'transition-[translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+	roomTransition,
 ]
 
 export const k = defineKata(
@@ -179,33 +183,35 @@ export const k = defineKata(
 			 * the photo. `--detail-room` is the height of the content that the viewer centers
 			 * with the photo. `--edge-rest` is the width of the photo and of the edge while no aside
 			 * shows, as a part of the photo, and `--edge-open` is their width beside an aside.
-			 * On a phone the content has the full width, so there the two are the same. A zoomed photo fills the screen, so it takes the move back.
+			 * On a narrow screen the content has the width of the two, so there they are the same. A
+			 * zoomed photo fills the screen, so it takes the move back.
 			 */
 			detail: {
 				slots: {
 					root: [
 						'dark absolute inset-0 text-zinc-50 outline-hidden scheme-dark [--surface-fill:var(--color-zinc-950)]',
 						'[--detail-edge:calc(env(safe-area-inset-top)+clamp(3.5rem,7dvh,4.75rem))]',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--detail-edge:clamp(1rem,7dvh,4.75rem)]',
-						'[--edge-rest:1.42] [--edge-open:1.42]',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--edge-rest:1.25] [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--edge-open:1.5]',
+						'lightbox-beside:[--detail-edge:clamp(1rem,7dvh,4.75rem)]',
+						'[--edge-rest:1.475] [--edge-open:1.475]',
+						'lightbox-beside:[--edge-rest:1.25] lightbox-beside:[--edge-open:1.5]',
 						'[--photo-size:min((100vw_-_2.5rem)/var(--edge-open),100dvh_-_2*var(--detail-edge)_-_var(--detail-room),44dvh,27.5rem)]',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--photo-size:min(32rem,100dvh_-_2*var(--detail-edge)_-_var(--detail-room),(100vw_-_9.5rem_-_clamp(20rem,33vw,24rem))/var(--edge-open))]',
+						'lightbox-beside:[--photo-size:min(32rem,100dvh_-_2*var(--detail-edge)_-_var(--detail-room),(100vw_-_9.5rem_-_clamp(20rem,33vw,24rem))/var(--edge-open))]',
 						'[--photo-start:max(var(--detail-edge),(100dvh_-_var(--photo-size)_-_var(--detail-room))/2)]',
 						'[--detail-inset:calc((100%_-_var(--edge-rest)*var(--photo-size))/2)]',
 						'[--aside-width:calc(var(--edge-open)*var(--photo-size))]',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--aside-width:min(32rem,100vw_-_9.5rem_-_var(--edge-open)*var(--photo-size))]',
+						'lightbox-beside:[--aside-width:min(32rem,100vw_-_9.5rem_-_var(--edge-open)*var(--photo-size))]',
 						'[--detail-x:0px] [--detail-y:0px]',
 						'[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:calc(var(--detail-edge)_-_var(--photo-start))]',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:0px]',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-x:calc((var(--aside-width)_+_2.5rem_+_(var(--edge-open)_-_var(--edge-rest))*var(--photo-size))/-2)]',
+						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:0px]',
+						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-x:calc((var(--aside-width)_+_2.5rem_+_(var(--edge-open)_-_var(--edge-rest))*var(--photo-size))/-2)]',
 						'[&:has([data-zoomed])_:is([data-slot=lightbox-details],[data-slot=lightbox-edge])]:invisible',
 					],
 					backdrop: ['absolute bg-linear-to-b from-zinc-950/85 to-zinc-950/98 to-70%', bleed],
 					track: makeRoom,
 					slot: [slot, 'items-start justify-start ps-(--detail-inset) pt-(--photo-start)'],
 					photo: [photo, 'aspect-square w-(--photo-size) object-cover'],
-					controls,
+					// The size container gives the width of the screen to `actions`.
+					controls: [controls, '@container'],
 					close,
 					// A short screen puts the link beside the photo.
 					original: [
@@ -220,7 +226,7 @@ export const k = defineKata(
 					content: [
 						'absolute start-(--detail-inset) top-[calc(var(--photo-start)_+_var(--photo-size))] flex w-[calc(var(--edge-open)*var(--photo-size))] flex-col',
 						'has-data-[slot=lightbox-aside]:bottom-(--detail-y)',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:has-data-[slot=lightbox-aside]:bottom-auto [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:w-(--photo-size)',
+						'lightbox-beside:has-data-[slot=lightbox-aside]:bottom-auto lightbox-beside:w-(--photo-size)',
 						makeRoom,
 					],
 					/**
@@ -232,7 +238,7 @@ export const k = defineKata(
 						base: [
 							'@container-size pointer-events-none absolute start-(--photo-size) bottom-full h-(--photo-size) overflow-clip',
 							'w-[calc((var(--edge-open)_-_1)*var(--photo-size)_+_1.25rem)]',
-							'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:w-[calc((var(--edge-open)_-_1)*var(--photo-size)_+_2.5rem)]',
+							'lightbox-beside:w-[calc((var(--edge-open)_-_1)*var(--photo-size)_+_2.5rem)]',
 						],
 						slots: {
 							/**
@@ -244,29 +250,48 @@ export const k = defineKata(
 								makeRoom,
 							],
 							/**
-							 * The content. It is behind the photo until the photo lands, and it comes
-							 * out after that. It goes back while the photo leaves its place, in the time
-							 * and with the curve of the flight, so the two are one motion.
+							 * The content. It starts behind the photo, and it comes out while the photo
+							 * flies to its place, so the two are one motion. With no flight the photo fades
+							 * in (`data-fading`), and the content waits for it. It goes back while the photo
+							 * leaves its place, in the time and with the curve of the flight.
 							 */
 							content: [
 								'absolute inset-0 transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-								'in-[[data-slot=lightbox]:has([data-rising])]:invisible in-[[data-slot=lightbox]:has([data-rising])]:transition-none',
-								'in-[[data-slot=lightbox]:has([data-rising],[data-raised])]:-translate-x-full',
-								'rtl:in-[[data-slot=lightbox]:has([data-rising],[data-raised])]:translate-x-full',
+								'starting:-translate-x-full rtl:starting:translate-x-full',
+								'in-[[data-slot=lightbox]:has([data-fading])]:invisible in-[[data-slot=lightbox]:has([data-fading])]:transition-none',
+								'in-[[data-slot=lightbox]:has([data-fading],[data-raised])]:-translate-x-full',
+								'rtl:in-[[data-slot=lightbox]:has([data-fading],[data-raised])]:translate-x-full',
 								'in-[[data-slot=lightbox]:has([data-raised])]:duration-300 in-[[data-slot=lightbox]:has([data-raised])]:ease-out',
 							],
 						},
 					},
 					/**
+					 * The buttons for the photo, in the line of the close button: `--close-start` is from
+					 * the end of the screen to the icon of that button. The content is the origin, so the
+					 * row takes back the place of the content and its move. Only the buttons take a press.
+					 */
+					actions: [
+						flex.row,
+						dan.gap.scale.lg,
+						dan.gap.touch.flush,
+						'[--close-start:2.5625rem] [--close-gap:1rem] pointer-coarse:[--close-gap:1.5rem]',
+						'pointer-events-none absolute h-7.5 justify-end *:pointer-events-auto',
+						'top-[calc(max(--spacing(4),env(safe-area-inset-top))_-_var(--photo-start)_-_var(--photo-size))]',
+						'start-[calc((var(--edge-rest)*var(--photo-size)_-_100cqw)/2)] w-[calc(100cqw_-_var(--close-start)_-_var(--close-gap))]',
+						'[translate:calc(-1*var(--detail-x))_calc(-1*var(--detail-y))] rtl:[translate:var(--detail-x)_calc(-1*var(--detail-y))]',
+						roomTransition,
+					],
+					/**
 					 * Beside the photo, the aside has the height of the screen, with its content in the
-					 * middle. High content takes the full height. The space around the content takes no
-					 * press, so a press there goes to the stage.
+					 * middle. The line of the close button (`--close-line`) stays clear above the
+					 * content, and the same space stays clear below it. The space takes no press, so a
+					 * press there goes to the stage.
 					 */
 					aside: [
 						'pointer-events-none flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)] *:pointer-events-auto',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:absolute [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:start-[calc(var(--edge-open)*var(--photo-size)_+_2.5rem)] [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:top-[calc(-1*(var(--photo-start)_+_var(--photo-size)))] [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:h-dvh [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:w-(--aside-width) [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:flex-none',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:*:max-h-full [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:*:shrink-0',
-						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:justify-center [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:pt-[env(safe-area-inset-bottom)]',
+						'[--close-line:calc(max(--spacing(4),env(safe-area-inset-top))_+_1.875rem)]',
+						'lightbox-beside:absolute lightbox-beside:start-[calc(var(--edge-open)*var(--photo-size)_+_2.5rem)] lightbox-beside:top-[calc(-1*(var(--photo-start)_+_var(--photo-size)))] lightbox-beside:h-dvh lightbox-beside:w-(--aside-width) lightbox-beside:flex-none',
+						'lightbox-beside:justify-center lightbox-beside:py-(--close-line)',
 					],
 				},
 			},
