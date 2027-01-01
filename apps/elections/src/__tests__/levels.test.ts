@@ -88,8 +88,8 @@ describe('the level pages', () => {
 
 	it('writes the text of each election day on the server, by its ISO date', () => {
 		expect(electionDays([midterms, general2024])).toEqual({
-			'2026-11-03': { at: '2026-11-03T12:00:00.000Z', locale: 'en', text: 'November 3, 2026' },
-			'2024-11-05': { at: '2024-11-05T12:00:00.000Z', locale: 'en', text: 'November 5, 2024' },
+			'2026-11-03': { at: '2026-11-03T12:00:00.000Z', locale: 'en', text: 'November 3' },
+			'2024-11-05': { at: '2024-11-05T12:00:00.000Z', locale: 'en', text: 'November 5' },
 		})
 	})
 })

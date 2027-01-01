@@ -1,10 +1,10 @@
-import type { PartySlot } from '../../types'
+import type { PaletteSlot, PartySlot } from '../../types'
 
 /**
  * The light step of each color that a party takes in the app, as a swatch shows
  * it. A picture has no dark mode.
  */
-const INK: Record<PartySlot, string> = {
+const INK: Record<PaletteSlot, string> = {
 	blue: 'text-blue-600',
 	red: 'text-red-600',
 	amber: 'text-amber-600',
@@ -27,8 +27,8 @@ export type Ink = { tw?: string; style?: { color: string } }
  * color is a style, because `tw` splits a class at each space.
  * `ImageResponse` cannot read `oklch(…)`, so a party has a hex or an `rgb(…)` color.
  */
-export function partyInk(color: string): Ink {
+export function partyInk(color: PartySlot): Ink {
 	return Object.hasOwn(INK, color)
-		? { tw: INK[color as PartySlot] }
+		? { tw: INK[color as PaletteSlot] }
 		: { style: { color: LIGHT_STEP.exec(color)?.[1] ?? color } }
 }

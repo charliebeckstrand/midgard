@@ -290,14 +290,15 @@ The first three routes are the level pages.
 Each level page reads the results of only the elections in its scope (`src/components/level-page`).
 The search in the header takes all elections from the registry, newest first.
 The home page groups elections by year, newest year first.
-The Filters drawer narrows the list by country, date, and count status.
+The Filters panel narrows the list by country, date, and count status.
+It is a sheet on a screen narrower than `sm`, and a small centered panel on a wider one.
 Select the full week (Sunday to Saturday), this month, last month, this year, last year, or a custom range.
 For one day, select the same start and end date.
 The date picker closes when you select a preset or enter both dates of a custom range.
 To change only one date of a saved range, change that date and close the picker.
 
-When the count changes, the drawer announces how many elections match the filters.
-Clear filters shows only when the drawer has a selection.
+When the count changes, the panel announces how many elections match the filters.
+Clear filters shows only when the panel has a selection.
 The list and address change only when the reader confirms the selection.
 If the list is empty, Clear all filters returns focus to the Filters button.
 
@@ -309,7 +310,9 @@ The year page lists all elections of that year.
 If the year has more than three elections, the reader can search by country or election name.
 The country page lists only the elections of that country in that year.
 A card identifies a count in progress or a result that is unavailable.
-A card names the election, its country with its flag, and its day, and no office.
+The title of a card is the country, because many elections have the name "General Election".
+Under it are the flag, the name of the election, and its day.
+The year is in the heading or the trail over the list, so no card repeats it.
 The flags come from `country-flag-icons`, and the server renders them.
 The trail of the header is the title of a level page, so the heading of the body is only for a screen reader.
 
@@ -533,7 +536,8 @@ The footer of a race overview or a subregion keeps the percent reporting and the
 Hover over the count or tap it on a touch screen to see the label `Total votes`.
 The percent reporting rounds down, so a count that is not full never shows 100%.
 A race that is not called has an amber dot that pulses.
-Green is for a call, so no party takes it but a party with green in its name, such as the Green Party of New Zealand.
+The palette green is for a call, so no party takes it but a party with green in its name, such as the Green Party of New Zealand.
+The MDB, Podemos, and the PV of Brazil are known by a green of their own, and they take it.
 The call keeps its dot or its check, so the two do not read as one.
 A winner has a green circle check after the name.
 A county shows no check, because a race is not won in a county.
@@ -551,9 +555,19 @@ The largest parties of a country have a color of their own.
 In the US, the Democratic party is blue and the Republican party is red.
 A choice with no party, a nonpartisan race, and a write-in are zinc, and a map names them "No party".
 Each other party is amber.
-In Brazil and New Zealand, the largest parties have a color each, and each other party is zinc.
+In New Zealand, the largest parties have a color each, and each other party is zinc.
+In Brazil, each party in `country.ts` has the color that people know it by, as civicAPI gives it.
+Each other party is zinc.
+Some of these colors are near each other, so the legend, the tooltip, and the data table always name the party.
+A color that is too dark for dark mode has a lighter step there (`light-dark(…)`).
+Some of these colors are too light to read as text, so the badge of such a party is neutral and has a swatch.
 The screens put no party of these countries on a side.
 The seat chart of the US has its two parties at its ends, and the charts of Brazil and New Zealand start with the largest party.
+Once each seat of a chamber is called, its two large counts give the change of its seats, such as "+9".
+No source of results gives the earlier seats, so the registry holds them with their source (`before`).
+The US Senate and the governors compare with the seats just before the election.
+The US House and New Zealand compare with the result of the last general election.
+Brazil has no change, because no clear earlier count was found.
 The margin of a race is the lead for its last seat, of any party.
 In a race for one seat, it is the lead of the leader over the runner-up.
 A candidate with no votes does not lead.

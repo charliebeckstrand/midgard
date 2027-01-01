@@ -51,13 +51,25 @@ describe('the parties of a country', () => {
 			'PP',
 			'PSD',
 			'MDB',
+			'União',
+			'PSDB',
+			'PSB',
+			'Pode',
+			'Novo',
+			'PDT',
+			'Rede',
+			'Avante',
+			'Solidariedade',
+			'Cidadania',
+			'PSOL',
+			'PV',
 			'Other',
 		])
 
 		// Two parties of one color would read as one party.
 		expect(new Set(wins.map((category) => category.color)).size).toBe(wins.length)
 
-		// Green is a call.
+		// The palette green is a call.
 		expect(wins.map((category) => category.color)).not.toContain('green')
 	})
 
@@ -79,12 +91,12 @@ describe('the parties of a country', () => {
 	})
 
 	it('puts the seats of Brazil in order: colored parties, other parties, then open seats', () => {
-		const parties = [seats('br', 'PL', 7), seats('br', 'União', 5), seats('br', 'PT', 3)]
+		const parties = [seats('br', 'PL', 7), seats('br', 'DC', 5), seats('br', 'PT', 3)]
 
 		expect(seatGroups('br', contest, parties).map(({ label }) => label)).toEqual([
 			'PL',
 			'PT',
-			'União',
+			'DC',
 			'Not called',
 		])
 	})

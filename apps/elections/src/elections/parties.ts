@@ -2,7 +2,7 @@ import type { MapCategory } from 'ui/modules/map'
 import { COUNTRIES } from '../countries'
 import { NO_PARTY } from '../countries/no-party'
 import type { CountryCode, Party } from '../countries/types'
-import type { PartySeats, PartySlot } from '../types'
+import type { PaletteSlot, PartySeats, PartySlot } from '../types'
 
 /**
  * The rules of the parties: the color of each, its place on the map legend and
@@ -17,6 +17,11 @@ export function partySlot(country: CountryCode, party: string): PartySlot {
 	if (none.has(party)) return 'zinc'
 
 	return parties.find((held) => held.party === party)?.slot ?? other.slot
+}
+
+/** Whether the color of a party is a slot of the palette, and not a color such as `#ffcc00`. */
+export function isPaletteSlot(slot: PartySlot): slot is PaletteSlot {
+	return !slot.startsWith('#') && !slot.startsWith('light-dark(')
 }
 
 /** The code of a party in a margin, such as `D` or `PL`. */

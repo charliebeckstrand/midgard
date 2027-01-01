@@ -46,6 +46,17 @@ export type Contest = ContestSource & {
 	seats: number
 	/** The seats that win control. A contest with no control, such as the governors, has none. */
 	majority?: number
+	/**
+	 * The earlier seats that the result compares with. No source of results gives
+	 * them, so the repository holds them. A contest with no clear earlier count
+	 * has none.
+	 */
+	before?: {
+		/** What the seats are from, for a screen reader, such as `the 2024 election`. */
+		from: string
+		/** The seats of each head party (`headParties`), by the name of the party. */
+		seats: Readonly<Record<string, number>>
+	}
 }
 
 /** One election, such as the 2026 midterms of the US. */
@@ -79,6 +90,8 @@ export const ELECTIONS: readonly Election[] = [
 				depth: 'region',
 				seats: 130,
 				majority: 66,
+				// The official result of 2023: https://elections.nz/media-and-news/2023/official-results-for-the-2023-general-election/
+				before: { from: 'the 2023 election', seats: { National: 48, Labour: 34 } },
 			},
 		],
 	},
@@ -98,6 +111,8 @@ export const ELECTIONS: readonly Election[] = [
 				depth: 'region',
 				seats: 100,
 				majority: 51,
+				// The Senate on the election day, with the two independents who sit with the Democrats: https://en.wikipedia.org/wiki/2026_United_States_Senate_elections
+				before: { from: 'the day before the election', seats: { Democratic: 47, Republican: 53 } },
 			},
 			{
 				slug: 'house',
@@ -108,6 +123,8 @@ export const ELECTIONS: readonly Election[] = [
 				depth: 'district',
 				seats: 435,
 				majority: 218,
+				// The result of 2024: https://ballotpedia.org/United_States_Congress_elections,_2026
+				before: { from: 'the 2024 election', seats: { Democratic: 215, Republican: 220 } },
 			},
 			{
 				slug: 'governor',
@@ -117,6 +134,8 @@ export const ELECTIONS: readonly Election[] = [
 				electionType: 'Governor',
 				depth: 'region',
 				seats: 50,
+				// The governors on the election day: https://en.wikipedia.org/wiki/2026_United_States_gubernatorial_elections
+				before: { from: 'the day before the election', seats: { Democratic: 24, Republican: 26 } },
 			},
 		],
 	},

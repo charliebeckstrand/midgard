@@ -13,7 +13,7 @@ import { ELECTION_DAY_FORMAT, STATUS_LABELS, electionDayInstant } from '../../ut
 import { LinkCard } from '../link-card'
 
 /**
- * The day of an election in a `<time>`, such as `November 3, 2026`. A day in
+ * The day of an election in a `<time>`, such as `November 3`. A day in
  * `days` shows the text of the server. Another day shows the skeleton of a
  * `DateTime` until hydration.
  */
@@ -27,7 +27,7 @@ export type CountryFlags = Readonly<Record<string, ReactNode>>
 /** Props for {@link ElectionList}. */
 export type ElectionListProps = {
 	elections: readonly (Election & { status?: ListedElection['status'] })[]
-	/** The flag of each country, which the card shows before the name of the country. */
+	/** The flag of each country, which the card shows before the name of the election. */
 	flags: CountryFlags
 	/** The text of each election day, which the server writes (`electionDays`). */
 	days: ElectionDays
@@ -35,9 +35,10 @@ export type ElectionListProps = {
 
 /**
  * The elections of a list, each a card that leads to its overview. The cards
- * stack in one column. A card names the election, its country with its flag,
- * and its day, which every election has, whatever its country and its
- * offices. A card names a count in progress or one that is unavailable.
+ * stack in one column. The title of a card is the country, because many
+ * elections have one name, such as `General Election`. Under it are the flag,
+ * the name of the election, and its day. The heading or the trail over the list
+ * gives the year. A card names a count in progress or one that is unavailable.
  */
 export function ElectionList({ elections, flags, days }: ElectionListProps) {
 	return (
@@ -45,9 +46,7 @@ export function ElectionList({ elections, flags, days }: ElectionListProps) {
 			{elections.map((election) => (
 				<LinkCard key={electionPath(election)} href={electionPath(election)}>
 					<Stack gap="sm" className="min-w-0">
-						<span className="font-semibold">
-							{election.year} {election.name}
-						</span>
+						<span className="font-semibold">{COUNTRIES[election.country].name}</span>
 
 						{/* On the baseline, so the flag stands where the capitals of the name stand. */}
 						<Text as="span" tone="muted" className="text-sm">
@@ -55,8 +54,7 @@ export function ElectionList({ elections, flags, days }: ElectionListProps) {
 								{flags[election.country]}
 
 								<span>
-									{COUNTRIES[election.country].name},{' '}
-									<ElectionDay date={election.date} days={days} />
+									{election.name}, <ElectionDay date={election.date} days={days} />
 								</span>
 							</Flex>
 						</Text>

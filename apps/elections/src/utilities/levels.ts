@@ -72,9 +72,13 @@ export function yearGroups(elections: readonly ListedElection[]) {
 /** The text of each election day, by its ISO date, such as `2026-11-03` ({@link electionDays}). */
 export type ElectionDays = Readonly<Record<string, DateText>>
 
-/** The format of an election day. A day is a date, so it reads in UTC: each zone shows the same day. */
+/**
+ * The format of an election day. It has no year, because each list of elections
+ * is under its year. A day is a date, so it reads in UTC: each zone shows the same day.
+ */
 export const ELECTION_DAY_FORMAT = {
-	dateStyle: 'long',
+	month: 'long',
+	day: 'numeric',
 	timeZone: 'UTC',
 } as const satisfies Intl.DateTimeFormatOptions
 
@@ -85,7 +89,7 @@ export function electionDayInstant(date: string): string {
 
 /**
  * Writes the text of the day of each election on the server, such as
- * `November 3, 2026`. Thus the first paint shows each day, and the browser
+ * `November 3`. Thus the first paint shows each day, and the browser
  * does not write the text again (see `formatDateText`).
  */
 export function electionDays(elections: readonly Election[]): ElectionDays {

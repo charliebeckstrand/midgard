@@ -57,6 +57,19 @@ describe('a candidate in a detail row', () => {
 		expect(second).toHaveTextContent('1,234')
 	})
 
+	it.each(['#ffcc00', 'light-dark(#30306c, #7c7cd6)'])(
+		'shows a party with the color %s as a swatch in a neutral badge',
+		(slot) => {
+			render(h(CandidateList, { candidates: [{ ...candidate, party: 'PSB', slot }], detail: true }))
+
+			const badge = screen.getByText('PSB').closest('[data-slot="badge"]')
+
+			expect(badge?.querySelector('[data-slot="swatch"]')).not.toBeNull()
+
+			expect(badge?.className).toContain('zinc')
+		},
+	)
+
 	it('shows the party in a badge of its color, with no avatar and no swatch', () => {
 		const { container } = render(
 			h(RaceSummary, { candidates: [candidate], reporting: 50, called: false, detail: true }),

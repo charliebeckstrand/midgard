@@ -7,6 +7,7 @@ import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
+import { isPaletteSlot } from '../../elections/parties'
 import type { Candidate } from '../../types'
 import { SHARE_DIGITS } from '../../utilities/race-math'
 import { PercentOdometer } from '../percent-odometer'
@@ -30,6 +31,22 @@ export type RaceSummaryProps = {
 	 * @defaultValue false
 	 */
 	detail?: boolean
+}
+
+/**
+ * The party of a candidate. A color outside the palette has no text step that
+ * is readable on every surface, so it shows as a swatch in a neutral badge.
+ */
+function PartyBadge({ candidate: { party, slot } }: { candidate: Candidate }) {
+	return isPaletteSlot(slot) ? (
+		<Badge variant="soft" color={slot}>
+			{party}
+		</Badge>
+	) : (
+		<Badge variant="soft" prefix={<Swatch color={slot} />}>
+			{party}
+		</Badge>
+	)
 }
 
 /**
@@ -63,9 +80,7 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 
 				{detail ? (
 					<Flex justify="between" gap="md">
-						<Badge variant="soft" color={candidate.slot}>
-							{candidate.party}
-						</Badge>
+						<PartyBadge candidate={candidate} />
 
 						<Text as="span" tone="muted" className="shrink-0 text-sm">
 							<Odometer value={candidate.votes} />

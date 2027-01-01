@@ -1,7 +1,7 @@
 import type { Region } from '../../elections/regions'
 import { CIVIC_SOURCE } from '../civic-source'
 import { NO_PARTY } from '../no-party'
-import type { Country, Party } from '../types'
+import type { Country, Side } from '../types'
 
 /**
  * The states and the District of Columbia, by name. The key is the lowercase
@@ -63,9 +63,9 @@ const STATES: readonly Omit<Region, 'country'>[] = [
 	{ key: 'wy', name: 'Wyoming', id: '56', zone: 'America/Denver' },
 ]
 
-const DEMOCRATIC: Party = { party: 'Democratic', slot: 'blue' }
+const DEMOCRATIC: Side = { party: 'Democratic', slot: 'blue' }
 
-const REPUBLICAN: Party = { party: 'Republican', slot: 'red' }
+const REPUBLICAN: Side = { party: 'Republican', slot: 'red' }
 
 /** The US: its states, and the counties in each. */
 export const US: Country = {
