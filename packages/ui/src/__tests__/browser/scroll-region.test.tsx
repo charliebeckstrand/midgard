@@ -19,7 +19,8 @@ import { frames, getSlot, present, renderUI, screen, waitFor } from '../helpers'
  * size, which jsdom reports as zero, so the cases run against real layout.
  *
  * Firefox and Chromium focus an overflowing scroller without help, and Safari
- * does not. The attributes, not the engine, are what these cases read.
+ * does not. The cases check the tab order that the hook sets. The panel
+ * case also checks that the body keeps focus when its content fits again.
  */
 
 /** A fixed-width scroller whose content width the case controls. */
@@ -331,18 +332,30 @@ describe('panel body', () => {
 		return getSlot(document, 'dialog-body')
 	}
 
-	it('is a tab stop while its content overflows', async () => {
-		renderUI(
+	it('keeps focus but leaves the tab order when the content fits again', async () => {
+		const dialog = (height: number) => (
 			<Dialog open onOpenChange={() => {}}>
 				<DialogPanel aria-label="Terms">
 					<DialogBody style={{ maxHeight: 100 }}>
-						<div style={{ height: 500 }} />
+						<div style={{ height }} />
 					</DialogBody>
 				</DialogPanel>
-			</Dialog>,
+			</Dialog>
 		)
 
-		await waitFor(() => expect(body().getAttribute('tabindex')).toBe('0'))
+		const { rerender } = renderUI(dialog(500))
+
+		await waitFor(() => expect(body().tabIndex).toBe(0))
+
+		body().focus()
+
+		expect(body()).toHaveFocus()
+
+		rerender(dialog(20))
+
+		await waitFor(() => expect(body().tabIndex).toBe(-1))
+
+		expect(body()).toHaveFocus()
 	})
 
 	it('adds no tab stop while its content fits', async () => {
@@ -358,7 +371,7 @@ describe('panel body', () => {
 
 		await frames()
 
-		expect(body()).not.toHaveAttribute('tabindex')
+		expect(body().tabIndex).toBe(-1)
 	})
 })
 
