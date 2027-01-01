@@ -61,7 +61,7 @@ jobs:
             if [ -z "$2" ]; then
               echo "$1: 0"
             else
-              echo "$1: $(wc -l <<<"$2") ($(sort <<<"$2" | uniq -c | awk '{ printf "%s%s %s", sep, $2, $1; sep = ", " }'))"
+              echo "$1: $(wc -l <<<"$2" | tr -d ' ') ($(sort <<<"$2" | uniq -c | awk '{ printf "%s%s %s", sep, $2, $1; sep = ", " }'))"
             fi
           }
 
