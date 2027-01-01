@@ -75,7 +75,9 @@ export type ScrollRegionOptions = {
  * While the container overflows, it carries `tabindex="0"`. With a `label` or
  * a `labelledBy`, it also carries `role="region"` and that name. When the
  * content fits again, the hook removes the attributes, so a container that
- * does not scroll adds no empty tab stop. With `onlyWithoutControls`, a
+ * does not scroll adds no empty tab stop. A container that holds the focus then
+ * carries `tabindex="-1"` until the focus leaves it, so the focus does not fall
+ * to the page. With `onlyWithoutControls`, a
  * container that holds a control adds no tab stop either. With `focusable`, a
  * container that does not scroll carries `tabindex="-1"`, so a script can still
  * focus it.
@@ -118,9 +120,12 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 
 			let scrolls = false
 
+			const holdsFocus = () => node.ownerDocument.activeElement === node
+
 			const apply = (on: boolean) => {
 				if (!on) {
-					if (focusable) node.setAttribute('tabindex', '-1')
+					// The browser takes the focus from a node that loses its `tabindex`.
+					if (focusable || holdsFocus()) node.setAttribute('tabindex', '-1')
 					else node.removeAttribute('tabindex')
 
 					if (name) {
@@ -152,6 +157,13 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 			}
 
 			if (focusable) apply(false)
+
+			// A blur of the window keeps the node as the active element.
+			const onBlur = () => {
+				if (!scrolls && !focusable && !holdsFocus()) node.removeAttribute('tabindex')
+			}
+
+			node.addEventListener('blur', onBlur)
 
 			// The first report of the resize observer comes after the layout of the
 			// frame and before its paint, so the ref does not measure on attach.
@@ -197,9 +209,11 @@ export function useScrollRegion(options: ScrollRegionOptions = {}): RefCallback<
 
 				stopObserving()
 
+				node.removeEventListener('blur', onBlur)
+
 				if (scrolls) apply(false)
 
-				if (focusable) node.removeAttribute('tabindex')
+				node.removeAttribute('tabindex')
 			}
 		},
 		[label, labelledBy, onlyWithoutControls, focusable],

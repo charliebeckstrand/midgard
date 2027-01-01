@@ -105,8 +105,7 @@ export function createPanel(slotPrefix: string, slots?: PanelSlots) {
 		// The body scrolls when its content is taller than the panel. While it
 		// scrolls, it is a tab stop, so a keyboard user can scroll text that has
 		// no control in it (WCAG 2.1.1).
-		// Keep focus on the body when its content fits again.
-		const scrollRegionRef = useScrollRegion({ focusable: true })
+		const scrollRegionRef = useScrollRegion()
 
 		const setBody = useComposedRefs(scrollRegionRef, ref)
 

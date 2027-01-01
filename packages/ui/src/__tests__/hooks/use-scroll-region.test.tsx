@@ -156,6 +156,37 @@ describe('useScrollRegion', () => {
 		expect(node).not.toHaveAttribute('tabindex')
 	})
 
+	// A blur of the window fires `blur` on the node, which stays the active element.
+	it('keeps the focus of a box that fits again when the window blurs', () => {
+		const { result } = renderHook(() => useScrollRegion())
+
+		const node = makeOverflowing()
+
+		const observers = stubResizeObserver()
+
+		result.current(node)
+
+		const report = () => {
+			for (const observer of observers) observer.callback([], observer as unknown as ResizeObserver)
+		}
+
+		report()
+
+		node.focus()
+
+		mockDomGeometry(node, { clientWidth: 200, scrollWidth: 200 })
+
+		report()
+
+		node.dispatchEvent(new FocusEvent('blur'))
+
+		expect(node.getAttribute('tabindex')).toBe('-1')
+
+		node.blur()
+
+		expect(node).not.toHaveAttribute('tabindex')
+	})
+
 	it('adds no tab stop when the content fills the box exactly', () => {
 		const { result } = renderHook(() => useScrollRegion())
 
