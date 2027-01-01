@@ -18,7 +18,7 @@ import { SearchResult } from './search-result'
 /** Props of {@link LibraryRows}. */
 export type LibraryRowsProps = {
 	/** Fires with the id of the record that the reader picks. */
-	onPick: (id: string) => void
+	onPick: (id: string, thumbnail?: HTMLImageElement) => void
 	/** Goes on with the same text in the catalog. The search stays open. Leave it out where the reader cannot search the catalog. */
 	onSearchAll?: () => void
 }
@@ -51,7 +51,7 @@ export function LibraryRows({ onPick, onSearchAll }: LibraryRowsProps) {
 						record={record}
 						year={recordYear(record)}
 						cover={record.cover}
-						onPick={() => onPick(record.id)}
+						onPick={(thumbnail) => onPick(record.id, thumbnail)}
 					/>
 				)}
 			</CommandPaletteItems>

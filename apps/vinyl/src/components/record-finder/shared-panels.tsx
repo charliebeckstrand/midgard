@@ -1,7 +1,7 @@
 'use client'
 
 import { useHeldRecords } from '../../queries/records-queries'
-import { RecordPage } from '../record-drawer'
+import { AlbumViewer } from '../album-viewer'
 import { LibrarySearch } from '../record-search'
 import type { FinderSearch } from './context'
 import type { FinderPanelsProps } from './finder-panels'
@@ -19,21 +19,20 @@ export function FinderPanels({
 	const change = (next: Partial<FinderSearch>) => onSearchChange((prev) => ({ ...prev, ...next }))
 
 	return (
-		<LibrarySearch
-			open={view === 'search'}
-			onOpenChange={(open) => (open ? onSearch() : onViewChange(null))}
-			query={search.query}
-			onQueryChange={(query) => change({ query })}
-			onPickRecord={(recordId) => change({ recordId })}
-			page={
-				record && (
-					<RecordPage
-						record={record}
-						onReturn={() => change({ recordId: undefined })}
-						onLeave={() => onViewChange(null)}
-					/>
-				)
-			}
-		/>
+		<>
+			<LibrarySearch
+				open={view === 'search'}
+				onOpenChange={(open) => (open ? onSearch() : onViewChange(null))}
+				query={search.query}
+				onQueryChange={(query) => change({ query })}
+				onPickRecord={(recordId, thumbnail) => change({ recordId, thumbnail })}
+			/>
+			<AlbumViewer
+				record={view === 'search' ? record : undefined}
+				origin={{ thumbnail: search.thumbnail }}
+				onClose={() => change({ recordId: undefined, thumbnail: undefined })}
+				onLeave={() => onViewChange(null)}
+			/>
+		</>
 	)
 }

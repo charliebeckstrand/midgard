@@ -8,9 +8,8 @@ import { albumSearchQuery } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { Album } from '../../types'
 import { BarcodeScanner } from '../barcode-scanner'
-import { RecordPage } from '../record-drawer'
 import { RecordSearch } from '../record-search'
-import { ReleaseDrawer, ReleasePage } from '../release-drawer'
+import { ReleaseViewer } from '../release-viewer'
 import { AddedCard } from './added-card'
 import type { FinderSearch, FinderView } from './context'
 
@@ -25,9 +24,8 @@ export type FinderPanelsProps = {
 }
 
 /**
- * The search, the scanner, and the drawer of an album. A pick of the search
- * shows in the search, in the place of the results. A scan that matches one
- * album opens it over the scanner. A close goes back to the camera for the next
+ * The search, the scanner, and the album viewer. A pick opens over the
+ * results. A scan that matches one album opens it over the scanner. A close goes back to the camera for the next
  * sleeve, and so does an add, which shows the record in a card over the camera.
  * Any other scan goes on in the search, which tells what happened.
  */
@@ -111,15 +109,14 @@ export function FinderPanels({
 
 	const change = (next: Partial<FinderSearch>) => onSearchChange((prev) => ({ ...prev, ...next }))
 
-	const steps = {
-		onReturn: () => change({ album: undefined, recordId: undefined }),
-		onLeave: () => onViewChange(null),
+	const searching = view === 'search'
+	const closeAlbum = () => {
+		if (scanned) setScanned(null)
+		else change({ album: undefined, recordId: undefined, thumbnail: undefined })
 	}
 
-	/** Closes the drawer and the scanner under it. */
-	const leaveScan = () => {
-		setScanned(null)
-
+	const leave = () => {
+		closeAlbum()
 		onViewChange(null)
 	}
 
@@ -134,22 +131,10 @@ export function FinderPanels({
 				onQueryChange={(query) => change({ query })}
 				asked={search.asked}
 				onAsk={(asked) => change({ asked })}
-				onPick={(album) => change({ album })}
-				onPickRecord={(recordId) => change({ recordId })}
+				onPick={(album, thumbnail) => change({ album, thumbnail })}
+				onPickRecord={(recordId, thumbnail) => change({ recordId, thumbnail })}
 				onScan={() => onViewChange('scan')}
-				page={
-					album ? (
-						<ReleasePage
-							album={album}
-							onOpenRecord={(recordId) => change({ album: undefined, recordId })}
-							{...steps}
-						/>
-					) : (
-						record && <RecordPage record={record} {...steps} />
-					)
-				}
 			/>
-
 			<BarcodeScanner
 				open={view === 'scan'}
 				onOpenChange={(open) => open || close('scan')}
@@ -161,24 +146,30 @@ export function FinderPanels({
 				<AddedCard id={addedId} />
 			</BarcodeScanner>
 
-			<ReleaseDrawer
-				album={scanned}
-				onClose={() => setScanned(null)}
-				onAdded={(record) => {
-					// The drawer keeps its add while it slides out, also after the artist link
-					// ended the visit to the scanner.
-					if (visit.current?.signal.aborted) return
+			<ReleaseViewer
+				album={searching ? album : (scanned ?? undefined)}
+				scanned={!!scanned}
+				record={searching ? record : undefined}
+				origin={searching ? { thumbnail: search.thumbnail } : undefined}
+				onClose={closeAlbum}
+				onAdded={
+					scanned
+						? (record) => {
+								if (visit.current?.signal.aborted) return
+								setAddedId(record.id)
 
-					setAddedId(record.id)
-
-					setScanned(null)
-				}}
+								setScanned(null)
+							}
+						: undefined
+				}
 				onOpenRecord={(id) => {
-					leaveScan()
-
-					openRecord(id)
+					if (searching) change({ album: undefined, recordId: id, thumbnail: undefined })
+					else {
+						leave()
+						openRecord(id)
+					}
 				}}
-				onLeave={leaveScan}
+				onLeave={leave}
 			/>
 		</>
 	)

@@ -9,14 +9,14 @@ import { createRecord, removeRecords } from '../../api/records-api'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
 import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../components/record-finder'
 // The press on a button starts the first load of the search, the scanner, and the
-// drawer. A cold load can take longer than the budget of `findByRole`, so the file
+// viewer. A cold load can take longer than the budget of `findByRole`, so the file
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
 import '../../components/record-finder/shared-panels'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
-import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { FOLDERS, makeAlbum, makeCover, makePressing, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -167,7 +167,7 @@ describe('the search', () => {
 		expect(await screen.findByRole('option', { name: /In Rainbows/ })).toBeInTheDocument()
 	})
 
-	it('lists the albums, and shows the one that the reader picks in the place of the results', async ({
+	it('lists the albums, and shows the one that the reader picks over the results', async ({
 		signal,
 	}) => {
 		setup()
@@ -178,9 +178,12 @@ describe('the search', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
-		expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBe(panel)
+		const viewer = screen.getByRole('dialog', { name: 'In Rainbows' })
+		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
 
-		expect(await within(panel).findByText('15 Step')).toBeInTheDocument()
+		expect(panel).toBeInTheDocument()
+
+		expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
 		expect(screen.queryByRole('combobox', { name: 'Search' })).toBeNull()
 
@@ -190,17 +193,24 @@ describe('the search', () => {
 	})
 
 	it('goes back from an album to the same results', async ({ signal }) => {
+		vi.mocked(searchCatalog).mockResolvedValue([makeAlbum({ cover: makeCover('album') })])
+
 		setup()
 
 		await search('rainbows', signal)
 
-		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+		const row = await screen.findByRole('option', { name: /In Rainbows/ })
+		const cover = row.querySelector('img')
+
+		fireEvent.click(row)
+
+		expect(cover?.style.visibility).toBe('hidden')
 
 		expect(screen.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
 
-		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
-		fireEvent.click(trail.getByRole('link', { name: 'Search' }))
+		await waitFor(() => expect(cover?.style.visibility).toBe(''))
 
 		expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('rainbows')
 
@@ -460,7 +470,8 @@ describe('the search', () => {
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
-
+		const input = await screen.findByRole('combobox')
+		fireEvent.keyDown(input, { key: 'Escape' })
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
 		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
@@ -471,11 +482,23 @@ describe('the search', () => {
 
 describe('a scan', () => {
 	it('opens the album over the scanner, and holds the camera until it closes', async () => {
+		const cover = makeCover('scan')
+
+		vi.mocked(searchCatalog).mockResolvedValue([makeAlbum({ cover })])
+
 		setup()
 
 		await scan()
 
-		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+		const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
+
+		expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
+
+		expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toHaveAttribute(
+			'src',
+			cover.url,
+		)
 
 		expect(scanner).toMatchObject({ open: true, paused: true, finding: false })
 
@@ -596,7 +619,7 @@ describe('a scan', () => {
 
 		fireEvent.click(field)
 
-		// In jsdom, an open list hides itself with the drawer, so its text finds an option.
+		// In jsdom, an open list hides itself with the viewer, so its text finds an option.
 		fireEvent.click(await screen.findByText('Clear'))
 
 		expect(screen.queryByText('Loading pressings')).toBeNull()
@@ -716,10 +739,10 @@ it('shows the record of the collection in the search, from its album', async ({ 
 
 	expect(await screen.findByRole('button', { name: 'Record actions' })).toBeInTheDocument()
 
-	// The page under the search opens no drawer.
+	// The page under the search opens no viewer.
 	expect(window.location.search).toBe('')
 
-	fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+	fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 	expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('rainbows')
 })
@@ -757,12 +780,12 @@ describe('the search of the collection', () => {
 
 		expect(screen.getByRole('button', { name: 'Record actions' })).toBeInTheDocument()
 
-		// The page under the search opens no drawer.
+		// The page under the search opens no viewer.
 		expect(window.location.search).toBe('')
 
 		expect(searchCatalog).not.toHaveBeenCalled()
 
-		fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 		expect(screen.getByRole('combobox', { name: 'Search collection' })).toHaveValue('kid')
 	})
@@ -814,6 +837,7 @@ describe('the search of the collection', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
+		fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
 		fireEvent.click(await screen.findByRole('link', { name: 'Office' }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -829,7 +853,8 @@ describe('the search of the collection', () => {
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
-
+		const input = await screen.findByRole('combobox')
+		fireEvent.keyDown(input, { key: 'Escape' })
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
 		press('Search')

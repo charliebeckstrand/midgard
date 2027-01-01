@@ -12,7 +12,7 @@ import { FOLDERS, makeRecord } from '../fixtures'
 /** The connection of the user, which is down until a test brings it back. */
 const connection = vi.hoisted(() => ({ up: false, asked: vi.fn() }))
 
-vi.mock('../../components/record-drawer', async (importActual) => {
+vi.mock('../../components/album-viewer', async (importActual) => {
 	connection.asked()
 
 	if (!connection.up) throw new Error('No connection.')
@@ -26,11 +26,11 @@ vi.mock('../../api/records-api', () => ({
 
 vi.mock('next/navigation', () => import('../next-address'))
 
-// The code of the drawer is slow to load the first time, so the file loads it at collection
+// The code of the viewer is slow to load the first time, so the file loads it at collection
 // (CONVENTIONS §10.14).
-await vi.importActual('../../components/record-drawer')
+await vi.importActual('../../components/album-viewer')
 
-it('loads the drawer on touch, reports a failure only on click, and retries', async () => {
+it('loads the viewer on touch, reports a failure only on click, and retries', async () => {
 	vi.stubGlobal('requestIdleCallback', vi.fn())
 
 	render(

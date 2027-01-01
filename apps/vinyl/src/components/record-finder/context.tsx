@@ -18,10 +18,12 @@ export type FinderSearch = {
 	query: string
 	/** The text for the catalog: what the field had when the reader last stopped typing. */
 	asked: string
-	/** The album of the catalog that shows in the place of the results. */
+	/** The album of the catalog that shows over the results. */
 	album?: Album
-	/** The id of the record of the collection that shows in the place of the results. */
+	/** The id of the record of the collection that shows over the results. */
 	recordId?: string
+	/** Only the chosen row supplies the thumbnail, also when two copies share the cover. */
+	thumbnail?: HTMLImageElement
 }
 
 /** The part of the finder that is open. */
@@ -51,7 +53,7 @@ export function useFinderPress(part: 'openSearch' | 'openScan') {
 type Panels = { FinderPanels: ComponentType<FinderPanelsProps> }
 
 /**
- * Loads the search, the scanner, and the drawer of an album. The page loads
+ * Loads the search, the scanner, and the viewer of an album. The page loads
  * them in idle time after the hydration, so the first paint does not wait for
  * them and the first open does not either.
  */
@@ -62,7 +64,7 @@ const loadSharedPanels = (): Promise<Panels> => import('./shared-panels')
 
 /**
  * Finds a record: the search, which also shows what the reader picks, the
- * scanner, and the drawer of the album that a scan matches. The header and an
+ * scanner, and the viewer of the album that a scan matches. The header and an
  * empty collection both open them, so the state lives above the two.
  *
  * @remarks ⌘K or Ctrl+K opens the search, as in Places. This component holds the shortcut until the

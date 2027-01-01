@@ -55,7 +55,7 @@ function walk(change: AddressChange) {
 }
 
 /**
- * The address behind the drawer. Each link sets or removes the record, so
+ * The address behind the viewer. Each link sets or removes the record, so
  * opening a record need not change the links or the filter of the page.
  */
 export function useCollectionAddress() {

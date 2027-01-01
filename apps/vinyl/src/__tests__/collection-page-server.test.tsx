@@ -113,7 +113,7 @@ describe('for its owner', () => {
 		expect(early).toEqual([8, 9])
 	})
 
-	it('renders the drawer of the record that the address opens on the server', async () => {
+	it('renders the viewer of the record that the address opens on the server', async () => {
 		const record = makeRecord({
 			country: 'US',
 			label: 'TBD Records',
@@ -131,24 +131,23 @@ describe('for its owner', () => {
 
 		const dialog = markup.getByRole('dialog')
 
-		// The browser parses the drawer before the records, so its first paint has the drawer.
+		// The browser parses the viewer before the records, so its first paint has the viewer.
 		expect(
 			dialog.compareDocumentPosition(markup.getByRole('tablist', { name: 'View' })) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy()
 
-		const drawer = within(dialog)
+		const viewer = within(dialog)
 
-		expect(drawer.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
+		expect(viewer.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
 
-		// The server does not know the screen, so it renders the facts for each, and the CSS shows one.
-		const [wide, phone, ...others] = drawer.getAllByText('Country')
+		expect(dialog).toHaveAttribute('data-slot', 'lightbox')
 
-		expect(wide?.closest('.max-md\\:hidden')).not.toBeNull()
+		expect(viewer.getByRole('button', { name: 'Record details' })).toBeInTheDocument()
 
-		expect(phone?.closest('.md\\:hidden')).not.toBeNull()
+		expect(viewer.getByRole('heading', { name: 'Tracks' })).toBeInTheDocument()
 
-		expect(others).toEqual([])
+		expect(viewer.queryByText('Country')).toBeNull()
 	})
 })
 

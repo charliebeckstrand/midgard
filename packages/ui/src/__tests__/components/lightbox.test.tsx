@@ -1780,3 +1780,110 @@ describe('Lightbox', () => {
 		})
 	})
 })
+
+describe('Lightbox with details', () => {
+	it('keeps the controls below the photo out of the gesture surface and leaves their keys alone', () => {
+		renderUI(
+			<Lightbox
+				photos={photos.slice(0, 1)}
+				index={0}
+				details={{ content: <input aria-label="Note" />, fallback: 'No picture' }}
+			/>,
+		)
+
+		const field = screen.getByRole('textbox', { name: 'Note' })
+
+		expect(getSlot(document.body, 'lightbox-stage')).not.toContainElement(field)
+
+		expect(fireEvent.keyDown(field, { key: 'ArrowRight' })).toBe(true)
+
+		expect(fireEvent.keyDown(field, { key: '+' })).toBe(true)
+
+		expect(screen.queryByText(/1 of 1/)).toBeNull()
+	})
+
+	it('falls back to the thumbnail and then the empty sleeve without dropping the details', () => {
+		renderUI(
+			<Lightbox
+				photos={photos.slice(1, 2)}
+				index={0}
+				details={{ content: 'Tracks', fallback: 'Empty sleeve' }}
+			/>,
+		)
+
+		const image = present(centerPhoto(), 'photo')
+
+		fireEvent.error(image)
+
+		expect(image).toHaveAttribute('src', '/b-small.jpg')
+
+		fireEvent.error(image)
+
+		expect(centerPhoto()).toBeNull()
+
+		expect(screen.getByText('Empty sleeve')).toBeInTheDocument()
+
+		expect(screen.getByText('Tracks')).toBeInTheDocument()
+	})
+
+	it('clears the zoom when the photo fails so the details can show again', () => {
+		stubMatchMedia((query) => query === REDUCED_MOTION_QUERY)
+
+		renderUI(
+			<Lightbox
+				photos={photos.slice(0, 1)}
+				index={0}
+				details={{ content: 'Tracks', fallback: 'Empty sleeve' }}
+			/>,
+		)
+
+		const stage = getSlot(document.body, 'lightbox-stage')
+		const photo = layOut(stage)
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: '+' })
+
+		expect(stage).toHaveAttribute('data-zoomed')
+
+		fireEvent.error(photo)
+
+		expect(stage).not.toHaveAttribute('data-zoomed')
+
+		expect(screen.getByText('Empty sleeve')).toBeInTheDocument()
+	})
+
+	it('releases the thumbnail when the open panel changes to a different photo', () => {
+		const thumbnail = document.createElement('img')
+		const details = { thumbnail, content: 'Tracks', fallback: 'Empty sleeve' }
+
+		const { rerender } = renderUI(
+			<Lightbox photos={photos.slice(0, 1)} index={0} details={details} />,
+		)
+
+		expect(thumbnail.style.visibility).toBe('hidden')
+
+		rerender(<Lightbox photos={photos.slice(1, 2)} index={0} details={details} />)
+
+		expect(thumbnail.style.visibility).toBe('')
+
+		expect(centerPhoto()).toHaveAttribute('src', '/b.jpg')
+
+		// Opening another item during a return can reuse the mounted stage.
+		const next = document.createElement('img')
+
+		rerender(
+			<Lightbox photos={photos.slice(1, 2)} index={0} details={{ ...details, thumbnail: next }} />,
+		)
+
+		expect(next.style.visibility).toBe('hidden')
+	})
+
+	it('keeps the details open without a photo', () => {
+		renderUI(
+			<Lightbox photos={[]} index={0} details={{ content: 'Tracks', fallback: 'Empty sleeve' }} />,
+		)
+
+		expect(screen.getByRole('dialog')).toHaveTextContent('Tracks')
+
+		expect(screen.getByText('Empty sleeve')).toBeVisible()
+	})
+})

@@ -8,7 +8,7 @@ import { SEARCH_PANEL } from './search-panel'
 /** Props for {@link LibrarySearch}. */
 export type LibrarySearchProps = Pick<
 	RecordSearchProps,
-	'open' | 'onOpenChange' | 'query' | 'onQueryChange' | 'onPickRecord' | 'page'
+	'open' | 'onOpenChange' | 'query' | 'onQueryChange' | 'onPickRecord'
 >
 
 /** The search of a shared page. It looks only in the collection on the page, because the catalog is for a user who adds records. */

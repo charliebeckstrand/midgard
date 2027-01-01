@@ -14,7 +14,7 @@ import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
 // A press or a render starts the first load of the drawer, of the Grid, and of the search. A cold
 // load is slow, so the file loads them at collection (CONVENTIONS §10.14).
-import '../../components/record-drawer'
+import '../../components/album-viewer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import '../../components/record-finder/shared-panels'
 import '../../components/record-grid'
@@ -282,6 +282,7 @@ describe('a shared page', () => {
 
 		expect(drawer).not.toHaveTextContent('Your notes')
 
+		fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
 		const stars = screen.getByRole('img', { name: /Rating/ })
 
 		expect(stars.closest('dd')?.previousElementSibling).toHaveTextContent('Rating')
@@ -317,6 +318,7 @@ describe('a shared page', () => {
 
 		expect(await screen.findByRole('dialog', { name: blues.title })).toBeInTheDocument()
 
+		fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
 		const terms = screen.getAllByRole('term').map(({ textContent }) => textContent)
 
 		expect(terms).toContain('Genres')
@@ -418,7 +420,7 @@ describe('a shared page', () => {
 
 		expect(screen.queryByRole('button', { name: 'Record actions' })).toBeNull()
 
-		fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 		expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('pastel')
 	})
@@ -434,6 +436,7 @@ describe('a shared page', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
+		fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
 		fireEvent.click(await screen.findByRole('link', { name: 'Living room' }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

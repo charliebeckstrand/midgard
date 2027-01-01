@@ -3,6 +3,7 @@ export { LightboxTrigger, type LightboxTriggerProps } from './lightbox-trigger'
 export type {
 	LightboxClosableOptions,
 	LightboxControlsOptions,
+	LightboxDetails,
 	LightboxPhoto,
 	LightboxThumbnailsOptions,
 } from './types'

@@ -1,4 +1,17 @@
+import type { ReactNode } from 'react'
 import type { Size } from '../../utilities/size'
+
+/** The content below a single photo, and the control that opened it. */
+export type LightboxDetails = {
+	/** The content that stays at rest while the photo moves. */
+	content: ReactNode
+	/** What takes the place of a missing photo. */
+	fallback: ReactNode
+	/** The image to raise the photo from. A different photo fades on close. */
+	thumbnail?: HTMLImageElement
+	/** The control that takes focus on close. By default the previous focus returns. */
+	trigger?: HTMLElement
+}
 
 /** One photo of a {@link Lightbox}. */
 export type LightboxPhoto = {

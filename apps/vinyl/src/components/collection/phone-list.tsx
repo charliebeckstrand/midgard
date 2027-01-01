@@ -111,7 +111,9 @@ function Rows({
 								.filter(Boolean)
 								.join(', ')}
 							aria-pressed={picked}
-							onClick={() => (selection?.active ? selection.toggle(id) : onOpen(id))}
+							onClick={(event) =>
+								selection?.active ? selection.toggle(id) : onOpen(id, event.currentTarget)
+							}
 							className={rowClass(rated, startsSection)}
 						>
 							{draw && (

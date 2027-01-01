@@ -2,12 +2,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
-import { CommandPalette } from 'ui/command-palette'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease } from '../../api/catalog-api'
 import { createRecord, fetchRecords, removeRecords } from '../../api/records-api'
-import { ReleasePage } from '../../components/release-drawer'
+import { ReleaseViewer } from '../../components/release-viewer'
 import { catalogKeys } from '../../queries/catalog-queries'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
@@ -75,19 +74,12 @@ function setup(album: Album = makeAlbum(), held: VinylRecord[] | null = []) {
 	const page = (
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<CommandPalette
-					open
-					page={
-						<ReleasePage
-							album={album}
-							onReturn={onReturn}
-							onOpenRecord={onOpenRecord}
-							onLeave={onLeave}
-						/>
-					}
-				>
-					{null}
-				</CommandPalette>
+				<ReleaseViewer
+					album={album}
+					onClose={onReturn}
+					onOpenRecord={onOpenRecord}
+					onLeave={onLeave}
+				/>
 			</UIProvider>
 		</QueryClientProvider>
 	)
@@ -167,17 +159,17 @@ it('tells nothing of an album that the collection does not have', () => {
 	expect(screen.queryByRole('link', { name: /own|collection/ })).toBeNull()
 })
 
-it('has the full height of the search on a phone, so tracks that load later do not move it', async () => {
+it('keeps the pressing and add controls outside the scrolling tracks', async () => {
 	setup()
-
 	const track = await screen.findByText('Bodysnatchers')
+	const body = screen.getByRole('heading', { name: 'Tracks' }).parentElement
+	expect(body).toContainElement(track)
 
-	const body = track.closest('[data-slot="dialog-body"]')
+	expect(body).toHaveClass('overflow-y-auto')
 
-	expect(body).toHaveClass('max-md:basis-[100dvh]')
+	expect(body).not.toContainElement(screen.getByRole('combobox', { name: 'Pressing' }))
 
-	// The body is a tab stop only while it scrolls.
-	expect(body).not.toHaveAttribute('tabindex')
+	expect(body).not.toContainElement(getAdd('Add to collection'))
 })
 
 /** Each fact that shows, as its term and its value. */
@@ -187,51 +179,25 @@ function readFacts() {
 		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
 }
 
-const FIRST_FACTS = [
-	['Pressing', 'United pressing'],
-	['Released', 'Jan 1, 2008'],
-	['Country', 'United States'],
-	['Label', 'TBD Records'],
-]
-
-const MORE_FACTS = [
-	['Number', 'TBD0001'],
-	['Format', '12-inch'],
-	['Genres', 'Alternative Rock, Art Rock'],
-]
-
-it('aligns the first pair of cells directly only in the list with the pressing', () => {
+it('shows the facts on request and returns to the same track list', async () => {
 	setup()
-
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
-
-	const first = screen.getByRole('combobox', { name: 'Pressing' }).closest('dl')
-	const more = screen.getByText('Number').closest('dl')
-
-	for (const rule of [
-		'max-md:[&>:is(dt,dd):first-of-type]:block',
-		'max-md:[&>:is(dt,dd):first-of-type]:self-baseline',
-	]) {
-		expect(first).toHaveClass(rule)
-
-		expect(more).not.toHaveClass(rule)
-	}
-})
-
-it('shows the first facts on a phone, and the others on request', async () => {
-	setup()
-
 	await screen.findByText('Bodysnatchers')
+	const list = screen.getByRole('list', { name: 'Tracks' })
+	const pressing = screen.getByRole('combobox', { name: 'Pressing' })
+	expect(readFacts()).toEqual([])
+	fireEvent.click(getAdd('Record details'))
+	expect(readFacts()).toEqual([
+		['Released', 'Jan 1, 2008'],
+		['Country', 'United States'],
+		['Label', 'TBD Records'],
+		['Genres', 'Alternative Rock, Art Rock'],
+		['Number', 'TBD0001'],
+		['Format', '12-inch'],
+	])
 
-	expect(readFacts()).toEqual(FIRST_FACTS)
-
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
-
-	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
-
-	fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
-
-	await waitFor(() => expect(readFacts()).toEqual(FIRST_FACTS))
+	expect(pressing).toBeInTheDocument()
+	fireEvent.click(getAdd('Show tracks'))
+	expect(screen.getByRole('list', { name: 'Tracks' })).toBe(list)
 })
 
 /** Gives the window the width of a desktop. */
@@ -247,55 +213,20 @@ function mockWideScreen() {
 	)
 }
 
-it('shows each fact on a wide screen', async () => {
-	mockWideScreen()
-
-	// jsdom has no layout, and each track fits beside a cover with a width.
-	vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(400)
-
+it('keeps the credit, list and pressing in place when genres load', async () => {
+	const finish = holdRelease()
 	setup()
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+	const credit = screen.getByRole('heading', { name: 'In Rainbows' })
+	const list = screen.getByRole('heading', { name: 'Tracks' }).parentElement
+	await finish()
+	expect(list).toContainElement(await screen.findByText('Bodysnatchers'))
 
-	// The tracks are beside the facts, so the genres need no row before they load.
-	expect(readFacts().map(([term]) => term)).not.toContain('Genres')
+	expect(field).toBeInTheDocument()
 
-	await screen.findByText('Alternative Rock, Art Rock')
-
-	expect(readFacts()).toEqual([...FIRST_FACTS, ...MORE_FACTS])
-
-	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
-})
-
-it.each([
-	['each part', {}, ['Pressing', 'Released', 'Country', 'Label'], true],
-	[
-		'no number and no format',
-		{ catalogNumber: undefined, format: undefined },
-		['Pressing', 'Released', 'Country', 'Label', 'Genres'],
-		false,
-	],
-	[
-		'only a number and a format',
-		{ releasedOn: undefined, country: undefined, label: undefined },
-		['Pressing'],
-		true,
-	],
-])('adds no row on a phone when the genres load, with %s', async (_, pressing, terms, toggle) => {
-	setup(makeAlbum({ pressings: [makePressing({ note: undefined, ...pressing })] }))
-
-	/** The terms that show, and whether the toggle is there. */
-	const layout = () => [
-		readFacts().map(([term]) => term),
-		screen.queryByRole('button', { name: 'Show more' }) !== null,
-	]
-
-	expect(layout()).toEqual([terms, toggle])
-
-	await screen.findByText('Bodysnatchers')
-
-	// The foot of the page has the credit of Discogs.
-	expect(screen.queryByText(/Data provided by/)).toBeNull()
-
-	expect(layout()).toEqual([terms, toggle])
+	expect(credit).toBeInTheDocument()
+	fireEvent.click(getAdd('Record details'))
+	expect(await screen.findByText('Alternative Rock, Art Rock')).toBeInTheDocument()
 })
 
 it('tells on a phone that the catalog has no genres', async () => {
@@ -305,9 +236,9 @@ it('tells on a phone that the catalog has no genres', async () => {
 
 	await screen.findByText('Bodysnatchers')
 
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+	fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
 
-	expect(readFacts().at(-1)).toEqual(['Genres', 'Unknown'])
+	expect(readFacts()).toContainEqual(['Genres', 'Unknown'])
 })
 
 it('tells that the catalog has no tracks for an album', async () => {
@@ -348,7 +279,7 @@ it('draws each pressing in its size', async () => {
 it('names the color of the vinyl', () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: 'transparent red' })] }))
 
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+	fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
 
 	expect(readFacts()).toContainEqual(['Color', 'Transparent red'])
 })
@@ -639,7 +570,7 @@ it('keeps the field when a phone has no more facts to hide', async () => {
 
 	fireEvent.click(await screen.findByText('Bare'))
 
-	expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull()
+	expect(screen.getByRole('button', { name: 'Record details' })).toBeInTheDocument()
 
 	expect(field).toBeInTheDocument()
 })
@@ -653,7 +584,7 @@ it('keeps the pressing that the search matched, and lists the others after it lo
 
 	fireEvent.click(field)
 
-	// In jsdom, an open list hides itself with the drawer, so an option has no
+	// In jsdom, an open list hides itself with the viewer, so an option has no
 	// name and its text finds it.
 	fireEvent.click(await screen.findByText('United States, 2008'))
 
@@ -674,12 +605,16 @@ it('shows the cover of the release, and that of the album until it loads', async
 	await waitFor(() => expect(src()).toContain('/united-'))
 })
 
-it('opens the cover in the viewer, with no link to share', async () => {
+it('keeps the same viewer and tracks after a press on the cover', async () => {
 	setup(makeAlbum({ cover: makeCover('album') }))
+	const viewer = screen.getByRole('dialog', { name: 'In Rainbows' })
+	const cover = within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })
+	const track = await within(viewer).findByText('15 Step')
+	expect(cover.closest('button')).toBeNull()
+	fireEvent.click(cover)
+	expect(screen.getAllByRole('dialog')).toEqual([viewer])
 
-	fireEvent.click(screen.getByRole('button', { name: 'Cover of In Rainbows' }))
-
-	const viewer = await screen.findByRole('dialog', { name: 'Cover' })
+	expect(track).toBeVisible()
 
 	expect(within(viewer).getByRole('button', { name: 'Close' })).toBeInTheDocument()
 

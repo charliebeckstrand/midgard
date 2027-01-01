@@ -27,7 +27,7 @@ export function PhonePicture({
 			{picture === 'record' ? (
 				<VinylDisc format={format} className="size-full" />
 			) : (
-				<CoverArt phoneOnly eager={eager} src={cover?.thumbnail} className="size-full" />
+				<CoverArt only="phone" eager={eager} src={cover?.thumbnail} className="size-full" />
 			)}
 
 			{picked !== undefined && <PickMark picked={picked} className="absolute end-1 top-1 size-5" />}

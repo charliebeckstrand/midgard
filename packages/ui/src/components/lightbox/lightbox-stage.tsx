@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
 import { PresenceContext, useComposedRefs, usePresence } from 'motion/react'
 import type { CSSProperties, KeyboardEvent, Ref, SyntheticEvent } from 'react'
-import { use, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { use, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { dataAttr } from '../../core/data-attr'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
@@ -20,7 +20,7 @@ import { IconButton } from '../icon-button'
 import { useLightboxContext } from './context'
 import type { LightboxLink } from './lightbox-utilities'
 import { PAN_KEY_STEP, ZOOM_KEY_STEP, getThumbnail, placeBeside } from './lightbox-utilities'
-import type { LightboxThumbnailsOptions, LightboxViewPhoto } from './types'
+import type { LightboxDetails, LightboxThumbnailsOptions, LightboxViewPhoto } from './types'
 import type { LightboxPose } from './use-lightbox-pose'
 import { useLightboxPose } from './use-lightbox-pose'
 import { useLightboxScrub } from './use-lightbox-scrub'
@@ -53,6 +53,7 @@ export type LightboxStageProps = {
 	onIndexChange: (index: number | null) => void
 	/** Called when the photo lands in its thumbnail after a close. */
 	onReturn: () => void
+	details?: LightboxDetails
 	labels: LightboxLabels
 	/** Whether the viewer shows its close button. */
 	closable: boolean
@@ -171,6 +172,80 @@ function slotsAround(
 	})
 }
 
+/** Keep the source box in the page while the stage owns its image. */
+function useStagePhoto(photo: LightboxViewPhoto | undefined, details: LightboxDetails | undefined) {
+	// The overlay keeps this stage and its last open props through the return.
+	const { thumbnail } = useLightboxContext()
+	const [failed, setFailed] = useState<string>()
+	const missing = !photo || failed === photo.src
+
+	// Only the first photo belongs to its opener. A new opener can interrupt a return.
+	const opener = details?.thumbnail
+	const [opening, setOpening] = useState({ opener, src: photo?.src })
+
+	if (opening.opener !== opener) setOpening({ opener, src: photo?.src })
+
+	const source = !missing && photo.src === opening.src ? opener : undefined
+
+	const unavailable = (event: SyntheticEvent<HTMLImageElement>) => {
+		if (!photo) return
+		const image = event.currentTarget
+		if (photo.thumbnail && image.getAttribute('src') !== photo.thumbnail)
+			image.src = photo.thumbnail
+		else setFailed(photo.src)
+	}
+
+	const home = () => {
+		if (!details) return thumbnail(photo?.index ?? -1)
+		return source?.isConnected ? source : undefined
+	}
+
+	useLayoutEffect(() => {
+		if (!source) return
+		const previous = source.style.visibility
+		source.style.setProperty('visibility', 'hidden')
+		return () => {
+			source.style.setProperty('visibility', previous)
+		}
+	}, [source])
+
+	return { home, missing, unavailable: details ? unavailable : undefined }
+}
+
+/** The controls that show and the room that they take around the photo. */
+function stageLayout({
+	photos,
+	closable,
+	controls,
+	thumbnails,
+	swipeControls,
+	blur,
+	details,
+}: LightboxStageProps) {
+	const count = photos.length
+
+	const bar = controls && count > 1
+
+	// One photo with an original shows the link above each photo that has one,
+	// so the room above stays the same through each step.
+	const linked = photos.some((photo) => photo.original !== undefined)
+
+	// A press on the row of thumbnails scrubs it.
+	const scrubs = thumbnails?.scrub ?? false
+
+	// A tall photo leaves room above and below it for the controls that show.
+	const slots = k({
+		chrome: closable || bar || linked,
+		blurred: blur,
+		closable,
+		swipe: swipeControls,
+		scrub: scrubs,
+		pinned: thumbnails !== null,
+	})
+
+	return { count, bar, scrubs, slots, layout: details ? slots.detail : slots }
+}
+
 /**
  * The open viewer of a {@link Lightbox}: the scrim, the photos on their track,
  * and the controls. It renders inside the `Overlay` of the root, which traps
@@ -188,26 +263,23 @@ function slotsAround(
  *
  * @internal
  */
-export function LightboxStage({
-	photos,
-	index,
-	onIndexChange,
-	onReturn,
-	labels,
-	closable,
-	dismissOnBackdrop,
-	controls,
-	thumbnails,
-	swipeControls,
-	blur,
-	ref,
-}: LightboxStageProps) {
-	const { thumbnail } = useLightboxContext()
-
+export function LightboxStage(props: LightboxStageProps) {
+	const {
+		photos,
+		index,
+		onIndexChange,
+		onReturn,
+		details,
+		labels,
+		dismissOnBackdrop,
+		thumbnails,
+		swipeControls,
+		blur,
+		ref,
+	} = props
 	const intl = useIntl()
 
-	// The thumbnail of the photo in the center, where it rises from and goes back to.
-	const home = () => thumbnail(photos[index]?.index ?? -1)
+	const { home, missing, unavailable } = useStagePhoto(photos[index], details)
 
 	const [isPresent, safeToRemove] = usePresence()
 
@@ -228,8 +300,9 @@ export function LightboxStage({
 
 	const pose = useLightboxPose(trackRef, () => [backdropRef.current, controlsRef.current])
 
+	const visible = missing ? [] : photos
 	const track = useLightboxTrack(trackRef, {
-		photos,
+		photos: visible,
 		index,
 		onIndexChange,
 		pose,
@@ -278,7 +351,12 @@ export function LightboxStage({
 		followPresence(isPresent)
 	}, [isPresent])
 
+	const bodyRef = useRef<HTMLDivElement>(null)
+
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		// The panel owns its keys, including those of a field or a list.
+		if (bodyRef.current?.contains(event.target as Node)) return
+
 		// A key with a modifier is for the browser, such as its own zoom.
 		if (hasBrowserModifier(event)) return
 
@@ -300,27 +378,7 @@ export function LightboxStage({
 		track.step(key === 'ArrowRight' ? 1 : -1)
 	}
 
-	const count = photos.length
-
-	const bar = controls && count > 1
-
-	// One photo with an original shows the link above each photo that has one,
-	// so the room above stays the same through each step.
-	const linked = photos.some((photo) => photo.original !== undefined)
-
-	// A press on the row of thumbnails scrubs it.
-	const scrubs = thumbnails?.scrub ?? false
-
-	// A tall photo leaves room above and below it for the controls that show.
-	const slots = k({
-		chrome: closable || bar || linked,
-		blurred: blur,
-		closable,
-		swipe: swipeControls,
-		scrub: scrubs,
-		pinned: thumbnails !== null,
-	})
-
+	const { count, bar, scrubs, slots, layout } = stageLayout(props)
 	// The photos follow `index`, the photo in the center slot, which changes when
 	// a slide lands. Each control follows the photo that the viewer goes to
 	// instead, so it changes when the slide starts and moves with it.
@@ -398,7 +456,7 @@ export function LightboxStage({
 			// stops its own clicks, as each panel does, so a card or a row that holds
 			// the `Lightbox` does not take them.
 			onClick={(event) => event.stopPropagation()}
-			className="absolute inset-0 outline-hidden"
+			className={layout.root}
 		>
 			{blur && (
 				<m.div
@@ -413,14 +471,14 @@ export function LightboxStage({
 					{...k.motion.scrim}
 					data-slot="lightbox-backdrop"
 					aria-hidden="true"
-					className={slots.backdrop}
+					className={layout.backdrop}
 				/>
 			</div>
 			{/* The stage takes only the pointer. Escape, the close button, and the
 			    arrow keys give each of its actions to the keyboard. */}
 			<div ref={stageRef} data-slot="lightbox-stage" {...track.handlers} className={slots.stage}>
 				<div ref={trackRef} className={slots.track}>
-					{slotsAround(index, photos, track.link).map(({ offset, photo }) => {
+					{slotsAround(index, visible, track.link).map(({ offset, photo }) => {
 						const placeholder = photo.thumbnail && photo.thumbnail !== photo.src
 
 						return (
@@ -432,7 +490,7 @@ export function LightboxStage({
 								data-offset={offset}
 								aria-hidden={ariaAttr(offset !== 0)}
 								inert={offset !== 0}
-								className={slots.slot}
+								className={layout.slot}
 								// One slot width and one gap for each place from the center.
 								style={{ insetInlineStart: `calc(${offset} * (100% + var(--spacing) * 4))` }}
 							>
@@ -443,7 +501,8 @@ export function LightboxStage({
 									width={photo.width}
 									height={photo.height}
 									draggable={false}
-									className={slots.photo}
+									className={layout.photo}
+									onError={unavailable}
 									// The thumbnail is in the cache, so it paints at once under the photo,
 									// until the photo loads.
 									style={placeholder ? { backgroundImage: `url("${photo.thumbnail}")` } : undefined}
@@ -458,7 +517,7 @@ export function LightboxStage({
 				<m.div
 					{...k.motion.scrim}
 					data-slot="lightbox-controls"
-					className={slots.controls}
+					className={layout.controls}
 					style={aimed && controlsFrame(aimed)}
 				>
 					{/* With no `closable`, the button shows only when it has the
@@ -473,8 +532,16 @@ export function LightboxStage({
 						icon={X}
 						onClick={handleClose}
 						onMouseDown={keepFocusOnClosePress}
-						className={slots.close}
+						className={layout.close}
 					/>
+					{details && (
+						<>
+							{missing && <div className={slots.detail.fallback}>{details.fallback}</div>}
+							<div ref={bodyRef} data-slot="lightbox-details" className={slots.detail.content}>
+								{details.content}
+							</div>
+						</>
+					)}
 					{aimed?.original && (
 						<IconButton
 							lockable={false}
@@ -484,7 +551,7 @@ export function LightboxStage({
 							rel="noopener noreferrer"
 							aria-label={labels.original}
 							icon={ExternalLink}
-							className={slots.original}
+							className={layout.original}
 						/>
 					)}
 					{bar && (
@@ -559,11 +626,13 @@ export function LightboxStage({
 				</m.div>
 			</div>
 			{/* A step names the photo and its place, with or without the bar. */}
-			<span aria-live="polite" className="sr-only">
-				{[aimed?.alt, intl.formatMessage(positionMessage, { position: at + 1, total: count })]
-					.filter(Boolean)
-					.join(', ')}
-			</span>
+			{!details && (
+				<span aria-live="polite" className="sr-only">
+					{[aimed?.alt, intl.formatMessage(positionMessage, { position: at + 1, total: count })]
+						.filter(Boolean)
+						.join(', ')}
+				</span>
+			)}
 		</div>
 	)
 }

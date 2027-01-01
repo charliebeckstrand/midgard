@@ -39,12 +39,15 @@ function preferredPressing(matches: readonly Pressing[], held: readonly VinylRec
  * @param album - The album, with the pressings that the search or the scan matched.
  * @param scanned - Whether a scan opened the album.
  */
-export function usePressing(album: Album, scanned: boolean) {
+export function usePressing(album: Album | undefined, scanned: boolean) {
 	const country = readerCountry()
 
-	const matches = sortPressings(album.pressings, country)
+	const matches = sortPressings(album?.pressings ?? [], country)
 
-	const [chosen, setChosen] = useState<Pressing>()
+	const [selection, setSelection] = useState<{ albumId: string; pressing: Pressing }>()
+	const chosen = selection?.albumId === album?.id ? selection?.pressing : undefined
+
+	if (selection && !chosen) setSelection(undefined)
 
 	const held = useHeldRecords()
 
@@ -55,9 +58,11 @@ export function usePressing(album: Album, scanned: boolean) {
 	const release = useRelease(id)
 
 	// A release with no master is its own album. Its list has no other pressing.
-	const loadPressings = !sameBarcode && singleId(album.id) === undefined
+	const loadPressings = !!album && !sameBarcode && singleId(album.id) === undefined
 
-	const full = useAlbum(album.id, loadPressings)
+	const full = useAlbum(album?.id ?? '', loadPressings)
+
+	if (!album) return
 
 	const pressings =
 		full.data && loadPressings
@@ -79,6 +84,9 @@ export function usePressing(album: Album, scanned: boolean) {
 		release,
 		/** Whether the pressings have one barcode, so the scan does not tell which one the reader has. */
 		sameBarcode,
-		choosePressing: (id: string) => setChosen(pressings.find((one) => one.id === id)),
+		choosePressing: (id: string) => {
+			const pressing = pressings.find((one) => one.id === id)
+			if (pressing) setSelection({ albumId: album.id, pressing })
+		},
 	}
 }

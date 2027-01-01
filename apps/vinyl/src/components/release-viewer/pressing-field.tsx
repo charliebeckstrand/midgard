@@ -47,7 +47,7 @@ export type PressingFieldProps = {
 	onRetry?: () => void
 }
 
-/** The choice of a pressing, each with a disc in its size. It is the value of a row of the facts, whose term is its label. */
+/** The choice of a pressing, each with a disc in its size. It stays above the actions while the tracks scroll. */
 export function PressingField({
 	pressings,
 	value,
@@ -59,7 +59,6 @@ export function PressingField({
 	const field = useRef<HTMLButtonElement>(null)
 
 	return (
-		// The size of the other facts.
 		<Control size="sm">
 			<Listbox
 				ref={field}

@@ -21,6 +21,16 @@ const stepTransition =
  */
 const image = 'block size-full rounded-[inherit] object-cover'
 
+// A flight transforms both boxes from the top left corner.
+const slot = [
+	flex.row,
+	// biome-ignore lint/plugin/no-physical-side: the flight math scales the slot from its top left corner
+	'absolute inset-y-0 w-full origin-top-left justify-center overflow-clip',
+]
+// biome-ignore lint/plugin/no-physical-side: the raise math scales the photo from its top left corner
+const photo = 'block h-auto origin-top-left bg-cover bg-center will-change-transform'
+const controls = 'pointer-events-none absolute inset-0 *:pointer-events-auto'
+
 /** The timing of the flight of the photo, which the scrim fade shares. */
 const raise = { duration: duration[300], ease: ease.out }
 
@@ -34,9 +44,14 @@ const frame = {
 	chrome: { true: dan.space.lightbox.frame, false: 'py-4 sm:py-16' },
 }
 
+// A short screen puts the buttons beside the photo.
+const detailButton =
+	'absolute top-[calc(var(--photo-start)-3rem)] [@media(max-height:500px)]:top-(--photo-start)'
+
 export const k = defineKata(
 	{
 		slots: {
+			root: 'absolute inset-0 outline-hidden',
 			/**
 			 * The thumbnail button. The reader presses it to raise the photo. The image
 			 * fills it and takes its radius, so a size class on the button crops the
@@ -108,12 +123,7 @@ export const k = defineKata(
 			 * It takes the space of the `frame` around the photo.
 			 */
 			slot: {
-				base: [
-					flex.row,
-					// biome-ignore lint/plugin/no-physical-side: the flight math scales the slot from its top left corner
-					'absolute inset-y-0 w-full origin-top-left justify-center overflow-clip',
-					frame.base,
-				],
+				base: [slot, frame.base],
 				chrome: frame.chrome,
 			},
 			/**
@@ -121,20 +131,38 @@ export const k = defineKata(
 			 * shrinks to fit the slot. Its transform origin is the top left corner,
 			 * which the raise math expects.
 			 */
-			photo:
-				// biome-ignore lint/plugin/no-physical-side: the raise math scales the photo from its top left corner
-				'block h-auto max-h-full w-auto max-w-full origin-top-left bg-cover bg-center will-change-transform',
+			photo: [photo, 'max-h-full w-auto max-w-full'],
 			/**
 			 * The layer of the controls. It is a size container with the space of a slot,
 			 * so the controls can find the box of the photo from its size (see
 			 * `LightboxStage`). Only the controls take a press.
 			 */
 			controls: {
-				base: [
-					'pointer-events-none absolute inset-0 @container-size *:pointer-events-auto',
-					frame.base,
-				],
+				base: [controls, '@container-size', frame.base],
 				chrome: frame.chrome,
+			},
+			/** The track stays full size. Only the resting box of the photo changes. */
+			detail: {
+				slots: {
+					root: [
+						'dark absolute inset-0 text-zinc-50 outline-hidden scheme-dark [--surface-fill:var(--color-zinc-950)]',
+						'[--photo-start:calc(env(safe-area-inset-top)+clamp(3.5rem,7dvh,4.75rem))]',
+						'[--photo-size:min(100vw_-_2.5rem,44dvh,27.5rem)]',
+						'[@media(max-height:500px)]:[--photo-start:max(.75rem,env(safe-area-inset-top))]',
+						'[@media(max-height:500px)]:[--photo-size:min(100vw_-_2.5rem,37dvh)]',
+						'[--detail-width:min(100vw_-_2.5rem,max(var(--photo-size),20rem))]',
+						'[&:has([data-zoomed])_[data-slot=lightbox-details]]:invisible',
+					],
+					backdrop: 'absolute inset-0 bg-linear-to-b from-zinc-950/85 to-zinc-950/98 to-70%',
+					slot: [slot, 'items-start pt-(--photo-start)'],
+					photo: [photo, 'aspect-square w-(--photo-size) object-cover'],
+					controls,
+					close: [detailButton, 'end-[calc((100%_-_var(--detail-width))/2)]'],
+					original: [detailButton, 'start-[calc((100%_-_var(--detail-width))/2)]'],
+					fallback: 'absolute inset-x-0 top-(--photo-start) mx-auto aspect-square w-(--photo-size)',
+					content:
+						'absolute inset-x-0 top-[calc(var(--photo-start)_+_var(--photo-size))] bottom-0 mx-auto flex w-(--detail-width) flex-col pb-[env(safe-area-inset-bottom)]',
+				},
 			},
 			close: {
 				closable: {

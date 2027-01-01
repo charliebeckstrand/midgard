@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import type { LightboxPhoto } from '../../../components/lightbox'
 import { Lightbox, LightboxTrigger } from '../../../components/lightbox'
 import { BreakpointFrame } from '../../../primitives/breakpoint/breakpoint-frame'
 import { frames, nonEmpty, present, renderUI, screen } from '../../helpers'
-import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
+import { HALF_PIXEL, PIXEL } from '../../helpers/geometry/tolerance'
 
 /**
  * The first frame of the raise of a `Lightbox` photo. The photo paints only
@@ -82,8 +83,70 @@ async function raiseFrom(trigger: HTMLElement, position: { x: number; y: number 
 /** The thumbnail of the photo. */
 const thumbnail = () => screen.getByRole('button', { name: 'Teal field' })
 
+function Panel() {
+	const [source, setSource] = useState<HTMLImageElement>()
+	const [photo] = nonEmpty(photos, 'photo')
+	return (
+		<>
+			<button
+				type="button"
+				className="absolute start-10 top-96 size-20"
+				onClick={(event) =>
+					setSource(present(event.currentTarget.querySelector('img'), 'thumbnail'))
+				}
+			>
+				<img className="size-full object-cover" src={`${photo.src}#thumbnail`} alt="Teal field" />
+			</button>
+			<Lightbox
+				photos={photos}
+				index={source ? 0 : null}
+				onIndexChange={() => setSource(undefined)}
+				details={{
+					thumbnail: source,
+					fallback: 'No photo',
+					content: <button type="button">Read</button>,
+				}}
+			/>
+		</>
+	)
+}
+
 describe('Lightbox first frame of the raise (real browser)', () => {
 	beforeAll(() => page.viewport(390, 664))
+
+	it('raises from an external image, leaves the panel below it and returns on close', async () => {
+		renderUI(<Panel />)
+
+		const opener = thumbnail()
+
+		const image = present(opener.querySelector('img'), 'image')
+
+		const start = image.getBoundingClientRect()
+
+		const first = await raiseFrom(opener, { x: 25, y: 25 })
+
+		expect(first).toMatchBox(start, { tolerance: HALF_PIXEL })
+
+		expect(image).not.toBeVisible()
+
+		const cover = screen.getByRole('img', { name: 'Teal field' })
+
+		const read = screen.getByRole('button', { name: 'Read' })
+
+		await expect
+			.poll(() => cover.getBoundingClientRect().bottom)
+			.toBeNear(read.getBoundingClientRect().top, PIXEL)
+
+		await userEvent.click(cover)
+
+		expect(screen.getAllByRole('dialog')).toHaveLength(1)
+
+		await userEvent.click(read)
+
+		await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		await expect.poll(() => image.style.visibility).toBe('')
+	})
 
 	it('starts at the part of the thumbnail below the scroll padding of its scroller', async ({
 		signal,

@@ -10,7 +10,7 @@ import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
 // The first record that opens starts the first load of the drawer. A cold load is slow, so the
 // file loads the drawer at collection (CONVENTIONS §10.14).
-import '../../components/record-drawer'
+import '../../components/album-viewer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import type { VinylFolder } from '../../types'
@@ -590,6 +590,7 @@ it('leads from a record to the others of its folder', async () => {
 
 	const drawer = within(await screen.findByRole('dialog', { name: 'In Rainbows' }))
 
+	fireEvent.click(drawer.getByRole('button', { name: 'Record details' }))
 	const link = drawer.getByRole('link', { name: 'Office' })
 
 	expect(link).toHaveAttribute('href', '/?folder=office')

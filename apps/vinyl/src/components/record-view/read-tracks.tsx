@@ -3,7 +3,6 @@
 import { useRef } from 'react'
 import { Button } from 'ui/button'
 import { Text } from 'ui/text'
-import { useRelease } from '../../queries/catalog-queries'
 import type { TracksRead } from '../../queries/tracks-queries'
 import { LoadingGrid } from '../loading-grid'
 import { RecordTracks } from './record-tracks'
@@ -60,18 +59,4 @@ function TracksState({ tracks, isError, failureCount, retry }: TracksRead) {
 	}
 
 	return <TracksLoading />
-}
-
-/** The tracks of the pressing `releaseId` of the catalog, or why they do not show. */
-export function CatalogTracks({ releaseId }: { releaseId?: string }) {
-	const { data, isError, failureCount, refetch } = useRelease(releaseId)
-
-	return (
-		<ReadTracks
-			tracks={data?.tracks}
-			isError={isError}
-			failureCount={failureCount}
-			retry={() => void refetch()}
-		/>
-	)
 }

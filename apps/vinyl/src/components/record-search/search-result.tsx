@@ -16,7 +16,7 @@ export type SearchResultProps = {
 	cover?: RecordCover
 	disabled?: boolean
 	/** Fires when the reader picks the row. The search stays open, and shows the album. */
-	onPick: () => void
+	onPick: (thumbnail?: HTMLImageElement) => void
 	/** A mark at the end of the row. */
 	children?: ReactNode
 }
@@ -31,7 +31,13 @@ export function SearchResult({
 	children,
 }: SearchResultProps) {
 	return (
-		<CommandPaletteItem disabled={disabled} closeOnAction={false} onAction={onPick}>
+		<CommandPaletteItem
+			disabled={disabled}
+			closeOnAction={false}
+			onClick={(event) =>
+				onPick(event.currentTarget.querySelector<HTMLImageElement>('img[data-cover]') ?? undefined)
+			}
+		>
 			<CoverArt src={cover?.thumbnail} className="size-14" />
 
 			<CommandPaletteText>

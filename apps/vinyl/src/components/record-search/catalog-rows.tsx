@@ -33,7 +33,7 @@ export type CatalogRowsProps = {
 	/** The text that the catalog gets. */
 	asked: string
 	/** Fires when the reader picks an album. */
-	onPick: (album: Album) => void
+	onPick: (album: Album, thumbnail?: HTMLImageElement) => void
 	/** Fires when the reader picks the scanner. */
 	onScan: () => void
 }
@@ -89,7 +89,7 @@ function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
 				year={album.year}
 				cover={album.cover}
 				disabled={stale}
-				onPick={() => onPick(album)}
+				onPick={(thumbnail) => onPick(album, thumbnail)}
 			>
 				{owned.has(album.id) && <Icon icon={<Library />} label="In your collection" />}
 			</SearchResult>

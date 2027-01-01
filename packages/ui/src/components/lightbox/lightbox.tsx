@@ -14,6 +14,7 @@ import { getThumbnail, viewablePhotos } from './lightbox-utilities'
 import type {
 	LightboxClosableOptions,
 	LightboxControlsOptions,
+	LightboxDetails,
 	LightboxLoad,
 	LightboxPhoto,
 	LightboxThumbnailsOptions,
@@ -60,12 +61,13 @@ export type LightboxProps = {
 	 * Fires when the shown photo changes, with the index of the photo that the
 	 * viewer shows, or `null` when it closes. The viewer also closes, and reports
 	 * `null`, when its photo leaves `photos` or its thumbnail does not load.
+	 * With `details`, index zero stays open and shows the fallback instead.
 	 */
 	onIndexChange?: (index: number | null) => void
 	/**
 	 * Shows a close button, one gap above the photo. Without it, the close button
-	 * shows only when it has the keyboard focus. With `dismissOnBackdrop` set to
-	 * `false`, the close button always shows. With or without it, Escape, a press
+	 * shows only when it has the keyboard focus. With `details` or with
+	 * `dismissOnBackdrop` set to `false`, it always shows. Escape, a press
 	 * outside the photo, and a swipe up or down (in any direction for one photo)
 	 * close the viewer. An object shows the button with its options (see
 	 * `LightboxClosableOptions`), such as its accessible name.
@@ -115,8 +117,65 @@ export type LightboxProps = {
 	'aria-label'?: string
 	/** The accessible name of the link that opens the `original` of a photo. @defaultValue `'Open the original photo'`, in the language of the reader. */
 	originalLabel?: string
+	/**
+	 * A panel under a single square photo. Pass the image of the control that
+	 * opened it to raise the photo from there. Without that image it fades.
+	 * At index zero an empty list shows the fallback and keeps the panel open.
+	 */
+	details?: LightboxDetails
 	/** The thumbnails (`LightboxTrigger`), in any layout. */
-	children: ReactNode
+	children?: ReactNode
+}
+
+/**
+ * Keep the last open index through the return. A detail panel can also show
+ * index zero with no photo, so it stays open when the picture is missing.
+ */
+function useShownPhoto(
+	{ photos, index: indexProp, defaultIndex, onIndexChange, details: panel }: LightboxProps,
+	getLoad: (source: string) => LightboxLoad | undefined,
+) {
+	const [index, setIndex] = useControllable<number>({
+		value: indexProp,
+		defaultValue: defaultIndex,
+		onValueChange: onIndexChange,
+	})
+
+	const details = photos.length <= 1 ? panel : undefined
+	const viewable = viewablePhotos(photos, getLoad)
+
+	const current =
+		details && index === 0 ? 0 : viewable.find((photo) => photo.index === index)?.index
+
+	const open = current !== undefined
+
+	// The photo of `index` left `photos`, or its thumbnail loaded and gave it no
+	// box, so the viewer cannot show it. The viewer closes and reports it, so
+	// that the photo does not open by itself when `photos` grows back. A photo
+	// whose thumbnail still loads waits.
+	const indexPhoto = index === undefined ? undefined : photos[index]
+
+	const gone =
+		index !== undefined && !open && (!indexPhoto || getLoad(getThumbnail(indexPhoto)) !== undefined)
+
+	useEffect(() => {
+		if (gone) setIndex(null)
+	}, [gone, setIndex])
+
+	// The photo on the stage. It holds the last photo through the return, and the
+	// thumbnail of that photo stays empty until the photo lands in it.
+	const [shown, setShown] = useState<number | null>(open ? current : null)
+
+	if (open && shown !== current) setShown(current)
+
+	// The place of the shown photo among the photos that the viewer can show.
+	const position = details && shown === 0 ? 0 : viewable.findIndex((photo) => photo.index === shown)
+
+	// The shown photo left `photos`, so the stage unmounts with no return. Its
+	// thumbnail does not stay empty.
+	if (shown !== null && position < 0) setShown(null)
+
+	return { open, current, position, shown, setShown, viewable, details, setIndex }
 }
 
 /**
@@ -169,20 +228,18 @@ export type LightboxProps = {
  * in and out on the stage. The viewer renders in the `Overlay` primitive,
  * which traps the focus and locks the scroll of the page.
  */
-export function Lightbox({
-	photos,
-	index: indexProp,
-	defaultIndex,
-	onIndexChange,
-	closable = false,
-	dismissOnBackdrop = true,
-	controls = true,
-	thumbnails = false,
-	blur = true,
-	'aria-label': ariaLabel,
-	originalLabel,
-	children,
-}: LightboxProps) {
+export function Lightbox(props: LightboxProps) {
+	const {
+		photos,
+		closable = false,
+		dismissOnBackdrop = true,
+		controls = true,
+		thumbnails = false,
+		blur = true,
+		'aria-label': ariaLabel,
+		originalLabel,
+		children,
+	} = props
 	const intl = useIntl()
 
 	// The names default to the language of the reader. The close button takes
@@ -204,43 +261,15 @@ export function Lightbox({
 
 	const { previousLabel, nextLabel } = controlsOptions ?? controlsDefaults
 
-	const [index, setIndex] = useControllable<number>({
-		value: indexProp,
-		defaultValue: defaultIndex,
-		onValueChange: onIndexChange,
-	})
-
 	// How each thumbnail loaded, by its URL. A URL can show in more than one photo.
 	const [loads, setLoads] = useState<ReadonlyMap<string, LightboxLoad>>(() => new Map())
 
 	const getLoad = (source: string) => loads.get(source)
 
-	const viewable = viewablePhotos(photos, getLoad)
-
-	// The photo that the viewer shows, or `undefined` while the viewer is closed.
-	const current = viewable.find((photo) => photo.index === index)?.index
-
-	const open = current !== undefined
-
-	// The photo of `index` left `photos`, or its thumbnail loaded and gave it no
-	// box, so the viewer cannot show it. The viewer closes and reports it, so
-	// that the photo does not open by itself when `photos` grows back. A photo
-	// whose thumbnail still loads waits.
-	const indexPhoto = index === undefined ? undefined : photos[index]
-
-	const gone =
-		index !== undefined && !open && (!indexPhoto || getLoad(getThumbnail(indexPhoto)) !== undefined)
-
-	useEffect(() => {
-		if (gone) setIndex(null)
-	}, [gone, setIndex])
-
-	// The photo on the stage. It holds the last photo through the return, and the
-	// thumbnail of that photo stays empty until the photo lands in it.
-	const [shown, setShown] = useState<number | null>(open ? current : null)
-
-	if (open && shown !== current) setShown(current)
-
+	const { current, open, position, shown, setShown, viewable, details, setIndex } = useShownPhoto(
+		props,
+		getLoad,
+	)
 	const images = useRef(new Map<number, HTMLImageElement>())
 
 	// The thumbnail that the photo lands in. The overlay gives it the focus at
@@ -249,10 +278,10 @@ export function Lightbox({
 	const returnRef = useRef<HTMLElement | null>(null)
 
 	useLayoutEffect(() => {
-		if (open) returnRef.current = null
-		else if (shown !== null)
+		if (open) returnRef.current = details?.trigger ?? null
+		else if (!details && shown !== null)
 			returnRef.current = images.current.get(shown)?.closest('button') ?? null
-	}, [open, shown])
+	}, [open, shown, details])
 
 	// The viewer itself takes the focus when it opens, not its first button. The
 	// arrow keys then step at once. The close button can be clear until it has
@@ -279,13 +308,6 @@ export function Lightbox({
 			setLoads((prev) => (prev.has(source) ? prev : new Map(prev).set(source, load))),
 	}
 
-	// The place of the shown photo among the photos that the viewer can show.
-	const position = viewable.findIndex((photo) => photo.index === shown)
-
-	// The shown photo left `photos`, so the stage unmounts with no return. Its
-	// thumbnail does not stay empty.
-	if (shown !== null && position < 0) setShown(null)
-
 	return (
 		<LightboxContext value={context}>
 			{children}
@@ -302,6 +324,7 @@ export function Lightbox({
 				{position >= 0 && (
 					<LightboxStage
 						ref={viewerRef}
+						details={details}
 						photos={viewable}
 						index={position}
 						onIndexChange={(next) =>
@@ -310,7 +333,7 @@ export function Lightbox({
 						onReturn={() => setShown(null)}
 						// With no press outside the photo to close the viewer, the close
 						// button always shows.
-						closable={closableOptions !== null || !dismissOnBackdrop}
+						closable={!!details || closableOptions !== null || !dismissOnBackdrop}
 						dismissOnBackdrop={dismissOnBackdrop}
 						controls={controlsOptions !== null}
 						swipeControls={controlsOptions?.swipe === true}

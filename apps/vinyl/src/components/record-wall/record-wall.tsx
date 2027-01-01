@@ -32,7 +32,7 @@ type RecordCardProps = {
 	picked: boolean
 	/** The user selects, so a press selects the record, and does not open it. */
 	selecting: boolean
-	onOpen: (id: string) => void
+	onOpen: (id: string, trigger: HTMLElement | null) => void
 	/** Selects the record, or lets go of it. A shared page has none. */
 	onToggle?: (id: string) => void
 }
@@ -53,6 +53,7 @@ const RecordCard = memo(function RecordCard({
 	onToggle,
 }: RecordCardProps) {
 	const { id, title, artist, cover, format } = record
+	const link = useRef<HTMLAnchorElement>(null)
 
 	return (
 		<div
@@ -63,8 +64,9 @@ const RecordCard = memo(function RecordCard({
 			className="group relative min-w-0 scroll-mt-24 *:scroll-mt-24 *:scroll-mb-14"
 		>
 			<Link
+				ref={link}
 				href={href}
-				onClick={inPlaceClick(() => (selecting ? onToggle?.(id) : onOpen(id)))}
+				onClick={inPlaceClick(() => (selecting ? onToggle?.(id) : onOpen(id, link.current)))}
 				// A long press selects the record, so it must not lift the link.
 				draggable={false}
 				className="block"
@@ -102,7 +104,7 @@ const RecordCard = memo(function RecordCard({
 						// selection starts, so it opens the record there.
 						const isBlindTap = !selecting && (nativeEvent as PointerEvent).pointerType === 'touch'
 
-						if (isBlindTap) onOpen(id)
+						if (isBlindTap) onOpen(id, link.current)
 						else onToggle(id)
 					}}
 					className={cn(
@@ -129,7 +131,7 @@ export type RecordWallProps = {
 	/** The address that opens a record. */
 	recordHref: (id: string) => string
 	/** Fires with the id of the record that the reader opens. */
-	onOpen: (id: string) => void
+	onOpen: (id: string, trigger: HTMLElement | null) => void
 	/** The records that the user selects. A shared page has none. */
 	selection?: RecordSelection
 }

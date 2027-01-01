@@ -472,32 +472,50 @@ it('puts the covers and the rows under the subtitles of the sort', () => {
 	])
 })
 
-it('opens a record from its row, and the viewer from its cover', async () => {
+it('raises the selected cover when Enter opens a record from the Grid', async () => {
+	setup({ view: 'list' }, [rainbows, { ...blues, cover: makeCover('blues') }])
+
+	const grid = screen.getByRole('grid')
+	// jsdom has no scroller to reveal the active cell.
+	for (const cell of grid.querySelectorAll('td')) cell.scrollIntoView = vi.fn()
+
+	const first = screen.getByText('Pastel Blues')
+	const second = screen.getByText('In Rainbows')
+
+	fireEvent.mouseDown(first)
+	fireEvent.keyDown(grid, { key: 'ArrowDown' })
+	fireEvent.keyDown(grid, { key: 'Enter' })
+
+	await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	expect(first.closest('tr')?.querySelector('img')?.style.visibility).toBe('')
+
+	expect(second.closest('tr')?.querySelector('img')?.style.visibility).toBe('hidden')
+})
+
+it.each(['cover', 'row'])('opens one record from its %s', async (part) => {
 	setup({ view: 'list' })
+	const title = screen.getByText('In Rainbows')
+	const cover = title.closest('tr')?.querySelector('img')
+	if (!cover) throw new Error('Missing row cover')
+	const push = vi.spyOn(window.history, 'pushState')
+	fireEvent.click(part === 'cover' ? cover : title)
+	expect(window.location.search).toBe('?record=r1')
 
-	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
-
-	const cover = await within(row).findByRole('button', { name: /Cover of In Rainbows/ })
-
-	fireEvent.load(cover.querySelector('img') as HTMLImageElement)
-
-	fireEvent.click(cover)
-
-	const viewer = await screen.findByRole('dialog', { name: 'Cover' })
+	expect(push).toHaveBeenCalledOnce()
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+	expect(viewer).toHaveAttribute('data-slot', 'lightbox')
 
 	expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toBeInTheDocument()
 
-	expect(window.location.search).toBe('')
-
-	fireEvent.click(within(row).getByText('In Rainbows'))
-
-	expect(window.location.search).toBe('?record=r1')
+	expect(cover.style.visibility).toBe('hidden')
 })
 
 it('sizes the covers of the list from the setting', async () => {
 	setup({ view: 'list' })
 
-	const cover = () => screen.getByRole('button', { name: /Cover of In Rainbows/ })
+	const cover = () =>
+		screen.getByText('In Rainbows').closest('tr')?.querySelector('picture')?.parentElement
 
 	expect(cover()).toHaveClass('size-15')
 

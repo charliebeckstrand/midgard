@@ -1,7 +1,6 @@
 'use client'
 
 import { Globe, Library } from 'lucide-react'
-import type { ReactNode } from 'react'
 import { CommandPalette } from 'ui/command-palette'
 import { useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
@@ -31,19 +30,16 @@ export type RecordSearchProps = {
 	/** Fires when the reader stops typing, with the text to ask the catalog for. */
 	onAsk: (text: string) => void
 	/** Fires when the reader picks an album of the catalog. */
-	onPick: (album: Album) => void
+	onPick: (album: Album, thumbnail?: HTMLImageElement) => void
 	/** Fires with the id of the record of the collection that the reader picks. */
-	onPickRecord: (id: string) => void
+	onPickRecord: (id: string, thumbnail?: HTMLImageElement) => void
 	/** Fires when the reader picks the scanner. The search then closes. */
 	onScan: () => void
-	/** What the reader picked, in the place of the results. */
-	page: ReactNode
 }
 
 /**
  * The search, by title, artist, barcode, or catalog number. It looks in every
- * vinyl record, or in the collection. A pick shows in the place of the results,
- * and the way back leads to them. The text stays when the reader changes the scope.
+ * vinyl record, or in the collection. A pick opens over the results. The text stays when the reader changes the scope.
  */
 export function RecordSearch({
 	open,
@@ -57,7 +53,6 @@ export function RecordSearch({
 	onPick,
 	onPickRecord,
 	onScan,
-	page,
 }: RecordSearchProps) {
 	const settle = useTimeout()
 
@@ -81,7 +76,6 @@ export function RecordSearch({
 			open={open}
 			onOpenChange={onOpenChange}
 			{...SEARCH_PANEL}
-			page={page}
 			query={query}
 			onQueryChange={change}
 			placeholder={scope === 'all' ? 'Search' : 'Search collection'}

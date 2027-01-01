@@ -11,9 +11,9 @@ import { fetchFolders } from '../../api/folders-api'
 import { fetchRecords, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
-// The first record that opens starts the first load of the drawer. A cold load is slow, so the
-// file loads the drawer at collection (CONVENTIONS §10.14).
-import '../../components/record-drawer'
+// The first record that opens starts the first load of the viewer. A cold load is slow, so the
+// file loads the viewer at collection (CONVENTIONS §10.14).
+import '../../components/album-viewer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { catalogKeys } from '../../queries/catalog-queries'
 import { folderKeys } from '../../queries/folders-queries'
@@ -223,7 +223,7 @@ it('keeps the warning after a local folder edit until the folder list refreshes'
 	await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 })
 
-it('moves the backdrop of the record drawer during the opening slide', async () => {
+it('fades the Lightbox backdrop while the cover rises', async () => {
 	const animations = vi.spyOn(Element.prototype, 'animate')
 
 	const { update } = setup()
@@ -232,9 +232,9 @@ it('moves the backdrop of the record drawer during the opening slide', async () 
 
 	update()
 
-	const drawer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	const backdrop = drawer.querySelector('[data-slot="overlay-backdrop"]')
+	const backdrop = viewer.querySelector('[data-slot="lightbox-backdrop"]')
 
 	expect(backdrop).not.toBeNull()
 
@@ -256,13 +256,13 @@ it('opens a record in the address, and closes it', async () => {
 
 	update()
 
-	const drawer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	expect(await within(drawer).findByText('15 Step')).toBeInTheDocument()
+	expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
 	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('united', expect.anything())
 
-	fireEvent.click(within(drawer).getByRole('button', { name: 'Close' }))
+	fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
 
 	expect(window.location.search).toBe('?artist=radiohead')
 
@@ -348,15 +348,15 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 
 	setup()
 
-	const drawer = within(await screen.findByRole('dialog'))
+	const viewer = within(await screen.findByRole('dialog'))
 
 	/** Each fact that shows, as its term and its value. */
 	const facts = () => {
-		const values = drawer
+		const values = viewer
 			.getAllByRole('definition')
 			.map((value) => within(value).queryByRole('radiogroup')?.ariaLabel ?? value.textContent)
 
-		return drawer.getAllByRole('term').map(({ textContent }, index) => [textContent, values[index]])
+		return viewer.getAllByRole('term').map(({ textContent }, index) => [textContent, values[index]])
 	}
 
 	const first = [
@@ -365,9 +365,9 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 		['Rating', 'Your rating'],
 	]
 
-	expect(facts()).toEqual(first)
+	expect(viewer.queryByRole('term')).toBeNull()
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Show more' }))
+	fireEvent.click(viewer.getByRole('button', { name: 'Record details' }))
 
 	expect(facts()).toEqual([
 		...first,
@@ -380,7 +380,7 @@ it('shows the facts up to the stars on a phone, and the copy, the number, the fo
 	])
 })
 
-it('has a record with no stars under "Show more", and keeps their row there while it is open', async () => {
+it('has a record with no stars under "Record details", and keeps their row there while it is open', async () => {
 	const unrated = { ...rainbows, rating: 0 }
 
 	const { update } = setup([unrated, blues])
@@ -393,19 +393,19 @@ it('has a record with no stars under "Show more", and keeps their row there whil
 		return within(await screen.findByRole('dialog', { name: 'In Rainbows' }))
 	}
 
-	const drawer = await open()
+	const viewer = await open()
 
 	const terms = () => screen.getAllByRole('term').map(({ textContent }) => textContent)
 
 	const first = ['Country', 'Genres']
 
-	expect(terms()).toEqual(first)
+	expect(screen.queryByRole('term')).toBeNull()
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Show more' }))
+	fireEvent.click(viewer.getByRole('button', { name: 'Record details' }))
 
 	expect(terms().slice(0, 4)).toEqual([...first, 'Rating', 'Record'])
 
-	const star = drawer.getByRole('radio', { name: /^4 / })
+	const star = viewer.getByRole('radio', { name: /^4 / })
 
 	fireEvent.click(star)
 
@@ -416,15 +416,15 @@ it('has a record with no stars under "Show more", and keeps their row there whil
 
 	expect(star).toBeInTheDocument()
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Close' }))
+	fireEvent.click(viewer.getByRole('button', { name: 'Close' }))
 
 	update()
 
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-	await open()
-
-	expect(terms()).toEqual([...first, 'Rating'])
+	const reopened = await open()
+	fireEvent.click(reopened.getByRole('button', { name: 'Record details' }))
+	expect(terms().slice(0, 3)).toEqual([...first, 'Rating'])
 })
 
 it('opens a record with its tracks', async () => {
@@ -436,15 +436,22 @@ it('opens a record with its tracks', async () => {
 
 	update()
 
-	const drawer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	// The tracks are there in the first render of the drawer.
-	expect(within(drawer).getByText('15 Step')).toBeInTheDocument()
+	// The tracks are there in the first render of the viewer.
+	expect(within(viewer).getByText('15 Step')).toBeInTheDocument()
 
-	const box = within(drawer).getByRole('heading', { name: 'Tracks' }).parentElement
+	const content = within(viewer)
+	const title = content.getByRole('heading', { name: 'In Rainbows' })
+	const artist = content.getByText('Radiohead')
+	const list = content.getByRole('list', { name: 'Tracks' })
+	expect(title.compareDocumentPosition(artist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
-	// The cover stays at the top beside a list that is longer.
-	expect(box?.parentElement).toHaveClass('items-start')
+	expect(artist.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+	fireEvent.click(content.getByRole('button', { name: 'Record details' }))
+	expect(list).not.toBeVisible()
+	fireEvent.click(content.getByRole('button', { name: 'Show tracks' }))
+	expect(content.getByRole('list', { name: 'Tracks' })).toBe(list)
 })
 
 it('shows a loader that is as high as one line while the tracks load', async () => {
@@ -463,7 +470,7 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 	expect(loader?.parentElement).not.toHaveAttribute('data-slot', 'stack')
 })
 
-it('has its full height on a phone while the tracks load, so they do not move the drawer', async () => {
+it('keeps the same scroll area while the tracks load', async () => {
 	let load = () => {}
 
 	vi.mocked(fetchRelease).mockReturnValue(
@@ -480,24 +487,14 @@ it('has its full height on a phone while the tracks load, so they do not move th
 
 	const box = screen.getByRole('heading', { name: 'Tracks' }).parentElement
 
-	const body = box?.closest('[data-slot="drawer-body"]')
+	expect(box).toHaveClass('overflow-y-auto')
 
-	// On a phone, the body asks for the height of the screen. On a wide screen, the list takes
-	// its height from the width of the box, which is that of the cover.
-	expect(body).toHaveClass('max-md:basis-[100dvh]')
-
-	expect(box).toHaveClass('lg:@container')
-
-	// The tracks give the box its height, so the body sees when they make it scroll, and is a tab stop only then.
-	expect(box).not.toHaveClass('max-md:contain-size')
-
-	expect(body).not.toHaveAttribute('tabindex')
-
+	expect(box).not.toHaveAttribute('tabindex')
 	load()
 
 	expect(box).toContainElement(await screen.findByText('15 Step'))
 
-	expect(body).toHaveClass('max-md:basis-[100dvh]')
+	expect(screen.getByRole('heading', { name: 'Tracks' }).parentElement).toBe(box)
 })
 
 it('tells that the tracks did not load', async () => {
@@ -616,6 +613,7 @@ it('has the stars in line with their term, and under it in a list that is too na
 
 	setup()
 
+	fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
 	const stars = await screen.findByRole('radiogroup', { name: 'Your rating' })
 
 	expect(stars).toHaveAttribute('data-density', 'sm')
@@ -647,6 +645,7 @@ it('saves a press on a star at once, and gives the old rating back when Discogs 
 
 	setup()
 
+	fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
 	const stars = within(await screen.findByRole('radiogroup', { name: 'Your rating' }))
 
 	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /)

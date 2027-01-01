@@ -50,12 +50,12 @@ import { filterRecords } from '../../utilities/record-filter'
 import { RECORD_SECTIONS } from '../../utilities/record-sections'
 import type { SortKey } from '../../utilities/record-sort'
 import { sortRecords } from '../../utilities/record-sort'
+import type { AlbumViewerProps } from '../album-viewer'
 import { CollectionBar } from '../collection-bar'
 import { useCollectionSettings } from '../collection-settings'
 import { EmptyCollection } from '../empty-collection'
 import { FilterChips } from '../filter-chips'
 import { FilterDrawer } from '../filter-drawer'
-import type { RecordDrawerProps } from '../record-drawer'
 import type { RecordGridProps } from '../record-grid'
 import type { RecordWallProps } from '../record-wall'
 import { RecordWall } from '../record-wall'
@@ -67,9 +67,9 @@ const loadGrid = () => import('../record-grid')
 /** The Grid is a large part of the code of the page, and the wall does not need it. The server still renders it, for a user who chose it. */
 const RecordGrid = lazy(() => loadGrid().then((module) => ({ default: module.RecordGrid })))
 
-const loadDrawer = () => import('../record-drawer')
+const loadViewer = () => import('../album-viewer')
 
-const RecordDrawer = lazy(() => loadDrawer().then((module) => ({ default: module.RecordDrawer })))
+const AlbumViewer = lazy(() => loadViewer().then((module) => ({ default: module.AlbumViewer })))
 
 /** A page with no record, and the way out of it. */
 function NoRecords({ text, children }: { text: string; children: ReactNode }) {
@@ -84,20 +84,33 @@ function NoRecords({ text, children }: { text: string; children: ReactNode }) {
 	)
 }
 
-type OpenRecordProps = RecordDrawerProps & {
+// Enter comes from the Grid's table. Its active cell identifies the row,
+// while the table itself takes focus on return.
+function recordOrigin(id: string, trigger: HTMLElement | null) {
+	const active = trigger?.getAttribute('aria-activedescendant')
+	const row = active ? document.getElementById(active)?.closest('tr') : trigger
+
+	return {
+		id,
+		trigger: trigger?.closest('table') ?? trigger ?? undefined,
+		thumbnail: row?.querySelector<HTMLImageElement>('img[data-cover]') ?? undefined,
+	}
+}
+
+type OpenRecordProps = AlbumViewerProps & {
 	page: RefObject<HTMLDivElement | null>
 }
 
 /**
- * The drawer of the open record. A record that the address opens is in the
- * server render, so the drawer paints with the page. The hydration then waits
- * for the code of the drawer. On a page that opens with no record, the drawer
+ * The viewer of the open record. A record that the address opens is in the
+ * server render, so the viewer paints with the page. The hydration then waits
+ * for the code of the viewer. On a page that opens with no record, the viewer
  * comes once its code loads.
  */
 function OpenRecord({ page, ...props }: OpenRecordProps) {
 	const { toast } = useToast()
 
-	const { module, request, preload } = useIntentLoad(loadDrawer)
+	const { module, request, preload } = useIntentLoad(loadViewer)
 
 	const open = props.record !== undefined
 
@@ -135,9 +148,9 @@ function OpenRecord({ page, ...props }: OpenRecordProps) {
 		if (open) load()
 	}, [open])
 
-	if (opensWithPage) return <RecordDrawer {...props} />
+	if (opensWithPage) return <AlbumViewer {...props} />
 
-	return module && <module.RecordDrawer {...props} />
+	return module && <module.AlbumViewer {...props} />
 }
 
 /** The server and the first hydration render leave the choice of list to CSS. */
@@ -233,7 +246,7 @@ export type CollectionProps = {
 }
 
 /**
- * The records of the user, or of the collection that the page shares, as a wall or as a list, and the drawer of
+ * The records of the user, or of the collection that the page shares, as a wall or as a list, and the viewer of
  * the one that the address opens. The address can also name a folder or an
  * artist, and a filter, and then the page has only the records of that folder or
  * artist, and only those that match.
@@ -255,9 +268,13 @@ export function Collection({
 
 	const [openId, showRecord] = useOptimistic(useSearchParams().get('record'))
 
-	// Start the drawer on the click. When Next finishes the history step, the address takes over.
+	const [origin, setOrigin] = useState<ReturnType<typeof recordOrigin>>()
+
+	// Start the viewer on the click. When Next finishes the history step, the address takes over.
 	const openRecord = useCallback(
-		(id: string) => {
+		(id: string, trigger: HTMLElement | null) => {
+			setOrigin(recordOrigin(id, trigger))
+
 			startTransition(() => {
 				showRecord(id)
 				address.openRecord(id)
@@ -298,8 +315,9 @@ export function Collection({
 				<EmptyCollection />
 			) : (
 				<>
-					{/* The drawer is before the records, so the browser parses it before its first paint. */}
+					{/* The viewer is before the records, so the browser parses it before its first paint. */}
 					<OpenRecord
+						origin={origin?.id === openId ? origin : undefined}
 						page={page}
 						record={
 							openId === null ? undefined : records.data.find((record) => record.id === openId)
@@ -325,7 +343,7 @@ type CollectionBodyProps = {
 	page: RefObject<HTMLDivElement | null>
 	records: VinylRecord[]
 	folders: VinylFolder[]
-	openRecord: (id: string) => void
+	openRecord: RecordWallProps['onOpen']
 	address: ReturnType<typeof useCollectionAddress>
 	shareId?: string
 }

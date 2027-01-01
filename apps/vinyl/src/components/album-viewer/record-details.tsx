@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { inPlaceClick } from 'shared/in-place-click'
 import { Link } from 'ui/link'
 import { Rating } from 'ui/rating'
@@ -10,8 +9,10 @@ import { useHeldFolders } from '../../queries/folders-queries'
 import { useSaveRecord } from '../../queries/records-queries'
 import { useRecordTracks } from '../../queries/tracks-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
-import { AlbumBody } from '../album-panel'
+import { ArtistCredit } from '../artist-credit'
 import { ReadTracks, RecordFacts, RecordView } from '../record-view'
+import type { RecordMenuProps } from './record-menu'
+import { RecordMenu } from './record-menu'
 
 /** The rating of the user. A press on a star starts a save. After failure, the rating follows the collection read. */
 function OwnRating({ record }: { record: VinylRecord }) {
@@ -56,18 +57,14 @@ function FolderLink({ id, name, onFollow }: VinylFolder & { onFollow?: () => voi
 }
 
 /** Props for {@link RecordDetails}. */
-type RecordDetailsProps = {
-	record: VinylRecord
+type RecordDetailsProps = RecordMenuProps & {
 	/** Fires when the reader goes to the records of the folder, which are on the page. */
 	onLeave?: () => void
 }
 
 /** The body of a record. The list of the collection holds each part but the tracks. */
-export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
+export function RecordDetails({ record, onEdit, onRemove, onLeave }: RecordDetailsProps) {
 	const read = useRecordTracks(record)
-
-	// The stars keep their row while the reader presses them, so the first press does not move them.
-	const [unrated] = useState(!record.rating)
 
 	const folder = useHeldFolders()?.find(({ id }) => id === record.folderId)
 
@@ -77,15 +74,17 @@ export function RecordDetails({ record, onLeave }: RecordDetailsProps) {
 	const sharedRating = record.rating ? <SharedRating rating={record.rating} /> : undefined
 
 	return (
-		<AlbumBody>
-			<RecordView title={record.title} cover={record.cover} tracks={<ReadTracks {...read} />}>
-				<RecordFacts
-					record={record}
-					folder={folder && <FolderLink {...folder} onFollow={onLeave} />}
-					rating={isShared ? sharedRating : <OwnRating record={record} />}
-					unrated={unrated}
-				/>
-			</RecordView>
-		</AlbumBody>
+		<RecordView
+			title={record.title}
+			menu={!isShared && <RecordMenu record={record} onEdit={onEdit} onRemove={onRemove} />}
+			artist={<ArtistCredit artist={record.artist} artists={record.artists} onFollow={onLeave} />}
+			tracks={<ReadTracks {...read} />}
+		>
+			<RecordFacts
+				record={record}
+				folder={folder && <FolderLink {...folder} onFollow={onLeave} />}
+				rating={isShared ? sharedRating : <OwnRating record={record} />}
+			/>
+		</RecordView>
 	)
 }

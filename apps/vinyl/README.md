@@ -36,7 +36,7 @@ The id is the name of the user on Discogs.
 That page is the whole app for its owner, and [a page that only reads](#the-shared-collection) for each other reader.
 
 The page reads the records and the folders on the server before it renders, so the first paint is the settled page.
-It then has the name of the folder or of the artist in the title (`src/hooks/use-server-lists.tsx`), and the drawer of the record that the address opens.
+It then has the name of the folder or of the artist in the title (`src/hooks/use-server-lists.tsx`), and the viewer of the record that the address opens.
 
 The server keeps the lists for its owner in memory for three hours, so the page does not wait for Discogs (`src/server/collection.ts`).
 The browser then reads them again when the page opens, and a change on Discogs then shows a moment after the page.
@@ -88,7 +88,7 @@ A second, lazy copy in the hidden Grid can remove the image from the WebKit cach
 The next page load can then show an empty sleeve before the cover.
 The phone list uses a `picture` and a preload with a media query for each visible cover.
 On a wide screen, the browser selects a local pixel for the hidden phone picture.
-The Grid gives `LightboxTrigger` the opposite query, so the hidden Grid requests no viewer thumbnails on a phone.
+The Grid uses that query for its cover and a local pixel on a phone.
 On a phone, the list scrolls with the page like the wall, so a tap on the status bar can return to the top.
 Each record keeps its button, accessible name, and space on the page (`src/components/collection/phone-list.tsx`).
 The server draws the first group and the groups in view at the last scroll, including their pictures, text, and stars.
@@ -96,7 +96,7 @@ After hydration, the list also draws groups near the screen.
 The page names the views "Grid" and "List", and the cookie of the settings names them `wall` and `list`.
 An older cookie names the list `grid`.
 The setting "Show as" picks what the two views show of each record: its cover, or [the disc itself](#the-drawing-of-a-record).
-On a wide screen, a press on a cover of the list opens the viewer, and a press on a disc opens the record.
+A press on the picture or on the row opens the same album viewer.
 On a phone, a row of the list has the title, the artist, and the stars, each on a line of its own.
 A record with no stars has two lines.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
@@ -109,14 +109,16 @@ With no cookie, the first covers load before the others.
 `CoverArt` asks the browser to decode a visible picture with the page.
 It checks for a failed image on mount and listens for later errors in the capture phase.
 Thus Next does not set the image address again to repeat a missed error.
-The drawer of a record loads in idle time.
+The viewer of a record loads in idle time.
 On wide screens the Grid does too.
-A press on a record starts the load of the drawer as soon as the finger touches the wall or the list.
+A press on a record starts the load of the viewer as soon as the finger touches the wall or the list.
 Only the click opens the record, so a scroll or a long press does not open it.
-When the reader opens a record, the drawer can show it as soon as its code is ready.
+When the reader opens a record, the viewer can show it as soon as its code is ready.
 It need not wait for Next to update the address.
-When Next finishes the history update, the drawer follows the latest address.
-The record drawer uses `dim="backdrop"` so that it can open, move and close without a filter on the collection.
+When Next finishes the history update, the viewer follows the latest address.
+The viewer uses `Lightbox` from `ui`.
+It raises the cover from the wall or the row and returns it there on close.
+With no thumbnail, or with reduced motion, the cover fades in place.
 The edit drawer keeps the usual page dim for the keyboard.
 A page that starts in the Grid, or with an open record, loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
@@ -147,7 +149,7 @@ The selection ends with "Done" or with a change of the filter, the folder, or th
 A successful move or removal ends only the selection that started it.
 It stays when the user lets go of the last record.
 
-The first fact of an album of the catalog is the choice of its pressing (`src/components/release-drawer/pressing-field.tsx`).
+The choice of the pressing stays above the Add button (`src/components/release-viewer/pressing-field.tsx`).
 It is there from the start, also for an album with one pressing, so the page does not move when the other pressings load.
 While they load, the open list ends with a loader.
 
@@ -171,16 +173,10 @@ An album opens on the pressing that the collection has, when the search or the s
 Beside the button, a link opens the copy of the user, also when that copy is another pressing.
 After a scan that matches one album, an add goes back to the camera for the next sleeve.
 
-An open record shows its facts, and its menu edits, moves, or removes the record.
-On a phone, the facts end with the genres and the rating, and "Show more" has the others (`src/components/record-view/record-facts.tsx`).
-On a tablet, the facts are beside the cover, and they start and end with it (`src/components/record-view/cover-facts.tsx`).
-Equal gaps take the room between them, and when they do not fit, "Show more" has the last line.
-Fewer than five facts keep their small gaps.
-On a phone, for a record with no stars, the row "Rating" is the first item of "Show more".
-It stays there while the record is open, so the first press on a star does not move the stars.
-"Show more" always hides two or more items: when it would hide one, that item shows and the button does not.
-An album of the catalog has the genres after these, because they load last.
-Their row is there from the start, so they add no row over the tracks.
+The title and the artist are under the cover.
+The button "Record details" beside them shows all the facts in place of the tracks.
+"Show tracks" returns to the same place in the list.
+The menu of the owner edits, moves, or removes the record.
 A press on a star of the row "Rating" starts a save at once.
 Discogs rates the release and not the copy, so two copies of a pressing have one rating.
 The form is in `src/components/edit-drawer`, and it has only the two conditions and the notes, which are the three fields that Discogs gives each collection.
@@ -194,25 +190,16 @@ The limit of Discogs holds, so an edit of more than about 40 records takes longe
 ## The tracks
 
 The collection has no tracks.
-The drawer of a record reads its pressing from the catalog, and the server keeps the answer for an hour.
+The viewer of a record reads its pressing from the catalog, and the server keeps the answer for an hour.
 If the read fails, a message takes the place of the tracks, and Retry reads them again.
-When a pressing lists no tracks, the drawer shows the tracks of its master on Discogs, if it has one.
+When a pressing lists no tracks, the viewer shows the tracks of its master on Discogs, if it has one.
 The server keeps these tracks for an hour from the start of the master read.
 Other pressings of the same master can use that read, but they do not extend the hour.
 
-On a wide screen, the tracks are beside the cover and spread over its height (`src/components/record-view`).
-When two or more do not fit, "Show more" has the last line.
-When only the last one does not fit, it goes past the cover.
-Fewer than five tracks that fit keep their small gaps, and start at the top.
-On a phone and a tablet, the tracks are the last part of the album, and each one shows.
-A tablet has them in two columns.
-In each row, the place of the length is as wide as the longest one of the list, so a title never goes into it.
-
-A drawer can open before its tracks are there, for example from a link to a record, and then they do not move it.
-On a wide screen, their column is not higher than the cover.
-It is higher when a first title is too high for the cover, or when only the last track does not fit.
-On a tablet, the drawer grows with them.
-On a phone, an open record or album has its full height from the start (`src/components/album-panel`), and a longer list scrolls.
+The tracks follow the artist in one list at each width (`src/components/record-view`).
+The list scrolls on its own, so a swipe in the list does not close the viewer.
+The cover and the credit keep their place while the tracks load.
+The longest duration sets the width of the last column, also for a row with no duration.
 
 ## The shared collection
 
@@ -281,10 +268,10 @@ The first search with text keeps each title, artist and catalog number in lower 
 A search by the start of a catalog number uses the same text without spaces or hyphens.
 A change to a record replaces it, so the search reads its new text.
 
-A pick shows in the search, in the place of the results, with "Search >" before its title and its artist.
-"Search" goes back to the same results, at the same scroll place.
-An album of the catalog comes from `src/components/release-drawer`, and a record of the collection from `src/components/record-drawer`.
-Each has the same parts in the search as in its drawer (`src/components/album-panel`).
+A pick opens the album viewer over the search.
+The results stay in place, so a close returns to the same query, scope and scroll position.
+The catalog adds the choice of pressing and the actions of the collection to the viewer (`src/components/release-viewer`).
+A pick of an owned copy then shows the record in the same viewer (`src/components/album-viewer`).
 The address does not name a record that shows in the search.
 
 People write the color of the vinyl in the free text of a format, such as `Red Marble`, and `src/utilities/vinyl-color.ts` finds the texts that name one.
@@ -320,7 +307,8 @@ Safari has no barcode reader of its own, so [`zxing-wasm`](https://github.com/Se
 The decoder loads on the first scan, from the app and not from the CDN that the library names by default.
 A browser gives the camera only to a page on HTTPS or on `localhost`.
 
-A scan that matches one album opens it over the scanner, and an add there goes back to the camera.
+A scan that matches one album pauses the camera and fades the album in over the scanner.
+A close or an add returns to the camera.
 A scan that matches none, or more than one, goes on in the search.
 When the reader leaves the scanner, the browser stops the lookup unless the search still needs it.
 

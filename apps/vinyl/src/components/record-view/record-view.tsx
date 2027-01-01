@@ -1,78 +1,68 @@
+'use client'
+
+import { Info, ListMusic } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { cn } from 'ui/core'
-import { Heading } from 'ui/heading'
-import { Lightbox, LightboxTrigger } from 'ui/lightbox'
-import { Columns, ColumnsItem } from 'ui/structure/columns'
-import { Stack } from 'ui/structure/stack'
-import type { RecordCover } from '../../types'
-import { coverPhoto } from '../../utilities/cover-photo'
-import { COVER_EDGE, CoverArt } from '../cover-art'
-
-/** The cover, which opens in the viewer. A record with none has an empty sleeve. */
-function CoverViewer({ cover, title }: { cover?: RecordCover; title: string }) {
-	if (cover === undefined) return <CoverArt className="aspect-square w-full" />
-
-	return (
-		<Lightbox photos={[coverPhoto(cover, title, 'url')]} aria-label="Cover" closable>
-			<LightboxTrigger className={cn('aspect-square w-full rounded-xs', COVER_EDGE)} />
-		</Lightbox>
-	)
-}
-
-/**
- * The tracks under their heading. On a phone and a tablet, they are the last part. On a wide
- * screen, they are beside the cover and not higher than it, so tracks that load after the
- * drawer opens do not move it. Two things do: a first title that is too high for the cover,
- * and a last track that alone does not fit under the others.
- */
-function TracksBox({ children }: { children: ReactNode }) {
-	return (
-		<Stack gap="md" className="max-lg:order-last md:max-lg:col-span-full lg:@container">
-			<Heading level={3} className="text-base/6">
-				Tracks
-			</Heading>
-
-			<div>{children}</div>
-		</Stack>
-	)
-}
+import { useState } from 'react'
+import { useScrollRegion } from 'ui/hooks'
+import { IconButton } from 'ui/icon-button'
+import { Flex } from 'ui/structure/flex'
 
 /** Props for {@link RecordView}. */
 export type RecordViewProps = {
 	title: string
-	cover?: RecordCover
-	/** The tracks, or why they do not show. With `null`, the details take their place. */
+	artist: ReactNode
+	menu?: ReactNode
 	tracks: ReactNode
-	/** The details: what tells the record apart, and its facts. */
+	footer?: ReactNode
+	/** The facts of the record or pressing. */
 	children: ReactNode
 }
 
-/**
- * The body of an album or a record: its cover, its tracks, and its details.
- *
- * On a wide screen, the tracks are beside the cover, and the details are on the
- * right. On a tablet, the details are beside the cover, and the tracks are under the two.
- * On a phone, the details are under the cover, so a long list of tracks does not hide them.
- */
-export function RecordView({ title, cover, tracks, children }: RecordViewProps) {
-	const trackless = tracks === null
+const SCROLLER =
+	'scroll-fade-block min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 focus-visible:outline-offset-[-2px]'
 
+/** The credit stays below the sleeve. Keep the list mounted so a look at the facts keeps the scroll. */
+export function RecordView({ title, artist, menu, tracks, children, footer }: RecordViewProps) {
+	const [details, setDetails] = useState(false)
+	const list = useScrollRegion({ label: 'Tracklist' })
+	const facts = useScrollRegion({ label: 'Record details' })
 	return (
-		<Columns columns={{ initial: 1, md: 2, lg: 3 }} gap="xl" align="start">
-			<ColumnsItem span={{ initial: 1, lg: trackless ? 1 : 2 }} className="max-lg:contents">
-				<Columns
-					columns={{ initial: 1, lg: trackless ? 1 : 2 }}
-					gap="xl"
-					align="start"
-					className="max-lg:contents"
+		<>
+			<Flex
+				align="center"
+				gap="sm"
+				className="max-h-[40%] items-center-safe shrink-0 overflow-y-auto py-4 [@media(max-height:500px)]:py-2"
+			>
+				<div className="min-w-0 grow wrap-anywhere">
+					<h2 className="text-xl/6 font-semibold">{title}</h2>
+					<div className="mt-1 text-zinc-500 dark:text-zinc-400">{artist}</div>
+				</div>
+				<IconButton
+					variant="bare"
+					aria-label={details ? 'Show tracks' : 'Record details'}
+					icon={details ? ListMusic : Info}
+					onClick={() => setDetails(!details)}
+				/>
+				{menu}
+			</Flex>
+			<div ref={list} hidden={details} className={SCROLLER}>
+				<h3 className="sr-only">Tracks</h3>
+				{tracks}
+			</div>
+			{details && (
+				<div ref={facts} className={SCROLLER}>
+					{children}
+				</div>
+			)}
+			{footer && (
+				<Flex
+					direction="col"
+					gap="sm"
+					className="max-h-[45%] shrink-0 overflow-y-auto border-t border-white/15 py-3 [@media(max-height:500px)]:py-1"
 				>
-					<CoverViewer cover={cover} title={title} />
-
-					{!trackless && <TracksBox>{tracks}</TracksBox>}
-				</Columns>
-			</ColumnsItem>
-
-			{children}
-		</Columns>
+					{footer}
+				</Flex>
+			)}
+		</>
 	)
 }

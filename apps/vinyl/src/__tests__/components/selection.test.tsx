@@ -655,22 +655,18 @@ it.each(['pointerCancel', 'pointerUp'] as const)(
 	},
 )
 
-it('has no viewer on the covers of the rows while the user selects', async () => {
+it('a press on the row cover selects while the user selects and opens after Done', () => {
 	setup()
-
-	const viewer = { name: 'Cover of Kid A' }
-
-	const cover = await screen.findByRole('button', viewer)
-
-	fireEvent.load(cover.querySelector('img') as HTMLImageElement)
-
+	const cover = screen.getByText('Kid A').closest('tr')?.querySelector('img')
+	if (!cover) throw new Error('Missing cover')
 	select('Amnesiac')
+	fireEvent.click(cover)
+	expect(bar()).toHaveAccessibleName('2 records selected')
 
-	expect(screen.queryByRole('button', viewer)).not.toBeInTheDocument()
-
+	expect(window.location.search).toBe('')
 	press('Done')
-
-	expect(await screen.findByRole('button', viewer)).toBeInTheDocument()
+	fireEvent.click(cover)
+	expect(window.location.search).toContain('record=')
 })
 
 it('selects a cover with its circle, and tells the state', () => {

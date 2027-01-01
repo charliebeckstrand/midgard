@@ -33,7 +33,7 @@ export type RecordGridProps = {
 	/** Gives the subtitle of a record. A sort with no subtitles leaves it out. */
 	section?: RecordSection
 	/** Fires with the id of the record that the user opens. */
-	onOpen: (id: string) => void
+	onOpen: (id: string, trigger: HTMLElement) => void
 	/** The records that the user selects. A shared page has none, and so no checkboxes. */
 	selection?: RecordSelection
 	/** The column manager is open. */
@@ -65,7 +65,7 @@ export function RecordGrid({
 
 	const isShared = useSharedId() !== undefined
 
-	const recordColumns = gridColumns(settings, folders, selection?.active).filter(
+	const recordColumns = gridColumns(settings, folders).filter(
 		({ id }) => !isShared || id !== PRIVATE_KEY,
 	)
 
@@ -81,7 +81,9 @@ export function RecordGrid({
 			getKey={({ id }) => id}
 			rowLabel={({ title }) => title}
 			rowSection={section}
-			onRowClick={({ id }) => (selection?.active ? selection.toggle(id) : onOpen(id))}
+			onRowClick={({ id }, event) =>
+				selection?.active ? selection.toggle(id) : onOpen(id, event.currentTarget)
+			}
 			selection={
 				selection && {
 					value: selected,

@@ -21,20 +21,22 @@ it.each<[string, ComponentProps<typeof RecordFacts>['record'], string[]]>([
 	expect(screen.queryByRole('button')).toBeNull()
 })
 
-it('hides two facts after the stars on a phone', () => {
+it('shows secondary facts together on a phone', () => {
 	render(<RecordFacts record={{ label: 'XL', catalogNumber: 'XLLP324', format: '12-inch' }} />)
 
-	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual(['Label'])
+	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual([
+		'Label',
+		'Number',
+		'Format',
+	])
 
-	expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument()
+	expect(screen.queryByRole('button')).toBeNull()
 })
 
 it('has the color after the format', () => {
 	render(
 		<RecordFacts record={{ label: 'XL', format: '7-inch', color: 'Red', pressing: 'Reissue' }} />,
 	)
-
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
 
 	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual([
 		'Label',
@@ -59,14 +61,10 @@ it.each([
 	expect(await screen.findByRole('tooltip')).toHaveTextContent(detail)
 })
 
-it('has a rating with no stars as the first fact that a phone hides', () => {
+it('keeps the rating ahead of the format when there are no stars', () => {
 	const facts = () => screen.getAllByRole('term').map(({ textContent }) => textContent)
 
-	render(<RecordFacts record={{ label: 'XL', format: '12-inch' }} rating="No stars" unrated />)
-
-	expect(facts()).toEqual(['Label'])
-
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+	render(<RecordFacts record={{ label: 'XL', format: '12-inch' }} rating="No stars" />)
 
 	expect(facts()).toEqual(['Label', 'Rating', 'Format'])
 })
