@@ -1,5 +1,6 @@
 'use client'
 
+import { RotateCw } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useSearchParams } from 'next/navigation'
 import type { ReactNode, RefObject } from 'react'
@@ -17,6 +18,7 @@ import {
 	useState,
 } from 'react'
 import type { Seed } from 'shared/queries'
+import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { cn } from 'ui/core'
 import {
@@ -26,6 +28,7 @@ import {
 	useIntentLoad,
 	useMediaQuery,
 } from 'ui/hooks'
+import { Icon } from 'ui/icon'
 import type { GridHandle } from 'ui/modules/grid'
 import { MotionRoot } from 'ui/primitives/motion'
 import { Flex } from 'ui/structure/flex'
@@ -33,6 +36,7 @@ import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useToast } from 'ui/toast'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
+import { useFailedRefresh } from '../../hooks/use-failed-refresh'
 import { useHoldToSelect } from '../../hooks/use-hold-to-select'
 import { useKeptPlace } from '../../hooks/use-kept-place'
 import { useRecordSelection } from '../../hooks/use-record-selection'
@@ -239,9 +243,13 @@ export function Collection({
 	folders: storedFolders,
 	shareId,
 }: CollectionProps) {
-	const { data: records } = useRecords(storedRecords)
+	const records = useRecords(storedRecords)
 
-	const { data: folders } = useFolders(storedFolders)
+	const folders = useFolders(storedFolders)
+
+	const failed = [useFailedRefresh(records), useFailedRefresh(folders)].filter(
+		(list) => list !== undefined,
+	)
 
 	const address = useCollectionAddress()
 
@@ -260,25 +268,55 @@ export function Collection({
 
 	const page = useRef<HTMLDivElement>(null)
 
-	if (records.length === 0) return <EmptyCollection />
+	function retry() {
+		// A successful read removes the button.
+		page.current?.focus({ preventScroll: true })
+
+		for (const list of failed) void list.refetch({ cancelRefetch: false })
+	}
 
 	return (
 		<div ref={page} tabIndex={-1} className="flex min-h-0 grow flex-col outline-none">
-			{/* The drawer is before the records, so the browser parses it before its first paint. */}
-			<OpenRecord
-				page={page}
-				record={openId === null ? undefined : records.find((record) => record.id === openId)}
-				onClose={address.closeRecord}
-			/>
+			{failed.length > 0 && (
+				<Alert severity="warning" icon={false} className="mx-6 mb-4 w-auto shrink-0">
+					<Flex justify="between" align="center" gap="md">
+						<span>Collection refresh failed.</span>
 
-			<CollectionBody
-				page={page}
-				records={records}
-				folders={folders}
-				address={address}
-				openRecord={openRecord}
-				shareId={shareId}
-			/>
+						<Button
+							type="button"
+							prefix={<Icon icon={<RotateCw />} />}
+							loading={failed.some((list) => list.fetchStatus !== 'idle')}
+							onClick={retry}
+						>
+							Retry
+						</Button>
+					</Flex>
+				</Alert>
+			)}
+
+			{records.data.length === 0 ? (
+				<EmptyCollection />
+			) : (
+				<>
+					{/* The drawer is before the records, so the browser parses it before its first paint. */}
+					<OpenRecord
+						page={page}
+						record={
+							openId === null ? undefined : records.data.find((record) => record.id === openId)
+						}
+						onClose={address.closeRecord}
+					/>
+
+					<CollectionBody
+						page={page}
+						records={records.data}
+						folders={folders.data}
+						address={address}
+						openRecord={openRecord}
+						shareId={shareId}
+					/>
+				</>
+			)}
 		</div>
 	)
 }

@@ -44,6 +44,11 @@ If two tabs refresh the same list at the same time, one server process can use o
 Each edit makes the server drop the lists, so the next page after it waits for Discogs.
 The browser reads the lists again each 30 minutes, because the terms of Discogs let no page show data that is older than six hours.
 
+If a refresh of the records or folders fails, the page keeps the last list and shows one warning above the collection.
+The owner or a visitor can select Retry to read only the lists that failed.
+A local edit does not clear the warning.
+The warning goes away when both lists recover, also after an automatic refresh.
+
 A change of the open record alone leaves the wall or list in place, so the page skips the filter and the sort.
 The address names a record that opens from the page, as `?record={id}`, so Back closes it (`src/components/collection/collection.tsx`).
 It can also name an artist, as `?artist={id}` with the id of Discogs, and then the page shows the records of that artist.

@@ -7,6 +7,7 @@ import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
+import { fetchFolders } from '../../api/folders-api'
 import { fetchRecords, removeRecords, saveRecord } from '../../api/records-api'
 import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
@@ -15,9 +16,14 @@ import { FolderActionsProvider } from '../../components/folder-actions'
 import '../../components/record-drawer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { catalogKeys } from '../../queries/catalog-queries'
+import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { FOLDERS, makeCover, makeRecord, makeRelease } from '../fixtures'
+
+vi.mock('../../api/folders-api', () => ({
+	fetchFolders: vi.fn(),
+}))
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
@@ -58,6 +64,10 @@ const blues = makeRecord({
 
 beforeEach(() => {
 	window.history.replaceState(null, '', '/')
+
+	vi.mocked(fetchRecords).mockReset()
+
+	vi.mocked(fetchFolders).mockReset()
 
 	vi.mocked(fetchRelease).mockReset().mockResolvedValue(makeRelease())
 
@@ -105,6 +115,112 @@ it('shows the cover, the title, and the artist of each record', () => {
 	expect(second).toHaveTextContent('Pastel BluesNina Simone')
 
 	expect(second?.querySelector('img')).toBeNull()
+})
+
+it('keeps the records during a failed refresh and retries only that list', async () => {
+	let finish = (_records: VinylRecord[]) => {}
+
+	vi.mocked(fetchRecords)
+		.mockRejectedValueOnce(new Error('down'))
+		.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+		)
+
+	const { client } = setup([rainbows])
+
+	await act(() => client.invalidateQueries({ queryKey: recordKeys.list }))
+
+	const alert = await screen.findByRole('alert')
+
+	expect(alert).toHaveTextContent('Collection refresh failed.')
+
+	const retry = within(alert).getByRole('button', { name: 'Retry' })
+
+	retry.focus()
+
+	fireEvent.click(retry)
+
+	expect(alert.parentElement).toHaveFocus()
+
+	await waitFor(() => expect(retry).toHaveAttribute('aria-busy', 'true'))
+
+	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeInTheDocument()
+
+	fireEvent.click(retry)
+
+	finish([blues])
+
+	expect(await screen.findByRole('link', { name: /Pastel Blues/ })).toBeInTheDocument()
+
+	expect(screen.queryByRole('alert')).toBeNull()
+
+	expect(fetchRecords).toHaveBeenCalledTimes(2)
+
+	expect(fetchFolders).not.toHaveBeenCalled()
+})
+
+it('keeps one warning until both lists recover, also on an automatic refresh', async () => {
+	vi.mocked(fetchRecords).mockRejectedValueOnce(new Error('down')).mockResolvedValueOnce([blues])
+
+	vi.mocked(fetchFolders)
+		.mockRejectedValueOnce(new Error('down'))
+		.mockRejectedValueOnce(new Error('down'))
+		.mockResolvedValueOnce(FOLDERS)
+
+	const { client } = setup([rainbows])
+
+	await act(() => client.invalidateQueries())
+
+	fireEvent.click(within(await screen.findByRole('alert')).getByRole('button', { name: 'Retry' }))
+
+	expect(await screen.findByRole('link', { name: /Pastel Blues/ })).toBeInTheDocument()
+
+	expect(screen.getByRole('alert')).toBeInTheDocument()
+
+	expect(fetchFolders).toHaveBeenCalledTimes(2)
+
+	await act(() => client.invalidateQueries({ queryKey: folderKeys.list }))
+
+	await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
+
+	expect(fetchRecords).toHaveBeenCalledTimes(2)
+})
+
+it('keeps the warning after a local folder edit until the folder list refreshes', async () => {
+	let finish = (_folders: typeof FOLDERS) => {}
+
+	vi.mocked(fetchFolders)
+		.mockRejectedValueOnce(new Error('down'))
+		.mockReturnValueOnce(
+			new Promise((resolve) => {
+				finish = resolve
+			}),
+		)
+
+	const { client, update } = setup()
+
+	await act(() => client.invalidateQueries({ queryKey: folderKeys.list }))
+
+	await screen.findByRole('alert')
+
+	// A rename changes one folder in the cache without a read of the others.
+	client.setQueryData(folderKeys.list, [{ id: 'office', name: 'Studio' }])
+
+	update()
+
+	const retry = screen.getByRole('button', { name: 'Retry' })
+
+	fireEvent.click(retry)
+
+	await waitFor(() => expect(retry).toHaveAttribute('aria-busy', 'true'))
+
+	expect(fetchRecords).not.toHaveBeenCalled()
+
+	finish(FOLDERS)
+
+	await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 })
 
 it('moves the backdrop of the record drawer during the opening slide', async () => {
