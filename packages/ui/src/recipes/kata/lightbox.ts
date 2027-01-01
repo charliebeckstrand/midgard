@@ -64,7 +64,7 @@ const close = [
 	'in-[[data-zoomed]~*]:bg-zinc-900/90',
 ]
 
-/** The timing of that move. */
+/** The timing of `makeRoom`, and of the actions, which move against it. */
 const roomTransition =
 	'transition-[translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
 

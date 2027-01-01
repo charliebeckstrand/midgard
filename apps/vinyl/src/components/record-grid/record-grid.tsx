@@ -103,7 +103,7 @@ export function RecordGrid({
 							: clearedSort(sort),
 					})
 				},
-				// The header of the page has the sort menu.
+				// The foot of the page has the sort menu.
 				toolbar: false,
 			}}
 			columnManager={{

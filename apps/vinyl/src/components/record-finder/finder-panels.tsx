@@ -51,7 +51,7 @@ export function FinderPanels({
 
 	// One visit to the scanner. The camera still reads while the scanner slides out,
 	// so the end of the visit refuses a later barcode. It also drops the lookup of
-	// the last one, whose record must not open over the page or the search.
+	// the last one and the album that it matched, which must not open over the page or the search.
 	useEffect(() => {
 		if (view !== 'scan') return
 
@@ -65,6 +65,8 @@ export function FinderPanels({
 			setFinding(false)
 
 			setAddedId(null)
+
+			setScanned(null)
 		}
 	}, [view])
 

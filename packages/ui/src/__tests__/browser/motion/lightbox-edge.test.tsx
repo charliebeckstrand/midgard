@@ -1,12 +1,19 @@
-import { beforeAll, expect, it, onTestFinished } from 'vitest'
+import { beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { page } from 'vitest/browser'
-import { Lightbox, LightboxEdge } from '../../../components/lightbox'
+import {
+	Lightbox,
+	LightboxActions,
+	LightboxAside,
+	LightboxEdge,
+} from '../../../components/lightbox'
 import { getSlot, present, renderUI, screen } from '../../helpers'
-import { fieldPhoto } from '../helpers/lightbox'
+import { fieldPhoto, viewerTweens } from '../helpers/lightbox'
+import { waitForNoTween } from '../helpers/motion-frame'
 
 /**
- * The moves of a `LightboxEdge` and of the photo: the edge comes out and goes back while the two
- * fly, and it waits for a photo that fades in.
+ * The moves of the details of a `Lightbox` and of the photo: the edge comes out and goes back while
+ * the two fly, it waits for a photo that fades in, and it follows a swipe. A close stops the move
+ * that makes room for an aside.
  *
  * Rides the real browser because jsdom runs no animation.
  */
@@ -16,7 +23,7 @@ beforeAll(() => page.viewport(1280, 800))
 const nextFrame = () => new Promise(requestAnimationFrame)
 
 /** The viewer with an edge, closed with an `index` of `null`. */
-const viewer = (index: number | null, thumbnail?: HTMLImageElement) => (
+const viewer = (index: number | null, thumbnail?: HTMLImageElement, aside = false) => (
 	<Lightbox
 		photos={[fieldPhoto('white')]}
 		index={index}
@@ -24,9 +31,17 @@ const viewer = (index: number | null, thumbnail?: HTMLImageElement) => (
 			thumbnail,
 			fallback: 'No photo',
 			content: (
-				<LightboxEdge>
-					<span>Record</span>
-				</LightboxEdge>
+				<>
+					<LightboxEdge className="isolate">
+						<span>Record</span>
+					</LightboxEdge>
+
+					<LightboxActions>
+						<button type="button">Menu</button>
+					</LightboxActions>
+
+					{aside && <LightboxAside onClose={() => {}}>Tracks</LightboxAside>}
+				</>
 			),
 		}}
 	/>
@@ -56,7 +71,7 @@ function getMoves() {
 		}
 	}
 
-	return { stage, edge, read }
+	return { stage, photo, edge, read }
 }
 
 it('comes out and goes back while it flies with the photo', async () => {
@@ -73,6 +88,9 @@ it('comes out and goes back while it flies with the photo', async () => {
 	const { edge, read } = getMoves()
 
 	const first = read()
+
+	// A class of the caller comes with those of the edge.
+	expect(getComputedStyle(edge)).toMatchObject({ isolation: 'isolate', position: 'absolute' })
 
 	const opening = [first]
 
@@ -122,4 +140,82 @@ it('waits for a photo with no thumbnail, which fades in', async () => {
 	expect(read().hidden).toBeGreaterThan(0.5)
 
 	await expect.poll(() => read().hidden).toBe(0)
+})
+
+it('follows the photo of a swipe to close', async () => {
+	renderUI(viewer(0))
+
+	const { stage, read } = getMoves()
+
+	await waitForNoTween(viewerTweens)
+
+	vi.spyOn(stage, 'setPointerCapture').mockImplementation(() => {})
+
+	const rest = read()
+
+	for (const [type, dy] of [
+		['pointerdown', 0],
+		['pointermove', 20],
+		['pointermove', 200],
+	] as const) {
+		stage.dispatchEvent(
+			new PointerEvent(type, {
+				bubbles: true,
+				cancelable: true,
+				pointerId: 1,
+				pointerType: 'touch',
+				isPrimary: true,
+				buttons: 1,
+				clientX: 400,
+				clientY: 200 + dy,
+			}),
+		)
+	}
+
+	const held = read()
+
+	// The photo is smaller under the finger, and the edge is still against it.
+	expect(held.width).toBeLessThan(rest.width)
+
+	expect(held.gap).toBeNear(0, 1)
+})
+
+it('holds the move that makes room for an aside from the close on, and ends it on a reopen', async () => {
+	const { rerender } = renderUI(viewer(0))
+
+	await waitForNoTween(viewerTweens)
+
+	const { edge, photo } = getMoves()
+
+	const moving = [
+		present(photo.closest<HTMLElement>('[data-offset="0"]')?.parentElement, 'the track'),
+		present(edge.parentElement, 'the layer of the edge'),
+		getSlot(document, 'lightbox-details'),
+		getSlot(document, 'lightbox-actions'),
+	]
+
+	const read = () => moving.map((element) => getComputedStyle(element).translate)
+
+	const before = read()
+
+	rerender(viewer(0, undefined, true))
+
+	while (read().some((translate, at) => translate === before[at])) await nextFrame()
+
+	rerender(viewer(null, undefined, true))
+
+	const held = read()
+
+	for (let frame = 0; frame < 5; frame++) {
+		await nextFrame()
+
+		expect(read()).toEqual(held)
+	}
+
+	rerender(viewer(0, undefined, true))
+
+	await waitForNoTween(viewerTweens)
+
+	// Each part goes on to its place beside the aside.
+	for (const [at, translate] of read().entries()) expect(translate).not.toBe(held[at])
 })

@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from 'react'
 import { createPortal } from 'react-dom'
+import { cn } from '../../core/cn'
 import { k } from '../../recipes/kata/lightbox'
 import { useLightboxEdgeLayer } from './context'
 
@@ -22,11 +23,11 @@ export type LightboxEdgeProps = ComponentProps<'div'>
  * box is a size container with the height of the photo, so `100cqh` is the side of the photo.
  * It takes no press, so give each control in it `pointer-events-auto`.
  */
-export function LightboxEdge({ children, ...props }: LightboxEdgeProps) {
+export function LightboxEdge({ className, children, ...props }: LightboxEdgeProps) {
 	const layer = useLightboxEdgeLayer()
 
 	const box = (
-		<div {...props} data-slot="lightbox-edge" className={edge.base}>
+		<div {...props} data-slot="lightbox-edge" className={cn(edge.base, className)}>
 			<div className={edge.content}>{children}</div>
 		</div>
 	)

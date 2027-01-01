@@ -795,6 +795,39 @@ describe('a scan', () => {
 
 		expect(scanner).toMatchObject({ open: false, finding: false })
 	})
+
+	it('drops the album of the scan when the shortcut opens the search over it', async ({
+		signal,
+	}) => {
+		setup()
+
+		await scan()
+
+		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+		expect(scanner.paused).toBe(true)
+
+		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		const field = await screen.findByRole('combobox', { name: 'Search' })
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'In Rainbows' })).toBeNull())
+
+		vi.mocked(searchCatalog).mockResolvedValue([makeAlbum({ id: 'other', title: 'Rumours' })])
+
+		typeAndSettle(field, 'rumours', signal)
+
+		fireEvent.click(await screen.findByRole('option', { name: /Rumours/ }))
+
+		expect(screen.getByRole('dialog', { name: 'Rumours' })).toBeInTheDocument()
+
+		// One press closes the album of the search.
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rumours' })).toBeNull())
+
+		expect(scanner.paused).toBe(false)
+	})
 })
 
 it('shows the record of the collection in the search, from its album', async ({ signal }) => {
