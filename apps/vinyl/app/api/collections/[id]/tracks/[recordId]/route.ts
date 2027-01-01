@@ -1,6 +1,6 @@
 import { readSharedCollection } from '@/server/collection'
 import { getRelease } from '@/server/discogs-catalog'
-import { answer } from '@/server/routes'
+import { answer, mustWait } from '@/server/routes'
 
 /**
  * The tracks of one record of a shared collection. It needs no session. The
@@ -8,12 +8,14 @@ import { answer } from '@/server/routes'
  * the rest of the catalog.
  */
 export async function GET(
-	_request: Request,
+	request: Request,
 	{ params }: { params: Promise<{ id: string; recordId: string }> },
 ) {
 	const { id, recordId } = await params
 
 	return answer(async () => {
+		if (mustWait(request)) return undefined
+
 		const shared = await readSharedCollection(id)
 
 		const record = shared?.records.find((one) => one.id === recordId)

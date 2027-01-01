@@ -2,9 +2,8 @@
 
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Button } from 'ui/button'
 import { cn } from 'ui/core'
-import { Drawer, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
+import { Drawer, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
 import { Flex } from 'ui/structure/flex'
 import type { ScanGate } from '../../utilities/scan-gate'
 import { createScanGate } from '../../utilities/scan-gate'
@@ -29,6 +28,17 @@ const CORNERS = [
 	'top-0 right-0 rounded-tr-2xl border-t-4 border-r-4',
 	'bottom-0 left-0 rounded-bl-2xl border-b-4 border-l-4',
 	'right-0 bottom-0 rounded-br-2xl border-r-4 border-b-4',
+]
+
+/**
+ * Dark glass. The page shows through it, blurred, until the picture of the camera covers it.
+ * The tint keeps the white text readable over a light page. The glass is opaque for a reader
+ * who asks for less transparency, and under forced colors.
+ */
+const GLASS = [
+	'backdrop-blur-lg dark:bg-black/70',
+	'dark:[@media(prefers-reduced-transparency:reduce)]:bg-black',
+	'dark:forced-colors:bg-[Canvas]',
 ]
 
 /** Props for {@link Viewfinder}. */
@@ -125,8 +135,6 @@ export type BarcodeScannerProps = {
 	paused: boolean
 	/** Fires with the digits of a barcode that comes into the view of the camera. */
 	onScan: (barcode: string) => void
-	/** Fires when the reader wants to type instead. */
-	onSearch: () => void
 	/** What shows under the picture, such as the last record that a scan added. */
 	children?: ReactNode
 }
@@ -135,7 +143,6 @@ export type BarcodeScannerProps = {
 export function BarcodeScanner({
 	open,
 	onOpenChange,
-	onSearch,
 	children,
 	...viewfinder
 }: BarcodeScannerProps) {
@@ -149,7 +156,7 @@ export function BarcodeScanner({
 
 	return (
 		<Drawer open={open} onOpenChange={onOpenChange}>
-			<DrawerPanel height="full" footer={false} className="dark isolate bg-black text-white">
+			<DrawerPanel height="full" footer={false} className={cn('dark isolate text-white', GLASS)}>
 				{/* Over the shadow of the frame, which dims the picture and not the controls. */}
 				<DrawerHeader closable className="relative z-10">
 					<DrawerTitle>Scan</DrawerTitle>
@@ -158,10 +165,6 @@ export function BarcodeScanner({
 				<Viewfinder {...viewfinder} gate={gate} />
 
 				{children}
-
-				<DrawerFooter className="relative z-10 justify-center">
-					<Button onClick={onSearch}>Search instead</Button>
-				</DrawerFooter>
 			</DrawerPanel>
 		</Drawer>
 	)

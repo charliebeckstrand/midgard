@@ -3,8 +3,9 @@
 import { useState } from 'react'
 import { useAlbum, useRelease } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
-import type { Album, Pressing, VinylRecord } from '../../types'
+import type { Album, Pressing } from '../../types'
 import { singleId } from '../../utilities/is-id'
+import { openingPressing } from '../../utilities/opening-pressing'
 import { sortPressings } from '../../utilities/pressing-text'
 import { readerCountry } from '../../utilities/reader-country'
 
@@ -20,13 +21,6 @@ function joinPressings(full: Album, album: Album, chosen: Pressing | undefined):
 	if (chosen && !pressings.has(chosen.id)) pressings.set(chosen.id, chosen)
 
 	return [...pressings.values()]
-}
-
-/** The first owned pressing in match order, or the first match when the reader owns none. */
-function preferredPressing(matches: readonly Pressing[], held: readonly VinylRecord[] | undefined) {
-	const owned = new Set(held?.map(({ releaseId }) => releaseId))
-
-	return matches.find(({ id }) => owned.has(id)) ?? matches[0]
 }
 
 /**
@@ -51,7 +45,7 @@ export function usePressing(album: Album | undefined, scanned: boolean) {
 
 	const held = useHeldRecords()
 
-	const id = chosen?.id ?? preferredPressing(matches, held)?.id ?? ''
+	const id = chosen?.id ?? openingPressing(album?.pressings ?? [], held)?.id ?? ''
 
 	const sameBarcode = scanned && matches.length > 1
 

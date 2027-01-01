@@ -1,21 +1,24 @@
 /** Who waits for the answer of a request: a `reader`, or no one, for a request in the `background`. */
 export type Priority = 'reader' | 'background'
 
+/** The queue of {@link createRequestWindow}. */
+export type RequestWindow = {
+	/** Resolves when a request can start. */
+	nextTurn: (priority: Priority, signal?: AbortSignal) => Promise<void>
+	/** Whether a request can start now and leave at least `kept` requests of the span. */
+	hasTurns: (kept: number) => boolean
+}
+
 /**
  * Makes a queue that starts at most `limit` requests in each `span`, in
- * milliseconds, at any point in time. The function that it gives resolves when
- * a request can start. A cancelled request leaves the queue without a turn.
+ * milliseconds, at any point in time. A cancelled request leaves the queue without a turn.
  *
  * @remarks The newest request starts first. A reader who types waits for the
  * last text that they typed, not for the answers to the earlier ones. A request
  * in the background starts only when no reader waits, and it leaves the last
  * `kept` requests of the span to the readers.
  */
-export function createRequestWindow(
-	limit: number,
-	span: number,
-	kept: number,
-): (priority: Priority, signal?: AbortSignal) => Promise<void> {
+export function createRequestWindow(limit: number, span: number, kept: number): RequestWindow {
 	const waiting: Record<Priority, (() => void)[]> = { reader: [], background: [] }
 
 	/** The requests that started in the last `span`. */
@@ -40,7 +43,9 @@ export function createRequestWindow(
 		start()
 	}
 
-	return (priority, signal) =>
+	const hasTurns = (left: number) => started < limit - left
+
+	const nextTurn: RequestWindow['nextTurn'] = (priority, signal) =>
 		new Promise((resolve, reject) => {
 			signal?.throwIfAborted()
 
@@ -64,4 +69,6 @@ export function createRequestWindow(
 
 			startNext()
 		})
+
+	return { nextTurn, hasTurns }
 }

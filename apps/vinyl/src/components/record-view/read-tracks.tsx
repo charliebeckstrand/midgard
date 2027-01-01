@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { Button } from 'ui/button'
 import { Text } from 'ui/text'
 import type { TracksRead } from '../../queries/tracks-queries'
+import type { RecordSide } from '../../utilities/record-sides'
 import { LoadingGrid } from '../loading-grid'
 import { RecordTracks } from './record-tracks'
 
@@ -15,8 +16,14 @@ function TracksLoading() {
 	return <LoadingGrid label="Loading tracks" className="align-middle" />
 }
 
-/** The tracks that a read gives, or why they do not show, with the way to read them again. */
-export function ReadTracks(read: TracksRead) {
+/** Props for {@link ReadTracks}. */
+type ReadTracksProps = TracksRead & {
+	/** The sides of the record that shows. */
+	sides: readonly RecordSide[]
+}
+
+/** The tracks of one record of a read, or why they do not show, with the way to read them again. */
+export function ReadTracks(read: ReadTracksProps) {
 	const box = useRef<HTMLDivElement>(null)
 
 	return (
@@ -35,13 +42,13 @@ export function ReadTracks(read: TracksRead) {
 }
 
 /** One of the states of the read: the tracks, the loader, or the reason that there are none. */
-function TracksState({ tracks, isError, failureCount, retry }: TracksRead) {
+function TracksState({ tracks, sides, isError, failureCount, retry }: ReadTracksProps) {
 	if (tracks !== undefined) {
 		// With no text, the loader would go and leave nothing under the heading.
 		return tracks.length === 0 ? (
 			<Text tone="muted">No tracks listed.</Text>
 		) : (
-			<RecordTracks tracks={tracks} />
+			<RecordTracks sides={sides} />
 		)
 	}
 

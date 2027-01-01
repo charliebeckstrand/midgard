@@ -22,7 +22,7 @@ import {
 	refreshRecords,
 } from '../../server/collection'
 import { getAlbum, getRelease, searchAlbums } from '../../server/discogs-catalog'
-import { DiscogsError } from '../../server/discogs-client'
+import { DiscogsError, canReadAhead } from '../../server/discogs-client'
 import * as edits from '../../server/discogs-edits'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
@@ -38,6 +38,11 @@ vi.mock('@/server/discogs-catalog', () => ({
 	getAlbum: vi.fn(async () => ({})),
 	getRelease: vi.fn(),
 	searchAlbums: vi.fn(),
+}))
+
+vi.mock('@/server/discogs-client', async (original) => ({
+	...(await original<object>()),
+	canReadAhead: vi.fn(),
 }))
 
 vi.mock('@/server/discogs-edits', () => ({
@@ -258,6 +263,46 @@ describe('a write', () => {
 			422,
 			{ message: 'Discogs refused this.' },
 		])
+	})
+})
+
+describe('a read ahead of the reader', () => {
+	const releasePath = (search: string) =>
+		release(new Request(`https://vinyl.test/api/catalog/releases/100${search}`), {
+			params: Promise.resolve({ id: '100' }),
+		})
+
+	beforeEach(() => {
+		vi.mocked(getRelease)
+			.mockReset()
+			.mockResolvedValue(makeRelease({ id: '100' }))
+	})
+
+	it('gives the release while Discogs has room', async () => {
+		vi.mocked(canReadAhead).mockReturnValue(true)
+
+		expect((await releasePath('?ahead')).status).toBe(200)
+	})
+
+	it('gives nothing and asks for nothing while Discogs has no room', async () => {
+		vi.mocked(canReadAhead).mockReturnValue(false)
+
+		const answers = [
+			await releasePath('?ahead'),
+			await sharedTracks(new Request('https://vinyl.test/?ahead'), {
+				params: Promise.resolve({ id: 'ada', recordId: '7' }),
+			}),
+		]
+
+		expect(answers.map(({ status }) => status)).toEqual([204, 204])
+
+		expect(getRelease).not.toHaveBeenCalled()
+	})
+
+	it('never refuses a reader for it', async () => {
+		vi.mocked(canReadAhead).mockReturnValue(false)
+
+		expect((await releasePath('')).status).toBe(200)
 	})
 })
 

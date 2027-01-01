@@ -255,7 +255,9 @@ function splitTitle(text: string) {
 
 /** One pressing of an album, as a search gives it. */
 export function readPressing(result: ResultJson): Pressing {
-	const { format, note } = readFormats(result.formats ?? [])
+	const formats = result.formats ?? []
+
+	const { format, note } = readFormats(formats)
 
 	return {
 		id: String(result.id),
@@ -264,6 +266,9 @@ export function readPressing(result: ResultJson): Pressing {
 		...readLabel(result.label?.[0] ? [{ name: result.label[0], catno: result.catno }] : []),
 		format,
 		note,
+		edition: [...new Set(formats.flatMap(({ descriptions }) => descriptions ?? []))],
+		owners: result.community?.have,
+		cover: readResultCover(result),
 	}
 }
 

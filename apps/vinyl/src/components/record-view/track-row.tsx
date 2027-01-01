@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { cn } from 'ui/core'
 import { Flex } from 'ui/structure/flex'
 import { Text } from 'ui/text'
@@ -13,6 +14,7 @@ type TrackRowProps = {
 	/** The longest length of the list, from `longestLength`. With none, the list has no column of lengths. */
 	longest: string | undefined
 	className?: string
+	style?: CSSProperties
 }
 
 /**
@@ -20,9 +22,9 @@ type TrackRowProps = {
  * the length is as wide as the longest one of the list, also when this track has
  * none. So each title of the list wraps at the same edge.
  */
-export function TrackRow({ track, longest, className }: TrackRowProps) {
+export function TrackRow({ track, longest, className, style }: TrackRowProps) {
 	return (
-		<li className={cn('py-1', className)}>
+		<li style={style} className={cn('py-1', className)}>
 			<Flex gap="md" align="baseline">
 				<Text as="span" tone="muted" className="min-w-6 shrink-0 tabular-nums">
 					{track.position}

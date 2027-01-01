@@ -7,7 +7,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFolder, fetchFolders } from '../../api/folders-api'
 import { fetchRecords, moveRecords, removeRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
-import { CollectionSettingsProvider } from '../../components/collection-settings'
+import { CollectionSettingsProvider, ViewField } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 // The first render of the List starts the first load of the Grid. A cold load can take longer than
@@ -15,6 +15,7 @@ import { RecordFinderProvider } from '../../components/record-finder'
 import '../../components/record-grid'
 import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { FOLDERS, makeCover, makeRecord } from '../fixtures'
+import { showView } from '../show-view'
 
 // jsdom has no animation engine for Motion, so the slide of the card ends at once.
 MotionGlobalConfig.skipAnimations = true
@@ -91,6 +92,7 @@ function setup(address = '/', cookie = gridCookie, shown = records) {
 			<CollectionSettingsProvider cookie={cookie}>
 				<FolderActionsProvider>
 					<RecordFinderProvider>
+						<ViewField />
 						<Collection records={seed(shown)} folders={seed(FOLDERS)} />
 					</RecordFinderProvider>
 				</FolderActionsProvider>
@@ -164,7 +166,7 @@ it('counts the selected records, and lets go of them', () => {
 
 	expect(bar()).toHaveAccessibleName('2 records selected')
 
-	// The bar at the top stays.
+	// The foot of the page stays.
 	expect(screen.getByRole('button', { name: 'Filter' })).toBeInTheDocument()
 
 	// A checkbox does not open its record.
@@ -231,8 +233,16 @@ it('shows each action as its icon alone on a phone, with its name', () => {
 
 		expect(actions.getByText(name)).toHaveClass('max-sm:hidden')
 	}
+})
 
-	expect(actions.getByRole('button', { name: 'Move' })).toHaveClass('text-inherit')
+it('shows each action as a bare button, with no fill', () => {
+	setupCovers()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Select Kid A' }))
+
+	for (const action of within(bar() as HTMLElement).getAllByRole('button')) {
+		expect(action.className).not.toMatch(/hover:bg-/)
+	}
 })
 
 /** Holds a finger on an element for a time, and lifts it, which clicks. */
@@ -330,43 +340,11 @@ describe.each([
 
 		show()
 
-		expect(document.querySelector('.h-12')).toBeNull()
+		expect(document.querySelector('.h-22')).toBeNull()
 
 		hold(find('Kid A'), 600)
 
-		expect(document.querySelector('.h-12')).toBeInTheDocument()
-	})
-
-	it('starts with no record from the menu', async () => {
-		show()
-
-		fireEvent.click(screen.getByRole('button', { name: 'More' }))
-
-		await pick('Select')
-
-		const empty = bar() as HTMLElement
-
-		expect(empty).toHaveAccessibleName('0 records selected')
-
-		expect(within(empty).getByRole('button', { name: 'Move' })).toBeDisabled()
-
-		expect(within(empty).getByRole('button', { name: 'Remove' })).toBeDisabled()
-
-		fireEvent.click(screen.getByRole('button', { name: 'More' }))
-
-		await pick('Select all (3)')
-
-		expect(bar()).toHaveAccessibleName('3 records selected')
-	})
-
-	it('selects each record from the menu of the page', async () => {
-		show()
-
-		fireEvent.click(screen.getByRole('button', { name: 'More' }))
-
-		await pick('Select all (3)')
-
-		expect(bar()).toHaveAccessibleName('3 records selected')
+		expect(document.querySelector('.h-22')).toBeInTheDocument()
 	})
 })
 
@@ -502,7 +480,7 @@ it('slides the card out before it leaves the page', async () => {
 	const card = bar() as HTMLElement
 
 	// The card starts under the screen, and waits there for the code of Motion.
-	expect(card.parentElement).toHaveStyle({ transform: 'translateY(200%)' })
+	expect(card.parentElement).toHaveStyle({ transform: 'translateY(250%)' })
 
 	await waitFor(() => expect(card.parentElement).toHaveStyle({ transform: 'none' }))
 
@@ -518,12 +496,12 @@ it('slides the card out before it leaves the page', async () => {
 	await waitFor(() => expect(card).not.toBeInTheDocument())
 })
 
-it('keeps the selection when the user changes the view', () => {
+it('keeps the selection when the user changes the view', async () => {
 	setup()
 
 	select('Kid A')
 
-	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+	await showView('Grid')
 
 	expect(bar()).toHaveAccessibleName('1 record selected')
 
@@ -562,19 +540,6 @@ it('tells a screen reader the number, from the first record on', async () => {
 	select('Amnesiac')
 
 	await live('2 records selected')
-})
-
-it('leaves "Select" out of the menu while the user selects', async () => {
-	setup()
-
-	select('Kid A')
-
-	fireEvent.click(screen.getByRole('button', { name: 'More' }))
-
-	const rows = () =>
-		[...document.querySelectorAll('[role="menuitem"]')].map(({ textContent }) => textContent)
-
-	await waitFor(() => expect(rows()).toEqual(['Select all (3)']))
 })
 
 it('opens the record with a tap of a finger on the circle that does not show yet', () => {

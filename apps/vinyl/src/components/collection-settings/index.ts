@@ -2,3 +2,4 @@ export { CollectionSettingsProvider, type CollectionSettingsProviderProps } from
 export { CoverSizeField } from './cover-size-field'
 export { PictureField } from './picture-field'
 export { useCollectionSettings } from './use-collection-settings'
+export { ViewField } from './view-field'

@@ -35,3 +35,13 @@ export type LightboxContextValue = {
  * @internal
  */
 export const [LightboxContext, useLightboxContext] = createContext<LightboxContextValue>('Lightbox')
+
+/**
+ * The layer that a {@link LightboxEdge} renders in, or `null` until the viewer mounts it.
+ *
+ * @internal
+ */
+export const [LightboxEdgeContext, useLightboxEdgeLayer] = createContext<HTMLElement | null>(
+	'LightboxEdge',
+	{ default: null },
+)

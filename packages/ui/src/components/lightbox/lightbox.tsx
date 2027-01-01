@@ -65,7 +65,7 @@ export type LightboxProps = {
 	 */
 	onIndexChange?: (index: number | null) => void
 	/**
-	 * Shows a close button, one gap above the photo. Without it, the close button
+	 * Shows a close button in the top corner of the screen. Without it, the close button
 	 * shows only when it has the keyboard focus. With `details` or with
 	 * `dismissOnBackdrop` set to `false`, it always shows. Escape, a press
 	 * outside the photo, and a swipe up or down (in any direction for one photo)
@@ -118,7 +118,8 @@ export type LightboxProps = {
 	/** The accessible name of the link that opens the `original` of a photo. @defaultValue `'Open the original photo'`, in the language of the reader. */
 	originalLabel?: string
 	/**
-	 * A panel under a single square photo. Pass the image of the control that
+	 * A panel under a single square photo. From a width of 56rem up, the panel is beside the
+	 * photo and has its height. Pass the image of the control that
 	 * opened it to raise the photo from there. Without that image it fades.
 	 * At index zero an empty list shows the fallback and keeps the panel open.
 	 */

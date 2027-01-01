@@ -12,6 +12,7 @@ import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, Release, VinylRecord } from '../../types'
 import { FOLDERS, makeAlbum, makeCover, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { openTracks } from '../open-tracks'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -161,6 +162,7 @@ it('tells nothing of an album that the collection does not have', () => {
 
 it('keeps the pressing and add controls outside the scrolling tracks', async () => {
 	setup()
+	openTracks()
 	const track = await screen.findByText('Bodysnatchers')
 	const body = screen.getByRole('heading', { name: 'Tracks' }).parentElement
 	expect(body).toContainElement(track)
@@ -179,13 +181,17 @@ function readFacts() {
 		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
 }
 
-it('shows the facts on request and returns to the same track list', async () => {
+it('shows the facts in the place of the tracks, and the tracks again', async () => {
 	setup()
+
+	openTracks()
+
 	await screen.findByText('Bodysnatchers')
-	const list = screen.getByRole('list', { name: 'Tracks' })
-	const pressing = screen.getByRole('combobox', { name: 'Pressing' })
+
 	expect(readFacts()).toEqual([])
+
 	fireEvent.click(getAdd('Record details'))
+
 	expect(readFacts()).toEqual([
 		['Released', 'Jan 1, 2008'],
 		['Country', 'United States'],
@@ -195,9 +201,13 @@ it('shows the facts on request and returns to the same track list', async () => 
 		['Format', '12-inch'],
 	])
 
-	expect(pressing).toBeInTheDocument()
-	fireEvent.click(getAdd('Show tracks'))
-	expect(screen.getByRole('list', { name: 'Tracks' })).toBe(list)
+	expect(screen.queryByText('Bodysnatchers')).toBeNull()
+
+	openTracks()
+
+	expect(screen.getByText('Bodysnatchers')).toBeInTheDocument()
+
+	expect(readFacts()).toEqual([])
 })
 
 /** Gives the window the width of a desktop. */
@@ -218,6 +228,7 @@ it('keeps the credit, list and pressing in place when genres load', async () => 
 	setup()
 	const field = screen.getByRole('combobox', { name: 'Pressing' })
 	const credit = screen.getByRole('heading', { name: 'In Rainbows' })
+	openTracks()
 	const list = screen.getByRole('heading', { name: 'Tracks' }).parentElement
 	await finish()
 	expect(list).toContainElement(await screen.findByText('Bodysnatchers'))
@@ -234,11 +245,9 @@ it('tells on a phone that the catalog has no genres', async () => {
 
 	setup(makeAlbum({ pressings: [makePressing({ note: undefined })] }))
 
-	await screen.findByText('Bodysnatchers')
-
 	fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
 
-	expect(readFacts()).toContainEqual(['Genres', 'Unknown'])
+	await waitFor(() => expect(readFacts()).toContainEqual(['Genres', 'Unknown']))
 })
 
 it('tells that the catalog has no tracks for an album', async () => {
@@ -246,34 +255,65 @@ it('tells that the catalog has no tracks for an album', async () => {
 
 	setup()
 
+	openTracks()
+
 	expect(await screen.findByText('No tracks listed.')).toBeInTheDocument()
 
 	expect(screen.getByRole('heading', { name: 'Tracks' })).toBeInTheDocument()
 })
 
-it('draws each pressing in its size', async () => {
+it('has the pressing in a row under the credit', () => {
+	setup()
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	expect(field.textContent).toBe('United pressing')
+
+	const credit = getAdd('Record details').parentElement
+
+	expect(credit).not.toContainElement(field)
+
+	expect(credit?.nextElementSibling).toContainElement(field)
+})
+
+it('shows each pressing with its own cover, and an empty sleeve for one with none', async () => {
 	setup(
 		makeAlbum({
+			cover: makeCover('album'),
 			pressings: [
-				makePressing({ note: 'red', format: '7-inch' }),
+				makePressing({ note: 'red', cover: makeCover('red') }),
 				makePressing({ id: 'plain', note: 'reissue' }),
 			],
 		}),
 	)
 
-	const sizes = () =>
-		[...document.querySelectorAll<HTMLElement>('[style*="--disc-size"]')].map((disc) =>
-			disc.style.getPropertyValue('--disc-size'),
-		)
-
-	expect(sizes()).toEqual(['58%'])
-
 	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
 
-	await screen.findByText('Reissue')
+	const getCover = (option: HTMLElement) =>
+		option.closest('[role="option"]')?.querySelector('img')?.getAttribute('src')
 
-	// The field, then the two options.
-	expect(sizes()).toEqual(['58%', '58%', '100%'])
+	expect(getCover(await screen.findByText('Reissue'))).toBeUndefined()
+
+	const [red] = screen.getAllByText('Red').filter((one) => one.closest('[role="option"]'))
+
+	expect(red && getCover(red)).toBe(makeCover('red').thumbnail)
+})
+
+it('shows a change after a switch to a pressing with the same name', async () => {
+	const twin = (id: string, owners: number) =>
+		makePressing({ id, note: undefined, edition: ['LP'], owners })
+
+	setup(makeAlbum({ pressings: [twin('one', 1204), twin('two', 31)] }))
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	expect(field.textContent).toBe('United States, 2008 · 1,204 owners')
+
+	fireEvent.click(field)
+
+	fireEvent.click(await screen.findByText('United States, 2008 · 31 owners'))
+
+	expect(field.textContent).toBe('United States, 2008 · 31 owners')
 })
 
 it('names the color of the vinyl', () => {
@@ -313,6 +353,8 @@ it('keeps a pressing that the full list leaves out', async () => {
 it('keeps the choice for an album with one pressing', async () => {
 	setup()
 
+	openTracks()
+
 	const field = screen.getByRole('combobox', { name: 'Pressing' })
 
 	await waitFor(() => expect(fetchAlbum).toHaveBeenCalledOnce())
@@ -326,6 +368,8 @@ it('keeps the choice for an album with one pressing', async () => {
 
 it('reads only the release and shows no loader for other pressings when it has no master', async () => {
 	setup(makeAlbum({ id: 'r42', pressings: [makePressing({ id: '42' })] }))
+
+	openTracks()
 
 	await screen.findByText('Bodysnatchers')
 
@@ -494,6 +538,8 @@ it('has the loader also after the pressing fails, while the others load', async 
 
 	setup()
 
+	openTracks()
+
 	await screen.findByText("Couldn't load the tracks.")
 
 	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
@@ -508,6 +554,8 @@ it('reads the tracks of the pressing again on Retry', async () => {
 
 	setup()
 
+	openTracks()
+
 	fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
 
 	expect(await screen.findByText('15 Step')).toBeInTheDocument()
@@ -519,6 +567,8 @@ it('has no loader in the list after the pressing fails', async () => {
 	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('No such record.', 404))
 
 	setup()
+
+	openTracks()
 
 	await screen.findByText("Couldn't load the tracks.")
 
@@ -538,6 +588,8 @@ it.each([
 	const answer = holdRelease()
 
 	setup(makeAlbum({ pressings: [makePressing({ catalogNumber: undefined })] }))
+
+	openTracks()
 
 	const field = screen.getByRole('combobox', { name: 'Pressing' })
 
@@ -607,6 +659,8 @@ it('shows the cover of the release, and that of the album until it loads', async
 
 it('keeps the same viewer and tracks after a press on the cover', async () => {
 	setup(makeAlbum({ cover: makeCover('album') }))
+
+	openTracks()
 	const viewer = screen.getByRole('dialog', { name: 'In Rainbows' })
 	const cover = within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })
 	const track = await within(viewer).findByText('15 Step')
@@ -625,6 +679,8 @@ it('tells that the catalog is busy', async () => {
 	vi.mocked(fetchRelease).mockRejectedValue(new Error('busy'))
 
 	setup()
+
+	openTracks()
 
 	expect(await screen.findByText('Discogs is busy. Trying again.')).toBeInTheDocument()
 })
@@ -749,6 +805,8 @@ it('reads the list before an add when the page does not have it yet', async () =
 	)
 
 	setup(makeAlbum(), null)
+
+	openTracks()
 
 	await screen.findByText('Bodysnatchers')
 

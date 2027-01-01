@@ -2,7 +2,7 @@ import type { AnimationPlaybackControls } from 'motion'
 import { animate, cancelFrame, easeOut, frame } from 'motion'
 import { k } from '../../recipes/kata/lightbox'
 import { clamp } from '../../utilities/clamp'
-import type { LightboxBox, LightboxFrame } from './lightbox-utilities'
+import type { LightboxBox, LightboxFrame, LightboxView } from './lightbox-utilities'
 import {
 	frameTransforms,
 	getOverlap,
@@ -10,6 +10,7 @@ import {
 	paintedFrame,
 	raisedFrame,
 	slotRadius,
+	viewTransform,
 } from './lightbox-utilities'
 
 /**
@@ -90,6 +91,11 @@ export function readFrame({ slot, photo, clip, rest }: LightboxLayout): Lightbox
 		rest,
 		style.borderTopLeftRadius,
 	)
+}
+
+/** The view of the photo in `frame`, from its place at rest. @internal */
+export function frameView({ photo }: LightboxFrame, rest: LightboxBox): LightboxView {
+	return { x: photo.x - rest.x, y: photo.y - rest.y, scale: photo.scale }
 }
 
 /** The radius follower of each slot that a flight moves (see `followRadius`). */
@@ -278,14 +284,17 @@ export function thumbnailFrame(
  * the time that the tween of the slot paints (see `followRadius`), so the two
  * do not drift apart.
  *
- * The transform origin of the photo and of its slot must be the top left corner.
+ * The transform origin of the photo and of its slot must be the top left corner. That of
+ * `edge` is the same corner of the photo.
  *
+ * @param edge - What is beside the photo, which moves and scales with it.
  * @internal
  */
 export function fly(
 	{ slot, photo, clip, rest }: LightboxLayout,
 	from: LightboxFrame,
 	to: LightboxFrame,
+	edge?: HTMLElement | null,
 ): AnimationPlaybackControls[] {
 	const at = (progress: number) => mixFrames(from, to, easeOut(progress))
 
@@ -300,5 +309,11 @@ export function fly(
 
 	followRadius(slot, slotTween, options.duration, (progress) => slotRadius(at(progress), clip))
 
-	return [slotTween, animate(photo, { transform: steps.map((step) => step.photo) }, options)]
+	const photoTween = animate(photo, { transform: steps.map((step) => step.photo) }, options)
+
+	if (!edge) return [slotTween, photoTween]
+
+	const views = steps.map((_, step) => viewTransform(frameView(at(step / FLIGHT_STEPS), rest)))
+
+	return [slotTween, photoTween, animate(edge, { transform: views }, options)]
 }

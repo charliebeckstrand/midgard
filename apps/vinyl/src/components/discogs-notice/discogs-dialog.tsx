@@ -1,8 +1,4 @@
-import type { ReactNode } from 'react'
-import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from 'ui/accordion'
 import { Dialog, DialogBody, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
-import { Link } from 'ui/link'
-import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 
 /** Props for {@link DiscogsDialog}. */
@@ -11,21 +7,9 @@ export type DiscogsDialogProps = {
 	onOpenChange: (open: boolean) => void
 }
 
-/** One section of the dialog. Its heading is also its key. */
-function Part({ heading, children }: { heading: string; children: ReactNode }) {
-	return (
-		<AccordionItem value={heading}>
-			<AccordionTrigger>{heading}</AccordionTrigger>
-
-			<AccordionPanel>{children}</AccordionPanel>
-		</AccordionItem>
-	)
-}
-
 /**
- * Where the data of the app comes from. The notice that the terms of Discogs ask
- * for, word for word, is first, with no press to show it. The Accordion has the
- * details, and opens with each section closed.
+ * Where the data of the app comes from: the notice that the terms of Discogs ask
+ * for, word for word.
  */
 export function DiscogsDialog({ open, onOpenChange }: DiscogsDialogProps) {
 	return (
@@ -36,34 +20,10 @@ export function DiscogsDialog({ open, onOpenChange }: DiscogsDialogProps) {
 				</DialogHeader>
 
 				<DialogBody>
-					<Stack gap="lg">
-						<Text>
-							This application uses Discogs’ API but is not affiliated with, sponsored or endorsed
-							by Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.
-						</Text>
-
-						<Accordion>
-							<Part heading="API">
-								<Stack gap="sm">
-									<p>Records, folders, ratings, conditions and notes. Edits save to Discogs.</p>
-
-									<p>
-										<Link href="https://api.discogs.com" target="_blank" className="underline">
-											api.discogs.com
-										</Link>
-									</p>
-								</Stack>
-							</Part>
-
-							<Part heading="Covers">Uploaded by Discogs members.</Part>
-
-							<Part heading="Updates">
-								Every 30 minutes. Visitors can see a change 5 minutes later.
-							</Part>
-
-							<Part heading="Privacy">Visitors never see conditions or notes.</Part>
-						</Accordion>
-					</Stack>
+					<Text tone="muted">
+						This application uses Discogs’ API but is not affiliated with, sponsored or endorsed by
+						Discogs. ‘Discogs’ is a trademark of Zink Media, LLC.
+					</Text>
 				</DialogBody>
 			</DialogPanel>
 		</Dialog>

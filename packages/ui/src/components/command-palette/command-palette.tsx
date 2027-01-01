@@ -28,6 +28,7 @@ import type { DialogHeight, DialogProps } from '../dialog'
 import { Dialog, DialogBody, DialogFooter, DialogPanel } from '../dialog'
 import { Icon } from '../icon'
 import { Input } from '../input'
+import type { ClearableOptions } from '../input/input-clearable'
 import type { CommandPaletteClose } from './command-palette-close'
 import { useCommandPaletteState } from './use-command-palette-state'
 
@@ -120,6 +121,21 @@ export type CommandPaletteProps = Pick<DialogProps, 'open' | 'defaultOpen'> &
 		 * @defaultValue `'Type a command or search'`, in the language of the reader.
 		 */
 		placeholder?: string
+		/**
+		 * Content at the end of the search field, inside its frame, such as an
+		 * `IconButton` that scans a code in place of text.
+		 *
+		 * @defaultValue No content.
+		 */
+		suffix?: ReactNode
+		/**
+		 * Shows a clear button in the search field while it holds a query, before the
+		 * `suffix`. The button empties the query, and the focus stays in the field. The
+		 * `label` option names the button, by default `'Clear'` in the language of the
+		 * reader.
+		 * @defaultValue false
+		 */
+		clearable?: boolean | ClearableOptions
 		/**
 		 * Controls between the search field and the X close, such as a `Segment`
 		 * that selects where to search. They have the size of the search field, so a
@@ -220,6 +236,8 @@ export function CommandPalette({
 	onQueryChange,
 	onActiveChange,
 	placeholder: placeholderProp,
+	suffix,
+	clearable = false,
 	actions,
 	dismissOnBackdrop = true,
 	footer,
@@ -344,6 +362,8 @@ export function CommandPalette({
 										<Input
 											ref={inputRef}
 											prefix={<Icon icon={Search} />}
+											suffix={suffix}
+											clearable={clearable}
 											role="combobox"
 											aria-label={placeholder}
 											// The listbox collapses on zero results, so the combobox reports it

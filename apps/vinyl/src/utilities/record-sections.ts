@@ -9,17 +9,9 @@ export type RecordSection = (record: VinylRecord) => string
 
 /**
  * The subtitles of each sort. A text has too many values for one, so
- * those sorts have none.
+ * those sorts have none. The date added has none too: its records are one list.
  */
 export const RECORD_SECTIONS: Readonly<Partial<Record<SortKey, RecordSection>>> = {
-	// The year is in UTC, because the server does not know the zone of the reader.
-	// In that zone, a record from the edge of a year would change its section
-	// after hydration, and move each record after it.
-	added: ({ createdAt }) => {
-		const year = new Date(createdAt).getUTCFullYear()
-
-		return Number.isNaN(year) ? '' : String(year)
-	},
 	year: (record) => {
 		const year = recordYear(record)
 

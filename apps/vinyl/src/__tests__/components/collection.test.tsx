@@ -20,6 +20,7 @@ import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { FOLDERS, makeCover, makeRecord, makeRelease } from '../fixtures'
+import { openTracks } from '../open-tracks'
 
 vi.mock('../../api/folders-api', () => ({
 	fetchFolders: vi.fn(),
@@ -35,10 +36,7 @@ vi.mock('../../api/catalog-api', () => ({
 	fetchRelease: vi.fn(),
 }))
 
-vi.mock('next/navigation', () => ({
-	usePathname: () => window.location.pathname,
-	useSearchParams: () => new URLSearchParams(window.location.search),
-}))
+vi.mock('next/navigation', () => import('../next-address'))
 
 const rainbows = makeRecord({
 	country: 'US',
@@ -258,6 +256,8 @@ it('opens a record in the address, and closes it', async () => {
 
 	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 
+	openTracks()
+
 	expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
 	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('united', expect.anything())
@@ -438,20 +438,45 @@ it('opens a record with its tracks', async () => {
 
 	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	// The tracks are there in the first render of the viewer.
+	expect(within(viewer).queryByText('15 Step')).toBeNull()
+
+	openTracks()
+
+	// The tracks are there with the press.
 	expect(within(viewer).getByText('15 Step')).toBeInTheDocument()
 
-	const content = within(viewer)
-	const title = content.getByRole('heading', { name: 'In Rainbows' })
-	const artist = content.getByText('Radiohead')
-	const list = content.getByRole('list', { name: 'Tracks' })
-	expect(title.compareDocumentPosition(artist) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+	openTracks()
 
-	expect(artist.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-	fireEvent.click(content.getByRole('button', { name: 'Record details' }))
-	expect(list).not.toBeVisible()
-	fireEvent.click(content.getByRole('button', { name: 'Show tracks' }))
-	expect(content.getByRole('list', { name: 'Tracks' })).toBe(list)
+	expect(within(viewer).queryByText('15 Step')).toBeNull()
+})
+
+it('puts the record back on Escape before it closes the viewer', async () => {
+	const { client, update } = setup()
+
+	client.setQueryData(catalogKeys.release('united'), makeRelease())
+
+	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+
+	update()
+
+	const viewer = within(await screen.findByRole('dialog', { name: 'In Rainbows' }))
+
+	openTracks()
+
+	const tracks = viewer.getByRole('heading', { name: 'Tracks' })
+
+	fireEvent.keyDown(tracks, { key: 'Escape' })
+
+	expect(tracks).not.toBeInTheDocument()
+
+	// The record takes the focus back from its tracks.
+	expect(viewer.getByRole('button', { name: 'Tracks' })).toHaveFocus()
+
+	fireEvent.keyDown(viewer.getByRole('button', { name: 'Tracks' }), { key: 'Escape' })
+
+	update()
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
 it('shows a loader that is as high as one line while the tracks load', async () => {
@@ -460,6 +485,8 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
+
+	openTracks()
 
 	const loader = (await screen.findByText('Loading tracks')).closest('[data-slot="loading-grid"]')
 
@@ -483,6 +510,8 @@ it('keeps the same scroll area while the tracks load', async () => {
 
 	setup()
 
+	openTracks()
+
 	await screen.findByText('Loading tracks')
 
 	const box = screen.getByRole('heading', { name: 'Tracks' }).parentElement
@@ -504,6 +533,8 @@ it('tells that the tracks did not load', async () => {
 
 	setup()
 
+	openTracks()
+
 	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
 })
 
@@ -519,6 +550,8 @@ it('reads the tracks again on Retry, and keeps the focus in the record', async (
 	setup()
 
 	const dialog = await screen.findByRole('dialog')
+
+	openTracks()
 
 	const retry = await within(dialog).findByRole('button', { name: 'Retry' })
 
@@ -596,16 +629,18 @@ async function pressMenu(item: string) {
 	fireEvent.click(await screen.findByRole('menuitem', { name: item }))
 }
 
-it('has the title and the artist of the record over its menu', async () => {
+it('does not repeat the title and the artist of the record in its menu', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
 	fireEvent.click(await screen.findByRole('button', { name: 'Record actions' }))
 
-	const menu = await screen.findByRole('menu', { name: 'In Rainbows' })
+	const menu = await screen.findByRole('menu', { name: 'Record actions' })
 
-	expect(menu).toHaveAccessibleDescription('Radiohead')
+	expect(menu).not.toHaveTextContent('In Rainbows')
+
+	expect(menu).not.toHaveTextContent('Radiohead')
 })
 
 it('has the stars in line with their term, and under it in a list that is too narrow for the two', async () => {
@@ -670,7 +705,7 @@ it('edits the open record, and does not open the form again with the record', as
 
 	await pressMenu('Edit')
 
-	expect(await screen.findByRole('dialog', { name: 'Edit record' })).toBeInTheDocument()
+	expect(await screen.findByRole('dialog', { name: 'Edit In Rainbows' })).toBeInTheDocument()
 
 	window.history.replaceState(null, '', '/')
 
@@ -684,7 +719,39 @@ it('edits the open record, and does not open the form again with the record', as
 
 	expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
 
-	expect(screen.queryByRole('dialog', { name: 'Edit record' })).toBeNull()
+	expect(screen.queryByRole('dialog', { name: 'Edit In Rainbows' })).toBeNull()
+})
+
+it('keeps the form in the address, so a link and the history open it', async () => {
+	window.history.replaceState(null, '', '/?record=r1&edit=true')
+
+	setup()
+
+	const form = await screen.findByRole('dialog', { name: 'Edit In Rainbows' })
+
+	fireEvent.click(within(form).getByRole('button', { name: 'Cancel' }))
+
+	await waitFor(() => expect(form).not.toBeInTheDocument())
+
+	expect(window.location.search).toBe('?record=r1')
+
+	await pressMenu('Edit')
+
+	expect(await screen.findByRole('dialog', { name: 'Edit In Rainbows' })).toBeInTheDocument()
+
+	expect(window.location.search).toBe('?record=r1&edit=true')
+})
+
+it('leaves the form out of the link of each record', async () => {
+	window.history.replaceState(null, '', '/?record=r1&edit=true')
+
+	setup()
+
+	await screen.findByRole('dialog', { name: 'Edit In Rainbows' })
+
+	const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href*="record="]')]
+
+	expect(links.map((link) => link.search)).toEqual(['?record=r1', '?record=r2'])
 })
 
 it('keeps an edit from a second device that comes while the form is open', async () => {
@@ -696,7 +763,7 @@ it('keeps an edit from a second device that comes while the form is open', async
 
 	await pressMenu('Edit')
 
-	const form = within(await screen.findByRole('dialog', { name: 'Edit record' }))
+	const form = within(await screen.findByRole('dialog', { name: 'Edit In Rainbows' }))
 
 	act(() => client.setQueryData(recordKeys.list, [later, blues]))
 
@@ -718,7 +785,11 @@ it('removes a record after a question, and closes it', async () => {
 
 	await pressMenu('Remove')
 
-	const question = within(await screen.findByRole('alertdialog', { name: 'Remove "In Rainbows"?' }))
+	const dialog = await screen.findByRole('alertdialog', { name: 'Remove "In Rainbows"?' })
+
+	expect(dialog).not.toHaveAccessibleDescription()
+
+	const question = within(dialog)
 
 	expect(removeRecords).not.toHaveBeenCalled()
 

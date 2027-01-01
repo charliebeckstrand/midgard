@@ -10,6 +10,7 @@ import { k } from '../../recipes/kata/lightbox'
 import type { LightboxLayout, LightboxParts } from './lightbox-flight'
 import {
 	fly,
+	frameView,
 	measureCenter,
 	paintFrame,
 	readFrame,
@@ -95,9 +96,7 @@ function getSpan([a, b]: readonly [LightboxPoint, LightboxPoint]) {
 
 /** The view that the photo paints now, while any move transforms it. */
 function paintedView(layout: LightboxLayout): LightboxView {
-	const { photo } = readFrame(layout)
-
-	return { x: photo.x - layout.rest.x, y: photo.y - layout.rest.y, scale: photo.scale }
+	return frameView(readFrame(layout), layout.rest)
 }
 
 /** The box of the photo at rest, from the top left corner of the stage. */
@@ -144,18 +143,22 @@ function paintedOpacity(element: HTMLElement): number {
  *
  * A swipe to close carries the photo with the finger, and fades the scrim and
  * the controls as it travels. The stage has `data-raised` during the swipe and
- * during the return, so the photo moves over the controls.
+ * during the return, so the photo moves over the controls. It has `data-rising`
+ * from the start of the raise until the photo lands or another move takes it.
  *
  * Each move writes only `transform` and `opacity`, and a flight also the radius
  * of its clip. Under reduced motion, a zoom, a lift, and a restore land at once.
  *
  * @param trackRef - The track of the stage. The photo in its center slot moves.
  * @param dimmed - The scrim and the controls, which a swipe to close fades.
+ * @param edgeRef - The layer of what is beside the photo (see `LightboxEdge`). It moves with
+ * the photo in a flight and in a swipe to close.
  * @internal
  */
 export function useLightboxPose(
 	trackRef: RefObject<HTMLElement | null>,
 	dimmed: () => readonly (HTMLElement | null)[],
+	edgeRef: RefObject<HTMLElement | null>,
 ): LightboxPose {
 	const readReducedMotion = usePrefersReducedMotionReader()
 
@@ -175,14 +178,24 @@ export function useLightboxPose(
 	// The layout of the photo that a swipe to close carries, and the opacity of the scrim.
 	const carried = useRef<{ layout: LightboxLayout; opacity: number } | null>(null)
 
+	// The transform of what is beside the photo, when no tween moves it.
+	const trailed = useRef('')
+
 	const measure = () => measureCenter(trackRef.current)
 
-	const stamp = (name: 'data-zoomed' | 'data-raised', on: boolean) =>
+	const stamp = (name: 'data-zoomed' | 'data-raised' | 'data-rising', on: boolean) =>
 		trackRef.current?.parentElement?.toggleAttribute(name, on)
 
 	// Paints the scrim and the controls at `opacity`, or at rest with `''`.
 	const dim = (opacity: string) => {
 		for (const element of dimmed()) if (element) element.style.opacity = opacity
+	}
+
+	// Moves what is beside the photo to `transform`, or back to rest with `''`.
+	const trail = (transform: string) => {
+		trailed.current = transform
+
+		edgeRef.current?.style.setProperty('transform', transform)
 	}
 
 	// Takes the styles of a move off, except the styles in `keep`. A photo that
@@ -213,6 +226,8 @@ export function useLightboxPose(
 
 		if (!move) return
 
+		stamp('data-rising', false)
+
 		running.current = null
 
 		for (const tween of move.tweens) tween.cancel()
@@ -221,10 +236,15 @@ export function useLightboxPose(
 
 		clear(move)
 
+		trail('')
+
 		frame.postRender(() => {
 			const next = running.current
 
 			clear(move, next?.photo === move.photo ? next.channels : [])
+
+			// A swipe to close carries the edge with no tween.
+			if (!next) trail(trailed.current)
 		})
 	}
 
@@ -242,6 +262,8 @@ export function useLightboxPose(
 		end()
 
 		if (last) clear(last)
+
+		trail('')
 
 		dim('')
 
@@ -344,6 +366,8 @@ export function useLightboxPose(
 
 			rest()
 
+			stamp('data-rising', true)
+
 			const raised = frameOver(thumbnail, layout)
 
 			if (!raised) {
@@ -361,7 +385,12 @@ export function useLightboxPose(
 			// The first paint shows the photo at the start, before Motion starts.
 			paintFrame(layout, start)
 
-			run(layout, ['slot', 'photo'], fly(layout, start, restingFrame(layout.rest)), end)
+			run(
+				layout,
+				['slot', 'photo'],
+				fly(layout, start, restingFrame(layout.rest), edgeRef.current),
+				end,
+			)
 		},
 		lower: (thumbnail) => {
 			const layout = measure()
@@ -384,13 +413,17 @@ export function useLightboxPose(
 			// photo goes back to its thumbnail over the controls.
 			paintFrame(layout, from)
 
+			trail(viewTransform(frameView(from, layout.rest)))
+
 			for (const [at, element] of dimmed().entries()) {
 				if (element) element.style.opacity = String(shades[at])
 			}
 
 			stamp('data-raised', true)
 
-			if (landing) return run(layout, ['slot', 'photo'], fly(layout, from, landing))
+			if (landing) {
+				return run(layout, ['slot', 'photo'], fly(layout, from, landing, edgeRef.current))
+			}
 
 			photo.style.opacity = String(opacity)
 
@@ -429,6 +462,8 @@ export function useLightboxPose(
 
 			pose(layout, transform)
 
+			trail(transform)
+
 			dim(String(opacity))
 		},
 		restore: () => {
@@ -450,13 +485,11 @@ export function useLightboxPose(
 				element ? [animate(element, { opacity: [held.opacity, 1] }, k.motion.step)] : [],
 			)
 
-			const back = animate(
-				held.layout.photo,
-				{ transform: [from, RESTING_TRANSFORM] },
-				k.motion.step,
+			const back = [held.layout.photo, edgeRef.current].flatMap((element) =>
+				element ? [animate(element, { transform: [from, RESTING_TRANSFORM] }, k.motion.step)] : [],
 			)
 
-			run(held.layout, ['photo'], [back, ...fades], rest)
+			run(held.layout, ['photo'], [...back, ...fades], rest)
 		},
 		zoomed: () => view.current.scale > 1,
 		hold: () => {

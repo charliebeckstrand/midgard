@@ -5,7 +5,7 @@ import { splitNote } from '../../utilities/pressing-text'
 import type { AlbumViewerProps } from '../album-viewer'
 import { AlbumViewer } from '../album-viewer'
 import { ArtistCredit } from '../artist-credit'
-import { ReadTracks, RecordFacts, RecordView } from '../record-view'
+import { RecordFacts, RecordView } from '../record-view'
 import { AddRecord } from './add-record'
 import { PressingField } from './pressing-field'
 import { usePressing } from './use-pressing'
@@ -33,27 +33,6 @@ export function ReleaseViewer({
 	const { pressing, release } = choice
 	const { data, isError, failureCount, refetch } = release
 
-	const footer = (
-		<>
-			{pressing && (
-				<PressingField
-					pressings={choice.pressings}
-					value={pressing}
-					onValueChange={choice.choosePressing}
-					sameBarcode={choice.sameBarcode}
-					loading={choice.loadingPressings}
-					onRetry={choice.retryPressings}
-				/>
-			)}
-			<AddRecord
-				albumId={album.id}
-				pressingId={pressing?.id}
-				onAdded={onAdded}
-				onOpenRecord={onOpenRecord}
-			/>
-		</>
-	)
-
 	const content = (
 		<RecordView
 			key={album.id}
@@ -61,16 +40,34 @@ export function ReleaseViewer({
 			artist={
 				<ArtistCredit artist={album.artist} artists={data?.artists} onFollow={viewer.onLeave} />
 			}
-			tracks={
-				<ReadTracks
-					key={pressing?.id}
-					tracks={data?.tracks}
-					isError={isError}
-					failureCount={failureCount}
-					retry={() => void refetch()}
+			pressing={
+				pressing && (
+					<PressingField
+						pressings={choice.pressings}
+						value={pressing}
+						onValueChange={choice.choosePressing}
+						sameBarcode={choice.sameBarcode}
+						loading={choice.loadingPressings}
+						onRetry={choice.retryPressings}
+					/>
+				)
+			}
+			read={{
+				tracks: data?.tracks,
+				isError,
+				failureCount,
+				retry: () => void refetch(),
+			}}
+			format={pressing?.format}
+			label={(data?.cover ?? album.cover)?.thumbnail}
+			footer={
+				<AddRecord
+					albumId={album.id}
+					pressingId={pressing?.id}
+					onAdded={onAdded}
+					onOpenRecord={onOpenRecord}
 				/>
 			}
-			footer={footer}
 		>
 			{pressing && (
 				<RecordFacts

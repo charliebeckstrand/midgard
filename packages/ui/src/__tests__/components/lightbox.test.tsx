@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LightboxPhoto } from '../../components/lightbox'
-import { Lightbox, LightboxTrigger } from '../../components/lightbox'
+import { Lightbox, LightboxAside, LightboxTrigger } from '../../components/lightbox'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import {
 	act,
@@ -1800,6 +1801,37 @@ describe('Lightbox with details', () => {
 		expect(fireEvent.keyDown(field, { key: '+' })).toBe(true)
 
 		expect(screen.queryByText(/1 of 1/)).toBeNull()
+	})
+
+	it('closes the aside on Escape before the viewer', () => {
+		const onIndexChange = vi.fn()
+
+		const onClose = vi.fn()
+
+		const viewer = (content: ReactNode) => (
+			<Lightbox
+				photos={photos.slice(0, 1)}
+				index={0}
+				onIndexChange={onIndexChange}
+				details={{ content, fallback: 'No picture' }}
+			/>
+		)
+
+		const { rerender } = renderUI(viewer(<LightboxAside onClose={onClose}>Tracks</LightboxAside>))
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+		expect(onClose).toHaveBeenCalledOnce()
+
+		expect(onIndexChange).not.toHaveBeenCalled()
+
+		rerender(viewer('Title'))
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+		expect(onClose).toHaveBeenCalledOnce()
+
+		expect(onIndexChange).toHaveBeenCalledExactlyOnceWith(null)
 	})
 
 	it('falls back to the thumbnail and then the empty sleeve without dropping the details', () => {

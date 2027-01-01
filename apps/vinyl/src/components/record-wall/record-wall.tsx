@@ -59,9 +59,9 @@ const RecordCard = memo(function RecordCard({
 		<div
 			data-row-index={index}
 			// The page keeps the focus clear of the header. The margins of the link and of the
-			// circle keep it clear of the bar under the header, and of the foot of the page. The
-			// margin of the card does the same for the bar when the page scrolls to the card.
-			className="group relative min-w-0 scroll-mt-24 *:scroll-mt-24 *:scroll-mb-14"
+			// circle keep it clear of the header, and of the foot of the page. The
+			// margin of the card does the same for the header when the page scrolls to the card.
+			className="group relative min-w-0 scroll-mt-4 *:scroll-mt-4 *:scroll-mb-14"
 		>
 			<Link
 				ref={link}
@@ -152,11 +152,12 @@ export function RecordWall({ records, section, recordHref, onOpen, selection }: 
 	const selected = new Set(selection?.records.map(({ id }) => id))
 
 	return (
+		// No space of its own at the top, so the header has the same space below its content as above it.
 		<Columns
 			ref={wall}
 			columns={{ initial: 2, sm: 3, lg: 4, xl: 6 }}
 			gap="xl"
-			className="px-6 pt-2 pb-6 min-[120rem]:grid-cols-8"
+			className="px-6 pb-6 min-[120rem]:grid-cols-8"
 		>
 			{records.map((record, index) => {
 				const subtitle = section?.(record)

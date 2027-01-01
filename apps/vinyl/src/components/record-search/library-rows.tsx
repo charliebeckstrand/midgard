@@ -19,6 +19,8 @@ import { SearchResult } from './search-result'
 export type LibraryRowsProps = {
 	/** Fires with the id of the record that the reader picks. */
 	onPick: (id: string, thumbnail?: HTMLImageElement) => void
+	/** Fires with the id of the record that the mouse comes to. */
+	onReach: (id: string) => void
 	/** Goes on with the same text in the catalog. The search stays open. Leave it out where the reader cannot search the catalog. */
 	onSearchAll?: () => void
 }
@@ -34,7 +36,7 @@ function missingText(held: readonly VinylRecord[], isOwn: boolean): string {
  * The rows of a search of the collection. The browser has the records, so they
  * change at each key, with no request. Each record shows until the reader types.
  */
-export function LibraryRows({ onPick, onSearchAll }: LibraryRowsProps) {
+export function LibraryRows({ onPick, onReach, onSearchAll }: LibraryRowsProps) {
 	const text = useCommandPaletteDeferredQuery()
 
 	const held = useHeldRecords()
@@ -51,6 +53,7 @@ export function LibraryRows({ onPick, onSearchAll }: LibraryRowsProps) {
 						record={record}
 						year={recordYear(record)}
 						cover={record.cover}
+						onReach={() => onReach(record.id)}
 						onPick={(thumbnail) => onPick(record.id, thumbnail)}
 					/>
 				)}

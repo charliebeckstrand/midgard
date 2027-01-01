@@ -1,0 +1,205 @@
+import { beforeAll, describe, expect, it } from 'vitest'
+import { page, userEvent } from 'vitest/browser'
+import { Lightbox, LightboxAside, LightboxEdge } from '../../../components/lightbox'
+import { ReducedMotionContext } from '../../../primitives/motion/context'
+import { createFixedStore } from '../../../utilities/emitter'
+import { getSlot, present, renderUI, screen } from '../../helpers'
+import { PIXEL } from '../../helpers/geometry/tolerance'
+import { fieldPhoto } from '../helpers/lightbox'
+
+/**
+ * The layout of a `Lightbox` with details: where the content, the edge, the aside, and the
+ * close button are, and the fill of the close button over a zoomed photo.
+ *
+ * Rides the real browser because jsdom lays nothing out.
+ */
+
+const photo = fieldPhoto('white')
+
+/** The height of the content in each case. */
+const ROOM = 68
+
+/** Renders the open viewer, and gives its photo, its content, and its close button. */
+function renderViewer(asideHeight?: number) {
+	renderUI(
+		<ReducedMotionContext value={createFixedStore(true)}>
+			<Lightbox
+				photos={[photo]}
+				defaultIndex={0}
+				details={{
+					fallback: 'No photo',
+					content: (
+						<>
+							<LightboxEdge>Record</LightboxEdge>
+							<p style={{ height: ROOM }}>Title</p>
+							{asideHeight !== undefined && (
+								<LightboxAside onClose={() => {}}>
+									<div style={{ overflowY: 'auto' }}>
+										<p style={{ height: asideHeight }}>Tracks</p>
+									</div>
+								</LightboxAside>
+							)}
+						</>
+					),
+				}}
+			/>
+		</ReducedMotionContext>,
+	)
+
+	return {
+		cover: screen.getByRole('img', { name: photo.alt }),
+		panel: getSlot(document, 'lightbox-details'),
+		close: screen.getByRole('button', { name: 'Close' }),
+	}
+}
+
+/** The box of an element when its moves are over. */
+async function settle(element: Element) {
+	await Promise.all(
+		[getSlot(document, 'lightbox')].flatMap((viewer) =>
+			viewer.getAnimations({ subtree: true }).map((animation) => animation.finished),
+		),
+	)
+
+	return element.getBoundingClientRect()
+}
+
+const SCREENS = [
+	{ width: 390, height: 664, beside: false },
+	{ width: 895, height: 768, beside: false },
+	{ width: 896, height: 768, beside: true },
+	{ width: 1440, height: 900, beside: true },
+	{ width: 844, height: 390, beside: true },
+]
+
+describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (screenSize) => {
+	const { width, height, beside } = screenSize
+
+	beforeAll(() => page.viewport(width, height))
+
+	it('has the content under the photo, and the two in the middle of the height', async () => {
+		const { cover, panel } = renderViewer()
+
+		const box = await settle(cover)
+
+		const content = panel.getBoundingClientRect()
+
+		expect(content.top).toBeNear(box.bottom, PIXEL)
+
+		expect(content.left).toBeNear(box.left, PIXEL)
+
+		expect(box.top).toBeNear(height - box.bottom - ROOM, PIXEL)
+	})
+
+	it('has the edge at the end of the photo, and the two in the middle of the width', async () => {
+		const { cover } = renderViewer()
+
+		const box = await settle(cover)
+
+		const edge = getSlot(document, 'lightbox-edge').getBoundingClientRect()
+
+		expect(edge.left).toBeNear(box.right, PIXEL)
+
+		expect(edge.top).toBeNear(box.top, PIXEL)
+
+		expect(edge.height).toBeNear(box.height, PIXEL)
+
+		// The viewer centers the photo with the part of the edge that shows at rest.
+		expect(box.left).toBeNear(width - box.left - box.width * (beside ? 1.25 : 1.42), PIXEL)
+
+		expect(edge.right).toBeLessThanOrEqual(width)
+	})
+
+	it('moves to make room for the aside', async () => {
+		const { cover } = renderViewer(40)
+
+		const box = await settle(cover)
+
+		const aside = getSlot(document, 'lightbox-aside').getBoundingClientRect()
+
+		const edge = getSlot(document, 'lightbox-edge').getBoundingClientRect()
+
+		expect(edge.left).toBeNear(box.right, PIXEL)
+
+		if (beside) {
+			const list = screen.getByText('Tracks').getBoundingClientRect()
+
+			expect(list.top + list.bottom).toBeNear(height, 2 * PIXEL)
+
+			expect(aside.left).toBeGreaterThanOrEqual(edge.right - PIXEL)
+
+			expect(box.left).toBeNear(width - aside.right, PIXEL)
+		} else {
+			expect(aside.top).toBeNear(box.bottom + ROOM, PIXEL)
+
+			expect(aside.bottom).toBeNear(height, PIXEL)
+		}
+	})
+
+	it('scrolls an aside only when it does not fit, in the full height beside the photo', async () => {
+		// Higher than the photo, and not than the screen.
+		const fits = beside ? height - 20 : 60
+
+		const { cover } = renderViewer(fits)
+
+		await settle(cover)
+
+		const list = present(screen.getByText('Tracks').parentElement, 'the list')
+
+		expect(list.scrollHeight).toBe(list.clientHeight)
+
+		screen.getByText('Tracks').style.height = '2000px'
+
+		expect(list.scrollHeight).toBe(2000)
+
+		const box = list.getBoundingClientRect()
+
+		expect(box.bottom).toBeNear(height, PIXEL)
+
+		if (beside) expect(box.top).toBeNear(0, PIXEL)
+	})
+})
+
+describe.for([
+	{ width: 390, height: 664 },
+	{ width: 844, height: 390 },
+	{ width: 1440, height: 900 },
+])('Lightbox close button at $width by $height (real browser)', ({ width, height }) => {
+	beforeAll(() => page.viewport(width, height))
+
+	it('is in the top corner of the screen, clear of the photo and the aside', async () => {
+		const { cover, close } = renderViewer(2000)
+
+		await settle(cover)
+
+		const box = close.getBoundingClientRect()
+
+		expect({ top: box.top, end: width - box.right }).toEqual({ top: 16, end: 16 })
+
+		const icon = present(close.querySelector('svg'), 'icon').getBoundingClientRect()
+
+		expect(icon.top).toBe(width - icon.right)
+
+		for (const other of [cover, getSlot(document, 'lightbox-aside')].map((element) =>
+			element.getBoundingClientRect(),
+		)) {
+			expect(box.bottom <= other.top || box.left >= other.right).toBe(true)
+		}
+	})
+
+	it('has a fill only while a zoomed photo can be under it', async () => {
+		const { close } = renderViewer()
+
+		const fill = () => getComputedStyle(close).backgroundColor
+
+		expect(fill()).toBe('rgba(0, 0, 0, 0)')
+
+		await userEvent.keyboard('{=>4/}')
+
+		await expect.poll(fill).not.toBe('rgba(0, 0, 0, 0)')
+
+		await userEvent.keyboard('0')
+
+		await expect.poll(fill).toBe('rgba(0, 0, 0, 0)')
+	})
+})

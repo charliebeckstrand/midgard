@@ -1,17 +1,22 @@
 'use client'
 
-import { Globe, Library } from 'lucide-react'
+import { Globe, Library, ScanBarcode } from 'lucide-react'
 import { CommandPalette } from 'ui/command-palette'
 import { useTimeout } from 'ui/hooks'
 import { Icon } from 'ui/icon'
+import { IconButton } from 'ui/icon-button'
 import { Segment, SegmentControl, SegmentItem } from 'ui/segment'
 import type { Album } from '../../types'
 import { CatalogRows } from './catalog-rows'
 import { LibraryRows } from './library-rows'
 import { SEARCH_PANEL } from './search-panel'
+import { useSearchAhead } from './use-search-ahead'
 
 /** How long the reader stops typing before the search asks the catalog, in milliseconds. Discogs takes 60 requests in a minute, and a search is two or more of them. */
 const SETTLE_MS = 400
+
+/** The inline padding of a switch of the scope. It is the block padding of the switch, so a switch with an icon alone is square. */
+const SQUARE = 'density-px-[0.5,1,1.5,2,2.5]'
 
 /** Where the search looks: in every record of the catalog, or in the collection of the user. */
 export type SearchScope = 'all' | 'library'
@@ -33,13 +38,15 @@ export type RecordSearchProps = {
 	onPick: (album: Album, thumbnail?: HTMLImageElement) => void
 	/** Fires with the id of the record of the collection that the reader picks. */
 	onPickRecord: (id: string, thumbnail?: HTMLImageElement) => void
-	/** Fires when the reader picks the scanner. The search then closes. */
+	/** Fires when the reader presses the scanner in the field. The search then closes. */
 	onScan: () => void
 }
 
 /**
  * The search, by title, artist, barcode, or catalog number. It looks in every
- * vinyl record, or in the collection. A pick opens over the results. The text stays when the reader changes the scope.
+ * vinyl record, or in the collection. A pick opens over the results. The
+ * button in the field scans a barcode in place of text, for a search of every record. The text
+ * stays when the reader changes the scope.
  */
 export function RecordSearch({
 	open,
@@ -55,6 +62,8 @@ export function RecordSearch({
 	onScan,
 }: RecordSearchProps) {
 	const settle = useTimeout()
+
+	const reach = useSearchAhead(scope === 'all' ? asked : undefined)
 
 	const change = (next: string) => {
 		onQueryChange(next)
@@ -78,18 +87,25 @@ export function RecordSearch({
 			{...SEARCH_PANEL}
 			query={query}
 			onQueryChange={change}
+			onActiveChange={reach}
+			clearable
 			placeholder={scope === 'all' ? 'Search' : 'Search collection'}
+			suffix={
+				scope === 'all' && (
+					<IconButton aria-label="Scan a barcode" tooltip icon={<ScanBarcode />} onClick={onScan} />
+				)
+			}
 			actions={
 				<Segment
 					value={scope}
 					onValueChange={(next) => changeScope(next === 'library' ? 'library' : 'all')}
 				>
 					<SegmentControl aria-label="Where to search">
-						<SegmentItem value="all" aria-label="Everywhere">
+						<SegmentItem value="all" aria-label="Everywhere" className={SQUARE}>
 							<Icon icon={<Globe />} />
 						</SegmentItem>
 
-						<SegmentItem value="library" aria-label="Your collection">
+						<SegmentItem value="library" aria-label="Your collection" className={SQUARE}>
 							<Icon icon={<Library />} />
 						</SegmentItem>
 					</SegmentControl>
@@ -97,9 +113,9 @@ export function RecordSearch({
 			}
 		>
 			{scope === 'all' ? (
-				<CatalogRows query={query} asked={asked} onPick={onPick} onScan={onScan} />
+				<CatalogRows query={query} asked={asked} onPick={onPick} onReach={reach} />
 			) : (
-				<LibraryRows onPick={onPickRecord} onSearchAll={() => changeScope('all')} />
+				<LibraryRows onPick={onPickRecord} onReach={reach} onSearchAll={() => changeScope('all')} />
 			)}
 		</CommandPalette>
 	)

@@ -9,8 +9,8 @@ const { rail, scrollbar } = omote
 const { duration, ease } = ugoki
 
 /**
- * The move of the close button and the step bar to the next photo. It has the
- * time and the curve of `motion.step` (Motion `easeOut`).
+ * The move of the link to the original and the step bar to the next photo. It has
+ * the time and the curve of `motion.step` (Motion `easeOut`).
  */
 const stepTransition =
 	'transition-[inset] duration-250 ease-[cubic-bezier(0,0,0.58,1)] motion-reduce:transition-none'
@@ -31,6 +31,13 @@ const slot = [
 const photo = 'block h-auto origin-top-left bg-cover bg-center will-change-transform'
 const controls = 'pointer-events-none absolute inset-0 *:pointer-events-auto'
 
+/**
+ * The box of the scrim and of the blur: past each edge of the screen. An overlay
+ * above dims the viewer with a filter that blurs 8 px. That blur makes the last
+ * pixels of a layer clear, and the page would show through them at the edge.
+ */
+const bleed = '-inset-6'
+
 /** The timing of the flight of the photo, which the scrim fade shares. */
 const raise = { duration: duration[300], ease: ease.out }
 
@@ -44,9 +51,27 @@ const frame = {
 	chrome: { true: dan.space.lightbox.frame, false: 'py-4 sm:py-16' },
 }
 
-// A short screen puts the buttons beside the photo.
-const detailButton =
-	'absolute top-[calc(var(--photo-start)-3rem)] [@media(max-height:500px)]:top-(--photo-start)'
+/** The dark fill of a bare button over a photo, which can have each color. */
+const overPhoto = 'bg-zinc-900/90'
+
+/**
+ * The close button, in the top corner of the screen at the end of the line. It has
+ * no fill over the scrim. It takes the dark colors, because the scrim does not
+ * follow the color scheme. A zoomed photo can be under it, so it has a fill then.
+ */
+const close = [
+	'dark absolute end-4 top-[max(--spacing(4),env(safe-area-inset-top))]',
+	'in-[[data-zoomed]~*]:bg-zinc-900/90',
+]
+
+/**
+ * The move of the photo and its details that makes room for an aside (see `detail`).
+ * The photo takes its flight from the `transform`, so this is a `translate`.
+ */
+const makeRoom = [
+	'[translate:var(--detail-x)_var(--detail-y)] rtl:[translate:calc(-1*var(--detail-x))_var(--detail-y)]',
+	'transition-[translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+]
 
 export const k = defineKata(
 	{
@@ -93,17 +118,19 @@ export const k = defineKata(
 			 * blurred page, it lets more of the page through.
 			 */
 			backdrop: {
-				base: 'absolute inset-0',
+				base: ['absolute', bleed],
 				blurred: { true: 'bg-zinc-950/80', false: 'bg-zinc-950/90' },
 			},
 			/**
 			 * The blur of the page behind the scrim, on a layer of its own under the
 			 * scrim. A `backdrop-filter` sees only the paint inside the nearest ancestor
-			 * with an opacity below 1. Thus the layer is not in the layer that a swipe
-			 * fades. The layer fades in and out with the scrim. The blur radius does not
-			 * change, because a change of radius blurs the page again in each frame.
+			 * with an opacity below 1 or a filter. Thus the layer is not in the layer that
+			 * a swipe fades. It is also not in the root, because an overlay above dims the
+			 * root with a filter (`core/overlay/base.ts`). The layer fades in and out with
+			 * the scrim. The blur radius does not change, because a change of radius blurs
+			 * the page again in each frame.
 			 */
-			blur: 'pointer-events-none absolute inset-0 backdrop-blur-lg',
+			blur: ['pointer-events-none absolute backdrop-blur-lg', bleed],
 			/**
 			 * The stage takes each press, so a swipe can start on any part of it. While
 			 * the photo leaves its place, in a swipe to close and in the return to its
@@ -141,41 +168,117 @@ export const k = defineKata(
 				base: [controls, '@container-size', frame.base],
 				chrome: frame.chrome,
 			},
-			/** The track stays full size. Only the resting box of the photo changes. */
+			/**
+			 * The viewer with details. The photo rests in the middle of the screen, with the
+			 * content under it and the edge beside it. An aside makes them move to one side:
+			 * to the start on a wide screen or a short one, where the aside is beside them, and to the top
+			 * on any other, where it is under them. The move is a `translate`, so the layout
+			 * of the photo stays the same and the browser does not paint it again.
+			 *
+			 * The photo and the edge have a fixed ratio, so content that loads does not move
+			 * the photo. `--detail-room` is the height of the content that the viewer centers
+			 * with the photo. `--edge-rest` is the width of the photo and of the edge while no aside
+			 * shows, as a part of the photo, and `--edge-open` is their width beside an aside.
+			 * On a phone the content has the full width, so there the two are the same. A zoomed photo fills the screen, so it takes the move back.
+			 */
 			detail: {
 				slots: {
 					root: [
 						'dark absolute inset-0 text-zinc-50 outline-hidden scheme-dark [--surface-fill:var(--color-zinc-950)]',
-						'[--photo-start:calc(env(safe-area-inset-top)+clamp(3.5rem,7dvh,4.75rem))]',
-						'[--photo-size:min(100vw_-_2.5rem,44dvh,27.5rem)]',
-						'[@media(max-height:500px)]:[--photo-start:max(.75rem,env(safe-area-inset-top))]',
-						'[@media(max-height:500px)]:[--photo-size:min(100vw_-_2.5rem,37dvh)]',
-						'[--detail-width:min(100vw_-_2.5rem,max(var(--photo-size),20rem))]',
-						'[&:has([data-zoomed])_[data-slot=lightbox-details]]:invisible',
+						'[--detail-edge:calc(env(safe-area-inset-top)+clamp(3.5rem,7dvh,4.75rem))]',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--detail-edge:clamp(1rem,7dvh,4.75rem)]',
+						'[--edge-rest:1.42] [--edge-open:1.42]',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--edge-rest:1.25] [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--edge-open:1.5]',
+						'[--photo-size:min((100vw_-_2.5rem)/var(--edge-open),100dvh_-_2*var(--detail-edge)_-_var(--detail-room),44dvh,27.5rem)]',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--photo-size:min(32rem,100dvh_-_2*var(--detail-edge)_-_var(--detail-room),(100vw_-_9.5rem_-_clamp(20rem,33vw,24rem))/var(--edge-open))]',
+						'[--photo-start:max(var(--detail-edge),(100dvh_-_var(--photo-size)_-_var(--detail-room))/2)]',
+						'[--detail-inset:calc((100%_-_var(--edge-rest)*var(--photo-size))/2)]',
+						'[--aside-width:calc(var(--edge-open)*var(--photo-size))]',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[--aside-width:min(32rem,100vw_-_9.5rem_-_var(--edge-open)*var(--photo-size))]',
+						'[--detail-x:0px] [--detail-y:0px]',
+						'[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:calc(var(--detail-edge)_-_var(--photo-start))]',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:0px]',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-x:calc((var(--aside-width)_+_2.5rem_+_(var(--edge-open)_-_var(--edge-rest))*var(--photo-size))/-2)]',
+						'[&:has([data-zoomed])_:is([data-slot=lightbox-details],[data-slot=lightbox-edge])]:invisible',
 					],
-					backdrop: 'absolute inset-0 bg-linear-to-b from-zinc-950/85 to-zinc-950/98 to-70%',
-					slot: [slot, 'items-start pt-(--photo-start)'],
+					backdrop: ['absolute bg-linear-to-b from-zinc-950/85 to-zinc-950/98 to-70%', bleed],
+					track: makeRoom,
+					slot: [slot, 'items-start justify-start ps-(--detail-inset) pt-(--photo-start)'],
 					photo: [photo, 'aspect-square w-(--photo-size) object-cover'],
 					controls,
-					close: [detailButton, 'end-[calc((100%_-_var(--detail-width))/2)]'],
-					original: [detailButton, 'start-[calc((100%_-_var(--detail-width))/2)]'],
-					fallback: 'absolute inset-x-0 top-(--photo-start) mx-auto aspect-square w-(--photo-size)',
-					content:
-						'absolute inset-x-0 top-[calc(var(--photo-start)_+_var(--photo-size))] bottom-0 mx-auto flex w-(--detail-width) flex-col pb-[env(safe-area-inset-bottom)]',
+					close,
+					// A short screen puts the link beside the photo.
+					original: [
+						'absolute start-(--detail-inset) top-[calc(var(--photo-start)-3rem)]',
+						'[@media(max-height:500px)]:top-(--photo-start)',
+					],
+					fallback: [
+						'absolute start-(--detail-inset) top-(--photo-start) aspect-square w-(--photo-size)',
+						makeRoom,
+					],
+					/** The content, under the photo. An aside that is under it fills the rest of the screen. */
+					content: [
+						'absolute start-(--detail-inset) top-[calc(var(--photo-start)_+_var(--photo-size))] flex w-[calc(var(--edge-open)*var(--photo-size))] flex-col',
+						'has-data-[slot=lightbox-aside]:bottom-(--detail-y)',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:has-data-[slot=lightbox-aside]:bottom-auto [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:w-(--photo-size)',
+						makeRoom,
+					],
+					/**
+					 * The place of what comes out from behind the end edge of the photo. It starts
+					 * at that edge and clips there, so its content looks as if it is behind the
+					 * photo. It is a size container with the height of the photo.
+					 */
+					edge: {
+						base: [
+							'@container-size pointer-events-none absolute start-(--photo-size) bottom-full h-(--photo-size) overflow-clip',
+							'w-[calc((var(--edge-open)_-_1)*var(--photo-size)_+_1.25rem)]',
+							'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:w-[calc((var(--edge-open)_-_1)*var(--photo-size)_+_2.5rem)]',
+						],
+						slots: {
+							/**
+							 * The layer of the edge, over the photo. It has the place of the content, and
+							 * its origin is the top left corner of the photo, so it moves as the photo does.
+							 */
+							layer: [
+								'pointer-events-none absolute start-(--detail-inset) top-[calc(var(--photo-start)_+_var(--photo-size))] w-(--photo-size) origin-[0_calc(-1*var(--photo-size))]',
+								makeRoom,
+							],
+							/**
+							 * The content. It is behind the photo until the photo lands, and it comes
+							 * out after that. It goes back while the photo leaves its place, in the time
+							 * and with the curve of the flight, so the two are one motion.
+							 */
+							content: [
+								'absolute inset-0 transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+								'in-[[data-slot=lightbox]:has([data-rising])]:invisible in-[[data-slot=lightbox]:has([data-rising])]:transition-none',
+								'in-[[data-slot=lightbox]:has([data-rising],[data-raised])]:-translate-x-full',
+								'rtl:in-[[data-slot=lightbox]:has([data-rising],[data-raised])]:translate-x-full',
+								'in-[[data-slot=lightbox]:has([data-raised])]:duration-300 in-[[data-slot=lightbox]:has([data-raised])]:ease-out',
+							],
+						},
+					},
+					/**
+					 * Beside the photo, the aside has the height of the screen, with its content in the
+					 * middle. High content takes the full height. The space around the content takes no
+					 * press, so a press there goes to the stage.
+					 */
+					aside: [
+						'pointer-events-none flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)] *:pointer-events-auto',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:absolute [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:start-[calc(var(--edge-open)*var(--photo-size)_+_2.5rem)] [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:top-[calc(-1*(var(--photo-start)_+_var(--photo-size)))] [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:h-dvh [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:w-(--aside-width) [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:flex-none',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:*:max-h-full [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:*:shrink-0',
+						'[@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:justify-center [@media(min-width:56rem),(max-height:500px)_and_(min-width:34rem)]:pt-[env(safe-area-inset-bottom)]',
+					],
 				},
 			},
 			close: {
+				base: close,
 				closable: {
+					true: '',
 					/**
-					 * The close button with `closable`: one gap above the photo, at its end. A
-					 * step moves it to the next photo, with the slide (see `bar`).
+					 * The close button with no `closable` is clear until it has the keyboard
+					 * focus. The photo leaves no room for it, so it has a fill.
 					 */
-					true: ['absolute end-(--lightbox-side) bottom-(--lightbox-edge)', stepTransition],
-					/**
-					 * The close button with no `closable`: in the top corner at the end of the
-					 * line, and clear until it has the keyboard focus.
-					 */
-					false: 'absolute end-4 top-4 not-focus-visible:opacity-0',
+					false: [overPhoto, 'not-focus-visible:opacity-0'],
 				},
 			},
 			/**

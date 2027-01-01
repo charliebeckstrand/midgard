@@ -249,6 +249,70 @@ describe('CommandPalette', () => {
 		expect(screen.getByRole('combobox')).toHaveFocus()
 	})
 
+	it('empties the query with the clear button, and keeps the focus in the field', async () => {
+		const onQueryChange = vi.fn()
+
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}} clearable onQueryChange={onQueryChange}>
+				<CommandPaletteItem>Alpha</CommandPaletteItem>
+			</CommandPalette>,
+		)
+
+		const user = setupUser()
+
+		const field = screen.getByRole('combobox')
+
+		await user.type(field, 'al')
+
+		await user.click(screen.getByRole('button', { name: 'Clear' }))
+
+		expect(field).toHaveValue('')
+
+		expect(onQueryChange).toHaveBeenLastCalledWith('')
+
+		expect(field).toHaveFocus()
+	})
+
+	it('has no clear button by default', () => {
+		renderUI(
+			<CommandPalette open onOpenChange={() => {}}>
+				<CommandPaletteItem>Alpha</CommandPaletteItem>
+			</CommandPalette>,
+		)
+
+		expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull()
+	})
+
+	it('puts the suffix at the end of the search field, where a press runs it and no item', async () => {
+		const onScan = vi.fn()
+
+		const onAction = vi.fn()
+
+		renderUI(
+			<CommandPalette
+				open
+				onOpenChange={() => {}}
+				suffix={
+					<Button type="button" onClick={onScan}>
+						Scan
+					</Button>
+				}
+			>
+				<CommandPaletteItem onAction={onAction}>Alpha</CommandPaletteItem>
+			</CommandPalette>,
+		)
+
+		const scan = screen.getByRole('button', { name: 'Scan' })
+
+		expect(getSlot(document.body, 'control-frame')).toContainElement(scan)
+
+		await setupUser().click(scan)
+
+		expect(onScan).toHaveBeenCalledOnce()
+
+		expect(onAction).not.toHaveBeenCalled()
+	})
+
 	it.each([null, false, '', true])('removes the actions when actions is %j', (actions) => {
 		renderUI(
 			<CommandPalette open onOpenChange={() => {}} actions={actions}>

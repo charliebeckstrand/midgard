@@ -4,10 +4,11 @@ import type { RefObject } from 'react'
 import { useLayoutEffect, useRef } from 'react'
 import type { GridHandle } from 'ui/modules/grid'
 import type { VinylRecord } from '../types'
+import type { CollectionView } from '../utilities/collection-settings'
 
-/** The bottom of the sticky controls above the records. */
+/** The bottom of the header and of the sticky headers of the list. */
 function visibleEdge(page: HTMLElement): number {
-	const bar = page.querySelector('[data-view="bar"]')
+	const bar = page.ownerDocument.querySelector('[data-view="bar"]')
 
 	const list = page.querySelector('[data-view="list"]')
 
@@ -20,9 +21,9 @@ function visibleEdge(page: HTMLElement): number {
 }
 
 /**
- * The number of the first record in view, or `undefined` for none. The bar covers the records
+ * The number of the first record in view, or `undefined` for none. The header covers the records
  * that scroll under it, and in the list, the headers do too. A record counts only when more
- * than half of it clears the bar and headers.
+ * than half of it clears that bar and the headers.
  */
 function findFirstInView(page: HTMLElement): number | undefined {
 	const edge = visibleEdge(page)
@@ -74,20 +75,28 @@ function findFirstInView(page: HTMLElement): number | undefined {
  * Keeps the first record in view when the page changes between the wall and the list. At the
  * start of the collection, the other view starts there too.
  *
- * @param page - The box that holds the bar and the records.
+ * @param page - The box that holds the records.
  * @param grid - The commands of the Grid of the list. A long Grid renders only the rows in
  * view, so it scrolls to a record itself.
  * @param records - The records, in the order that both views show.
- * @param inList - The view that shows. It can change some time after the press.
- * @returns What to call before the change.
+ * @param view - The view that the user chose.
+ * @param inList - The view that shows. It is a deferred copy of the choice, so the page still has
+ * the last view in the commit that changes `view`, and the hook reads the place there.
  */
 export function useKeptPlace(
 	page: RefObject<HTMLElement | null>,
 	grid: RefObject<GridHandle | null>,
 	records: readonly VinylRecord[],
+	view: CollectionView,
 	inList: boolean,
-): () => void {
+): void {
 	const place = useRef<{ index?: number; inList: boolean }>(undefined)
+
+	const pending = (view === 'list') !== inList
+
+	useLayoutEffect(() => {
+		if (pending && page.current) place.current = { index: findFirstInView(page.current), inList }
+	}, [pending, inList, page])
 
 	useLayoutEffect(() => {
 		if (!place.current || place.current.inList === inList) return
@@ -112,8 +121,4 @@ export function useKeptPlace(
 				?.scrollIntoView({ block: 'start', behavior: 'instant' })
 		}
 	}, [inList, page, grid, records])
-
-	return () => {
-		place.current = { index: page.current ? findFirstInView(page.current) : undefined, inList }
-	}
 }

@@ -16,10 +16,6 @@ export function useAskToRemove() {
 				first && others.length === 0
 					? `Remove "${first.title}"?`
 					: `Remove ${formatRecordCount(records.length)}?`,
-			description:
-				records.length === 1
-					? 'Its notes, condition, and folder go too.'
-					: 'Their notes, conditions, and folders go too.',
 			confirm: { label: 'Remove', color: 'red' },
 		})
 	}

@@ -25,3 +25,12 @@ export function fetchSharedTracks(
 ): Promise<Track[]> {
 	return readShared(id, `tracks/${recordId}`, signal)
 }
+
+/** As {@link fetchSharedTracks}, before the reader asks. It gives nothing while Discogs has no room for it. */
+export function fetchSharedTracksAhead(
+	id: string,
+	recordId: string,
+	signal?: AbortSignal,
+): Promise<Track[] | undefined> {
+	return readShared(id, `tracks/${recordId}?ahead`, signal)
+}

@@ -10,7 +10,7 @@ beforeEach(() => {
 
 /** Asks a queue of two requests each second, with `kept` of them for the readers, for a turn for each name, and records the order of the starts. */
 function setup(kept = 0) {
-	const next = createRequestWindow(2, 1000, kept)
+	const { nextTurn: next } = createRequestWindow(2, 1000, kept)
 
 	const started: string[] = []
 
@@ -36,7 +36,7 @@ describe('createRequestWindow', () => {
 	})
 
 	it('drops cancelled readers without taking the next turn from a waiting request', async () => {
-		const next = createRequestWindow(1, 1000, 0)
+		const { nextTurn: next } = createRequestWindow(1, 1000, 0)
 
 		await expect(next('reader', AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' })
 
@@ -127,5 +127,19 @@ describe('createRequestWindow', () => {
 		await vi.advanceTimersByTimeAsync(1)
 
 		expect(started).toEqual(['move 1', 'open', 'move 2'])
+	})
+
+	it('tells whether a request can start and leave turns for others', async () => {
+		const { nextTurn, hasTurns } = createRequestWindow(3, 1000, 0)
+
+		expect([hasTurns(0), hasTurns(2), hasTurns(3)]).toEqual([true, true, false])
+
+		await nextTurn('reader')
+
+		expect([hasTurns(0), hasTurns(2)]).toEqual([true, false])
+
+		await vi.advanceTimersByTimeAsync(1000)
+
+		expect(hasTurns(2)).toBe(true)
 	})
 })

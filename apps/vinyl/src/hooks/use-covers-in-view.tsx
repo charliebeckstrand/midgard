@@ -33,7 +33,7 @@ export function CoversInViewProvider({ cookie, children }: CoversInViewProviderP
 }
 
 /** The first and the last index of the cards that the screen shows, or `undefined` for none. */
-function findInView(items: HTMLCollection | NodeListOf<Element>): string | undefined {
+export function findInView(items: HTMLCollection | NodeListOf<Element>): string | undefined {
 	// The cards and subtitles are in row order. Find the first item below the screen.
 	let low = 0
 	let high = items.length

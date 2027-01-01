@@ -2,7 +2,8 @@
 
 import { useIsPresent } from 'motion/react'
 import type { RefObject } from 'react'
-import { useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useRef } from 'react'
+import { use, useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useRef } from 'react'
+import { PortalSurfaceContext } from '../portal/context'
 import { focusDropped } from './focus-dropped'
 import { takesText } from './focus-keyboard'
 import { returnFocus, returnPath } from './focus-return'
@@ -214,6 +215,8 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 
 	const present = useIsPresent()
 
+	const outer = use(PortalSurfaceContext)
+
 	const entryRef = useRef<Entry | null>(null)
 
 	// The element that had the focus as the overlay opened. React runs an
@@ -228,7 +231,11 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 	}, [])
 
 	useLayoutEffect(() => {
-		const entry = mount(openerRef.current)
+		const opener = openerRef.current
+
+		// An overlay that opens together with the one around it opens before that one takes the
+		// focus, so nothing has the focus yet. The focus then goes back to the outer overlay.
+		const entry = mount(opener === document.body ? (outer?.() ?? opener) : opener)
 
 		entryRef.current = entry
 
@@ -242,7 +249,7 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 			// commit add its entry.
 			queueMicrotask(() => giveBack(entry, targetFor(entry)))
 		}
-	}, [])
+	}, [outer])
 
 	// A passive effect, so the focus manager has cleared the marks of the page
 	// (an effect cleanup of the same commit), and each overlay that mounts in

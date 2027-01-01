@@ -79,7 +79,7 @@ function Rows({
 	const rowClass = (rated: boolean, startsSection: boolean) =>
 		cn(
 			FOCUS_RING,
-			'flex w-full scroll-mt-24 scroll-mb-14 cursor-pointer items-center rounded-none border-zinc-950/5 text-start text-sm leading-5 dark:border-white/10',
+			'flex w-full scroll-mt-4 scroll-mb-14 cursor-pointer items-center rounded-none border-zinc-950/5 text-start text-sm leading-5 dark:border-white/10',
 			!startsSection && 'border-t',
 			// One line per field and room above and below the picture.
 			artists && rated ? 'h-[5.1875rem]' : artists || rated ? 'h-16' : 'h-11',

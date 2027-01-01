@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { RequestError } from 'shared/auth'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
+import { fetchAlbum, fetchRelease, fetchReleaseAhead, searchCatalog } from '../../api/catalog-api'
 import { createRecord, removeRecords } from '../../api/records-api'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
 import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../components/record-finder'
@@ -17,6 +17,7 @@ import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
 import { FOLDERS, makeAlbum, makeCover, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { openTracks } from '../open-tracks'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -26,6 +27,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('../../api/catalog-api', () => ({
 	fetchAlbum: vi.fn(),
 	fetchRelease: vi.fn(),
+	fetchReleaseAhead: vi.fn(),
 	searchCatalog: vi.fn(),
 }))
 
@@ -61,6 +63,10 @@ beforeEach(() => {
 		.mockReset()
 		.mockImplementation(async (id) => makeRelease({ id }))
 
+	vi.mocked(fetchReleaseAhead)
+		.mockReset()
+		.mockImplementation(async (id) => makeRelease({ id }))
+
 	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
 
 	vi.mocked(createRecord).mockReset().mockResolvedValue('r1')
@@ -68,7 +74,7 @@ beforeEach(() => {
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 })
 
-function setup(buttons = <HeaderFinder />, held: VinylRecord[] | null = []) {
+function setup(buttons = <StartFinder />, held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
 
 	if (held) client.setQueryData(recordKeys.list, held)
@@ -182,6 +188,8 @@ describe('the search', () => {
 		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
 
 		expect(panel).toBeInTheDocument()
+
+		openTracks()
 
 		expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
@@ -320,14 +328,54 @@ describe('the search', () => {
 		}
 	})
 
-	it('lists the scanner alone until the reader types', async () => {
+	it('lists nothing until the reader types', async () => {
 		setup()
 
 		press('Search')
 
-		await screen.findByRole('option', { name: 'Scan a barcode' })
+		await screen.findByRole('combobox')
 
-		expect(screen.getAllByRole('option')).toHaveLength(1)
+		expect(screen.queryByRole('option')).toBeNull()
+	})
+
+	it('reads the tracks of the pressing that an album under the mouse opens on', async ({
+		signal,
+	}) => {
+		setup()
+
+		await search('rainbows', signal)
+
+		const row = await screen.findByRole('option', { name: /In Rainbows/ })
+
+		fireEvent.pointerEnter(row)
+
+		await waitFor(() => expect(fetchReleaseAhead).toHaveBeenCalled())
+
+		const [id] = vi.mocked(fetchReleaseAhead).mock.lastCall ?? []
+
+		fireEvent.click(row)
+
+		openTracks()
+
+		expect(await screen.findByRole('list', { name: 'Side A' })).toBeInTheDocument()
+
+		expect(makeAlbum().pressings.map((pressing) => pressing.id)).toContain(id)
+
+		expect(fetchRelease).not.toHaveBeenCalled()
+	})
+
+	it('empties the field and the results with the clear button', async ({ signal }) => {
+		setup()
+
+		const field = await search('rainbows', signal)
+
+		await screen.findByRole('option', { name: /In Rainbows/ })
+
+		press('Clear')
+
+		expect(field).toHaveValue('')
+
+		await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
 	})
 
 	it('lists the albums alone', async ({ signal }) => {
@@ -341,25 +389,6 @@ describe('the search', () => {
 
 		// The foot of the page has the credit of Discogs.
 		expect(screen.queryByText(/Data provided by/)).toBeNull()
-	})
-
-	it('takes no press on the scanner while the reader types again after a search with no albums', async ({
-		signal,
-	}) => {
-		vi.mocked(searchCatalog).mockResolvedValue([])
-
-		setup()
-
-		const field = await search('rainbows', signal)
-
-		const row = await screen.findByRole('option', { name: 'Scan a barcode' })
-
-		// The note, and the scanner.
-		expect(screen.getAllByRole('option')).toHaveLength(2)
-
-		fireEvent.change(field, { target: { value: 'rumours' } })
-
-		expect(row).toHaveAttribute('aria-disabled', 'true')
 	})
 
 	it('announces a catalog failure after a search that found albums, and searches again on Retry', async ({
@@ -445,13 +474,29 @@ describe('the search', () => {
 
 		press('Search')
 
-		fireEvent.click(await screen.findByRole('option', { name: 'Scan a barcode' }))
+		fireEvent.click(await screen.findByRole('button', { name: 'Scan a barcode' }))
 
 		expect(await screen.findByText('Camera')).toBeInTheDocument()
 
 		await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
 
 		expect(screen.getByText('Camera')).toBeInTheDocument()
+	})
+
+	it('has the scanner in the field of every record, and not in that of the collection', async () => {
+		setup()
+
+		press('Search')
+
+		const field = (await screen.findByRole('combobox')).closest(
+			'[data-slot="command-palette-search"]',
+		)
+
+		expect(field).toContainElement(screen.getByRole('button', { name: 'Scan a barcode' }))
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+
+		expect(screen.queryByRole('button', { name: 'Scan a barcode' })).toBeNull()
 	})
 
 	it('opens with the keyboard before its code loads', async () => {
@@ -492,6 +537,8 @@ describe('a scan', () => {
 
 		const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
+
+		openTracks()
 
 		expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
@@ -562,7 +609,7 @@ describe('a scan', () => {
 			}),
 		)
 
-		setup(<HeaderFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
+		setup(<StartFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
 
 		await scan()
 
@@ -586,7 +633,7 @@ describe('a scan', () => {
 	})
 
 	it('goes from an album to the record that the collection has', async () => {
-		setup(<HeaderFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
+		setup(<StartFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
 
 		await scan()
 
@@ -644,7 +691,7 @@ describe('a scan', () => {
 
 		expect(scanner.open).toBe(false)
 
-		fireEvent.click(screen.getByRole('option', { name: 'Scan again' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Scan a barcode' }))
 
 		expect(scanner.open).toBe(true)
 	})
@@ -810,8 +857,55 @@ describe('the search of the collection', () => {
 		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
 	})
 
+	it('has the tracks of the record under the mouse before the reader opens it', async () => {
+		setup(
+			<HeaderFinder />,
+			[makeRecord(), kidA].map((one) => ({ ...one, releaseId: `rel-${one.id}` })),
+		)
+
+		await searchCollection('')
+
+		const row = await screen.findByRole('option', { name: /Kid A/ })
+
+		fireEvent.pointerEnter(row)
+
+		await waitFor(() => expect(fetchReleaseAhead).toHaveBeenLastCalledWith('rel-r2', undefined))
+
+		fireEvent.click(row)
+
+		openTracks()
+
+		expect(await screen.findByRole('list', { name: 'Side A' })).toBeInTheDocument()
+
+		expect(fetchRelease).not.toHaveBeenCalled()
+	})
+
+	it('reads the tracks of the highlighted record, and not of each one that the keys pass', async () => {
+		const records = ['a', 'b', 'c', 'd'].map((id) =>
+			makeRecord({ id, title: `Album ${id}`, releaseId: `rel-${id}`, cover: undefined }),
+		)
+
+		setup(<HeaderFinder />, records)
+
+		await searchCollection('album')
+
+		await waitFor(() => expect(fetchReleaseAhead).toHaveBeenCalledOnce())
+
+		const field = screen.getByRole('combobox')
+
+		for (let step = 0; step < 3; step += 1) fireEvent.keyDown(field, { key: 'ArrowDown' })
+
+		await waitFor(() => expect(fetchReleaseAhead).toHaveBeenCalledTimes(2))
+
+		const highlighted = document.getElementById(field.getAttribute('aria-activedescendant') ?? '')
+
+		const id = highlighted?.textContent?.match(/Album (.)/)?.[1]
+
+		expect(fetchReleaseAhead).toHaveBeenLastCalledWith(`rel-${id}`, undefined)
+	})
+
 	it('opens the form over the record, and goes back to it', async () => {
-		const name = 'Edit record'
+		const name = 'Edit Kid A'
 
 		setup(<HeaderFinder />, [kidA])
 
@@ -895,7 +989,7 @@ describe('the link of an artist', () => {
 	])(
 		'closes an album from $source, and shows the records of the artist',
 		async ({ find }, { signal }) => {
-			setup(<HeaderFinder />, [makeRecord()])
+			setup(<StartFinder />, [makeRecord()])
 
 			await find(signal)
 

@@ -3,7 +3,7 @@ import { GRADES } from '../utilities/grades'
 import { isId } from '../utilities/is-id'
 import { RECORDS_LIMIT } from '../utilities/records-limit'
 import { forgetOwnCollection, readOwner } from './collection'
-import { DiscogsError } from './discogs-client'
+import { DiscogsError, canReadAhead } from './discogs-client'
 
 function refuse(status: number, message: string): Response {
 	return Response.json({ message }, { status })
@@ -33,6 +33,16 @@ export async function answer(read: () => Promise<unknown>): Promise<Response> {
 
 		return refused ? refuse(422, 'Discogs refused this.') : refuse(503, 'Discogs is busy.')
 	}
+}
+
+/**
+ * Whether `request` reads ahead of the reader (`?ahead`) while Discogs has no room
+ * for that. The answer is then `undefined`, and the browser can ask again later. A
+ * read ahead thus never waits for a turn, so a reader who opens the record never
+ * waits for it.
+ */
+export function mustWait(request: Request): boolean {
+	return new URL(request.url).searchParams.has('ahead') && !canReadAhead()
 }
 
 /**

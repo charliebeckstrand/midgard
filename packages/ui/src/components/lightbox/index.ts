@@ -1,4 +1,6 @@
 export { Lightbox, type LightboxProps } from './lightbox'
+export { LightboxAside, type LightboxAsideProps } from './lightbox-aside'
+export { LightboxEdge, type LightboxEdgeProps } from './lightbox-edge'
 export { LightboxTrigger, type LightboxTriggerProps } from './lightbox-trigger'
 export type {
 	LightboxClosableOptions,

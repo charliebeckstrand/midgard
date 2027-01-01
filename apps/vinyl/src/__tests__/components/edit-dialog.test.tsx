@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { saveRecord } from '../../api/records-api'
-import { EditDrawer } from '../../components/edit-drawer'
+import { EditDialog } from '../../components/edit-dialog'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { makeCover, makeRecord } from '../fixtures'
@@ -36,12 +36,12 @@ function setup(shown: VinylRecord = record) {
 	render(
 		<QueryClientProvider client={client}>
 			<UIProvider>
-				<EditDrawer record={shown} onClose={onClose} />
+				<EditDialog record={shown} onClose={onClose} />
 			</UIProvider>
 		</QueryClientProvider>,
 	)
 
-	return { onClose, drawer: within(screen.getByRole('dialog', { name: 'Edit record' })) }
+	return { onClose, dialog: within(screen.getByRole('dialog', { name: 'Edit In Rainbows' })) }
 }
 
 const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { target: { value } })
@@ -49,17 +49,14 @@ const fill = (field: HTMLElement, value: string) => fireEvent.change(field, { ta
 const save = () =>
 	act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save changes' })))
 
-it('names the record beside its cover', () => {
-	const { drawer } = setup(makeRecord({ cover: makeCover('united') }))
+it('has the record as its title, with no cover', () => {
+	const { dialog } = setup(makeRecord({ cover: makeCover('united') }))
 
-	expect(drawer.getByText('In Rainbows')).toBeInTheDocument()
+	expect(dialog.getByRole('heading', { name: 'Edit In Rainbows' })).toBeInTheDocument()
 
-	expect(drawer.getByText('Radiohead')).toBeInTheDocument()
+	expect(screen.getByRole('dialog')).toHaveAccessibleDescription('Radiohead')
 
-	expect(screen.getByRole('dialog').querySelector('img')).toHaveAttribute(
-		'src',
-		makeCover('united').thumbnail,
-	)
+	expect(screen.getByRole('dialog').querySelector('img')).toBeNull()
 })
 
 it('shows the fields of the copy at once, and none of the album', () => {
@@ -75,11 +72,11 @@ it('shows the fields of the copy at once, and none of the album', () => {
 })
 
 it('clears a condition only while Discogs has none, because its API cannot empty one', () => {
-	const { drawer } = setup()
+	const { dialog } = setup()
 
-	expect(drawer.queryByRole('button', { name: 'Clear selection' })).toBeNull()
+	expect(dialog.queryByRole('button', { name: 'Clear selection' })).toBeNull()
 
-	fireEvent.click(drawer.getByRole('combobox', { name: 'Sleeve condition' }))
+	fireEvent.click(dialog.getByRole('combobox', { name: 'Sleeve condition' }))
 
 	fireEvent.click(screen.getByText('Mint'))
 
@@ -87,9 +84,9 @@ it('clears a condition only while Discogs has none, because its API cannot empty
 })
 
 it('saves only the changed fields', async () => {
-	const { onClose, drawer } = setup()
+	const { onClose, dialog } = setup()
 
-	fill(drawer.getByRole('textbox', { name: 'Your notes' }), 'Signed')
+	fill(dialog.getByRole('textbox', { name: 'Your notes' }), 'Signed')
 
 	await save()
 
@@ -101,15 +98,15 @@ it('saves only the changed fields', async () => {
 it('keeps the entry and shows the error of a save that fails', async () => {
 	vi.mocked(saveRecord).mockRejectedValue(new Error('Verify your email first.'))
 
-	const { onClose, drawer } = setup()
+	const { onClose, dialog } = setup()
 
-	fill(drawer.getByRole('textbox', { name: 'Your notes' }), 'Signed')
+	fill(dialog.getByRole('textbox', { name: 'Your notes' }), 'Signed')
 
 	await save()
 
-	expect(await drawer.findByText('Verify your email first.')).toBeInTheDocument()
+	expect(await dialog.findByText('Verify your email first.')).toBeInTheDocument()
 
-	expect(drawer.getByRole('textbox', { name: 'Your notes' })).toHaveValue('Signed')
+	expect(dialog.getByRole('textbox', { name: 'Your notes' })).toHaveValue('Signed')
 
 	expect(onClose).not.toHaveBeenCalled()
 })

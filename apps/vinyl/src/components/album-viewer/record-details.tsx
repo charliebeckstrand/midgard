@@ -10,7 +10,7 @@ import { useSaveRecord } from '../../queries/records-queries'
 import { useRecordTracks } from '../../queries/tracks-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { ArtistCredit } from '../artist-credit'
-import { ReadTracks, RecordFacts, RecordView } from '../record-view'
+import { RecordFacts, RecordView } from '../record-view'
 import type { RecordMenuProps } from './record-menu'
 import { RecordMenu } from './record-menu'
 
@@ -78,7 +78,9 @@ export function RecordDetails({ record, onEdit, onRemove, onLeave }: RecordDetai
 			title={record.title}
 			menu={!isShared && <RecordMenu record={record} onEdit={onEdit} onRemove={onRemove} />}
 			artist={<ArtistCredit artist={record.artist} artists={record.artists} onFollow={onLeave} />}
-			tracks={<ReadTracks {...read} />}
+			read={read}
+			format={record.format}
+			label={record.cover?.thumbnail}
 		>
 			<RecordFacts
 				record={record}

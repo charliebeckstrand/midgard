@@ -2,7 +2,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { expect, it, vi } from 'vitest'
-import { HeaderFinder, RecordFinderProvider } from '../../components/record-finder'
+import { RecordFinderProvider, StartFinder } from '../../components/record-finder'
 import { SharedCollectionProvider } from '../../hooks/use-shared-id'
 
 /** Each page can load its panels when its connection comes back. */
@@ -18,7 +18,7 @@ const panels = { FinderPanels: ({ view }: { view: string | null }) => view }
 
 const finder = (
 	<RecordFinderProvider>
-		<HeaderFinder />
+		<StartFinder />
 	</RecordFinderProvider>
 )
 

@@ -73,6 +73,12 @@ export type Pressing = {
 	format?: VinylFormat
 	/** What tells the pressing from the others, such as `Red Translucent`. */
 	note?: string
+	/** The words of Discogs about the edition, such as `Reissue` or `Promo`. */
+	edition?: string[]
+	/** How many people of Discogs have it in their collection. */
+	owners?: number
+	/** The cover of this pressing, or `undefined` when Discogs has no picture of it. */
+	cover?: RecordCover
 }
 
 /** An album of the catalog, with the pressings that match the search. */
@@ -104,5 +110,4 @@ export type Release = Pressing & {
 	genres: string[]
 	tracks: Track[]
 	albumId: string
-	cover?: RecordCover
 }

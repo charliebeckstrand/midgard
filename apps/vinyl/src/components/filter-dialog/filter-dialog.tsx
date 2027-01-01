@@ -2,22 +2,21 @@
 
 import { useState } from 'react'
 import { Button } from 'ui/button'
-import { Drawer, DrawerBody, DrawerFooter, DrawerHeader, DrawerPanel, DrawerTitle } from 'ui/drawer'
+import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogPanel, DialogTitle } from 'ui/dialog'
 import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
 import { FormFilters, FormFiltersClear } from 'ui/modules/form'
-import type { ColumnsItemProps } from 'ui/structure/columns'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Flex } from 'ui/structure/flex'
 import { useSharedId } from '../../hooks/use-shared-id'
 import type { VinylRecord } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
-import type { FilterKey, RecordFilter } from '../../utilities/record-filter'
+import type { RecordFilter } from '../../utilities/record-filter'
 import { FILTERS, FILTER_KEYS, filterRecords, listPicks } from '../../utilities/record-filter'
 import { PRIVATE_KEY } from '../../utilities/record-sort'
 
-/** Props for {@link FilterDrawer}. */
-export type FilterDrawerProps = {
+/** Props for {@link FilterDialog}. */
+export type FilterDialogProps = {
 	open: boolean
 	onClose: () => void
 	/** The records to filter, which give the picks of each field. */
@@ -28,14 +27,8 @@ export type FilterDrawerProps = {
 	onFilter: (filter: RecordFilter) => void
 }
 
-/** The fields that are wider than the others, so that the five fill two columns on a phone and six on a wide screen. */
-const SPANS: Partial<Record<FilterKey, ColumnsItemProps['span']>> = {
-	decade: { initial: 2, lg: 1 },
-	genre: { initial: 1, lg: 2 },
-}
-
 /** The fields, and the button that tells how many records they leave. The records change only on its press. */
-function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open' | 'onClose'>) {
+function FilterForm({ records, filter, onFilter }: Omit<FilterDialogProps, 'open' | 'onClose'>) {
 	const [draft, setDraft] = useState(filter)
 
 	const isShared = useSharedId() !== undefined
@@ -53,8 +46,9 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 			onValueChange={setDraft}
 			className="contents"
 		>
-			<DrawerBody>
-				<Columns columns={{ initial: 2, lg: 6 }} gap="xl" align="start" className="pb-6">
+			<DialogBody>
+				{/* The five fields fill the two columns, because the first takes both. */}
+				<Columns columns={2} gap="xl" align="start">
 					{keys.map((key) => {
 						const { label, toText } = FILTERS[key]
 
@@ -62,7 +56,7 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 						const picks = listPicks(key, records, filter)
 
 						return (
-							<ColumnsItem key={key} span={SPANS[key] ?? 1}>
+							<ColumnsItem key={key} span={key === 'decade' ? 2 : 1}>
 								<Field name={key} disabled={picks.length === 0}>
 									<Label>{label}</Label>
 
@@ -78,9 +72,9 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 						)
 					})}
 				</Columns>
-			</DrawerBody>
+			</DialogBody>
 
-			<DrawerFooter>
+			<DialogFooter>
 				<Flex gap="sm" justify="end" full>
 					<FormFiltersClear variant="plain">Clear filters</FormFiltersClear>
 
@@ -88,22 +82,22 @@ function FilterForm({ records, filter, onFilter }: Omit<FilterDrawerProps, 'open
 						Show {formatRecordCount(count)}
 					</Button>
 				</Flex>
-			</DrawerFooter>
+			</DialogFooter>
 		</FormFilters>
 	)
 }
 
-/** The drawer that filters the collection. A close with no press of its button changes nothing. */
-export function FilterDrawer({ open, onClose, ...form }: FilterDrawerProps) {
+/** The dialog that filters the collection. A close with no press of its button changes nothing. */
+export function FilterDialog({ open, onClose, ...form }: FilterDialogProps) {
 	return (
-		<Drawer open={open} onOpenChange={(next) => next || onClose()}>
-			<DrawerPanel height="fit">
-				<DrawerHeader closable>
-					<DrawerTitle>Filter</DrawerTitle>
-				</DrawerHeader>
+		<Dialog open={open} onOpenChange={(next) => next || onClose()}>
+			<DialogPanel height="fit" footer={false}>
+				<DialogHeader closable>
+					<DialogTitle>Filter</DialogTitle>
+				</DialogHeader>
 
 				<FilterForm {...form} />
-			</DrawerPanel>
-		</Drawer>
+			</DialogPanel>
+		</Dialog>
 	)
 }

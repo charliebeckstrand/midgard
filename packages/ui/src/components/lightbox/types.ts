@@ -1,10 +1,19 @@
 import type { ReactNode } from 'react'
 import type { Size } from '../../utilities/size'
 
-/** The content below a single photo, and the control that opened it. */
+/**
+ * The content under a single photo, and the control that opened it. The content can hold
+ * a `LightboxEdge` and a `LightboxAside`.
+ */
 export type LightboxDetails = {
-	/** The content that stays at rest while the photo moves. */
+	/** The content under the photo. */
 	content: ReactNode
+	/**
+	 * The height of the content, as a CSS length. The viewer keeps it free under the photo,
+	 * and centers the photo and the content as one.
+	 * @defaultValue `'4.25rem'`, the height of a title and a line of text.
+	 */
+	room?: string
 	/** What takes the place of a missing photo. */
 	fallback: ReactNode
 	/** The image to raise the photo from. A different photo fades on close. */

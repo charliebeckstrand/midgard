@@ -133,7 +133,7 @@ describe('for its owner', () => {
 
 		// The browser parses the viewer before the records, so its first paint has the viewer.
 		expect(
-			dialog.compareDocumentPosition(markup.getByRole('tablist', { name: 'View' })) &
+			dialog.compareDocumentPosition(markup.getByRole('button', { name: 'Filter' })) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy()
 
@@ -145,7 +145,7 @@ describe('for its owner', () => {
 
 		expect(viewer.getByRole('button', { name: 'Record details' })).toBeInTheDocument()
 
-		expect(viewer.getByRole('heading', { name: 'Tracks' })).toBeInTheDocument()
+		expect(viewer.getByRole('button', { name: 'Tracks' })).toBeInTheDocument()
 
 		expect(viewer.queryByText('Country')).toBeNull()
 	})

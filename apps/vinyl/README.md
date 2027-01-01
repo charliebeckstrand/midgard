@@ -52,6 +52,8 @@ The warning goes away when both lists recover, also after an automatic refresh.
 
 A change of the open record alone leaves the wall or list in place, so the page skips the filter and the sort.
 The address names a record that opens from the page, as `?record={id}`, so Back closes it (`src/components/collection/collection.tsx`).
+With `&edit=true`, the form that edits the record is open over it, and Back closes the form first.
+A visitor of a shared collection gets the record alone.
 It can also name an artist, as `?artist={id}` with the id of Discogs, and then the page shows the records of that artist.
 The name of an artist on an open record is that link, where the collection has a record of the artist.
 In the same way, `?folder={id}` shows the records of a folder, and `?folder=none` those in no folder.
@@ -76,8 +78,10 @@ When the deletion ends, the page shows the whole collection only if the address 
 Its Undo makes a new folder with a new id, because Discogs gives each folder its id.
 A new record goes into the folder that the page shows.
 
-The header and the bar under it stay at the top in each view.
-On a phone, the settings are in the menu of the account, so the title has room.
+The header stays at the top in each view, and has the title, the search, and the menu of the account.
+The settings are in that menu.
+The foot stays at the bottom, and has the credit of Discogs and the controls of the records: the sort, the filter, and the columns (`src/components/collection-controls`).
+Each control is an icon, and its name tells its state.
 
 The collection shows as a wall of pictures, or as a list.
 The server renders both lists.
@@ -93,6 +97,7 @@ On a phone, the list scrolls with the page like the wall, so a tap on the status
 Each record keeps its button, accessible name, and space on the page (`src/components/collection/phone-list.tsx`).
 The server draws the first group and the groups in view at the last scroll, including their pictures, text, and stars.
 After hydration, the list also draws groups near the screen.
+The setting "View" picks one of them.
 The page names the views "Grid" and "List", and the cookie of the settings names them `wall` and `list`.
 An older cookie names the list `grid`.
 The setting "Show as" picks what the two views show of each record: its cover, or [the disc itself](#the-drawing-of-a-record).
@@ -100,7 +105,7 @@ A press on the picture or on the row opens the same album viewer.
 On a phone, a row of the list has the title, the artist, and the stars, each on a line of its own.
 A record with no stars has two lines.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
-A binary search finds the row at the sticky bar, then the page checks each card in that row because their heights can differ.
+A binary search finds the row at the header, then the page checks each card in that row because their heights can differ.
 The covers that the reader last had in view load before the others, because a page that loads again opens at the same scroll (`src/hooks/use-covers-in-view.tsx`).
 At the end of a scroll, the wall or phone list uses a binary search to find the bottom of the view.
 It checks the rows back to the top of the screen.
@@ -119,12 +124,12 @@ When Next finishes the history update, the viewer follows the latest address.
 The viewer uses `Lightbox` from `ui`.
 It raises the cover from the wall or the row and returns it there on close.
 With no thumbnail, or with reduced motion, the cover fades in place.
-The edit drawer keeps the usual page dim for the keyboard.
 A page that starts in the Grid, or with an open record, loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
-The date added, the year, the rating, the format, and the condition put the records under muted subtitles in both, such as a decade for the year (`src/utilities/record-sections.ts`).
+The year, the rating, the format, and the condition put the records under muted subtitles in both, such as a decade for the year (`src/utilities/record-sections.ts`).
+The other sorts, such as the date added, show one list with no subtitle.
 A menu sets the sort, and in the Grid of a wide screen the headers do.
-A drawer filters the collection by decade, genre, format, condition, and rating (`src/components/filter-drawer`).
+A dialog filters the collection by decade, genre, format, condition, and rating (`src/components/filter-dialog`).
 The filter checks which fields have picks once for the list.
 A record must match at least one pick in each of those fields.
 The choices come from the records of the page and from the filter.
@@ -137,23 +142,28 @@ The server reads it, and renders the page as the user left it.
 
 The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
 A long press of a finger selects a record (`src/hooks/use-hold-to-select.ts`), and so does the circle on a picture of the wall under a mouse.
-In the menu "More" of the page, "Select" starts with no record, and "Select all" takes each record of the page.
+The header of the Grid has a checkbox that takes each record of the page.
 While the user selects, a press on a record selects it and does not open it.
 The picture has the mark (`src/components/pick-mark`).
 On a wide screen, the Grid has checkboxes in place of the mark.
 A card at the bottom of the page has the first three covers, a count of the others, and the actions.
 Where the page shows covers, those of the card have the same size, so the browser has most of them.
 When the user selects each record of a page with more than three, the card has empty sleeves in place of the covers.
-The card slides in from the bottom of the screen, and out again.
+The card is above the foot, so the filter stays in reach.
+It slides in from the bottom of the screen, and out again.
 The selection ends with "Done" or with a change of the filter, the folder, or the artist.
 A successful move or removal ends only the selection that started it.
 It stays when the user lets go of the last record.
 
-The choice of the pressing stays above the Add button (`src/components/release-viewer/pressing-field.tsx`).
+The choice of the pressing is a row under the artist (`src/components/release-viewer/pressing-field.tsx`).
+It shows only what tells the pressing apart, such as its color, and a press on it opens the list with the cover and the facts of each pressing.
+Discogs can have many pressings with the same country, year, and number.
+A name that more than one pressing has gets the facts that differ, such as `Reissue`, and the number of owners when no other fact differs (`src/utilities/pressing-names.ts`).
+Discogs gives each result of a search its own cover, so the list needs no other request.
 It is there from the start, also for an album with one pressing, so the page does not move when the other pressings load.
 While they load, the open list ends with a loader.
 
-If the read fails, a message below the field tells the user that the list can be incomplete.
+If the read fails, a message in the row tells the user that the list can be incomplete.
 Retry requests only the list of pressings.
 The user can still select a pressing and add it to the collection.
 If the new list omits the selected pressing, the list keeps that pressing with the matches of the search.
@@ -173,13 +183,17 @@ An album opens on the pressing that the collection has, when the search or the s
 Beside the button, a link opens the copy of the user, also when that copy is another pressing.
 After a scan that matches one album, an add goes back to the camera for the next sleeve.
 
-The title and the artist are under the cover.
-The button "Record details" beside them shows all the facts in place of the tracks.
-"Show tracks" returns to the same place in the list.
+The title and the artist are under the cover, with the buttons of the record.
+The records of the album come out at the edge of the cover when it is at rest (`src/components/record-view/record-discs.tsx`).
+A quarter of the last record shows, and half of it beside its tracks.
+Under the pointer or with the focus, it comes out halfway between the two.
+A press on a record shows its tracks, and the album moves to make room for them: to one side on a wide or a short screen, and up on a phone.
+A second press puts the record back, and so does Escape.
+The button "Record details" shows all the facts in the place of the tracks, and the record goes part of the way back.
 The menu of the owner edits, moves, or removes the record.
 A press on a star of the row "Rating" starts a save at once.
 Discogs rates the release and not the copy, so two copies of a pressing have one rating.
-The form is in `src/components/edit-drawer`, and it has only the two conditions and the notes, which are the three fields that Discogs gives each collection.
+The form is a dialog (`src/components/edit-dialog`) with the album as its title, and it has only the two conditions and the notes, which are the three fields that Discogs gives each collection.
 It sends only the fields that the user changed since the form opened.
 Discogs has no request that clears a condition, so the form can change a saved one but not clear it.
 After a failed save, an open collection reads its list again, because Discogs can write some fields before the failure.
@@ -192,21 +206,30 @@ The limit of Discogs holds, so an edit of more than about 40 records takes longe
 The collection has no tracks.
 The viewer of a record reads its pressing from the catalog, and the server keeps the answer for an hour.
 If the read fails, a message takes the place of the tracks, and Retry reads them again.
+Most tracks are in the browser before the reader opens the record (`src/hooks/use-tracks-ahead.ts`).
+When the page is still, the hook reads the tracks of the records in view, two at a time.
+The record under the mouse or with the focus goes first.
+An open does not wait for these reads.
+They take at most half of the requests of a minute, and the server answers the others with `204`.
+The hook then rests for 15 seconds.
+In the search, the row under the mouse or the highlight of the keyboard loads its tracks after a short rest (`src/components/record-search/use-search-ahead.ts`).
 When a pressing lists no tracks, the viewer shows the tracks of its master on Discogs, if it has one.
 The server keeps these tracks for an hour from the start of the master read.
 Other pressings of the same master can use that read, but they do not extend the hour.
 
-The tracks follow the artist in one list at each width (`src/components/record-view`).
-The list scrolls on its own, so a swipe in the list does not close the viewer.
-The cover and the credit keep their place while the tracks load.
+`src/utilities/record-sides.ts` finds the records of an album and their sides in the positions of the tracks.
+Two sides are on each record, so `C1` is on the second one.
+When a position names no side, such as `1`, the album shows one record with all its tracks, because a wrong split is worse than none.
+The sleeve shows one record while the tracks load, and the others come out when they are there.
+The list has a heading for each side.
+Beside the cover, it is in the middle of the height of the screen, and it scrolls only when it does not fit in that height.
+It scrolls on its own, so a swipe in the list does not close the viewer.
 The longest duration sets the width of the last column, also for a row with no duration.
 
 ## The shared collection
 
 The owner of a collection and its visitors have the same address, `/collection/{id}` (`app/collection/[id]/page.tsx`).
 Anyone can open the link of the collection, also with no session.
-In the collection of the user, "Share" is at the end of the menu "More".
-It gives the link to the share sheet of the device, or copies it where there is none (`src/utilities/share-link.ts`).
 
 The collection is always public, and does not follow the privacy setting on Discogs.
 Discogs answers no request without a token since December 2026, so the server can't learn what a stranger sees there.
@@ -256,6 +279,7 @@ When the browser cancels a search, the server drops its requests from the queue 
 A shared read continues until its last reader leaves.
 Each request that started still counts against the limit of Discogs.
 
+The scanner opens from a button in the field of the search, and from a button of an empty collection.
 The browser loads the code for Search and Scan in idle time or when the reader reaches a button.
 A failed load shows a message only when the reader tries to open Search or Scan.
 The next press or keyboard shortcut tries again.
@@ -272,7 +296,7 @@ A pick opens the album viewer over the search.
 The results stay in place, so a close returns to the same query, scope and scroll position.
 The catalog adds the choice of pressing and the actions of the collection to the viewer (`src/components/release-viewer`).
 A pick of an owned copy then shows the record in the same viewer (`src/components/album-viewer`).
-The address does not name a record that shows in the search.
+The address does not name a record that shows in the search, or its form.
 
 People write the color of the vinyl in the free text of a format, such as `Red Marble`, and `src/utilities/vinyl-color.ts` finds the texts that name one.
 Such a text is the fact "Color" of a record, which comes after the format, and another text is its note.
@@ -284,8 +308,10 @@ A button beside it shows the details in parentheses or square brackets in a tool
 `src/components/vinyl-disc` draws a record from its size, always in black.
 The text of a color is too free to draw the vinyl as it is.
 A 12-inch record fills its square, and a 10-inch or 7-inch one is smaller, to the same scale.
+In the viewer each record fills its sleeve, and its label has the cover.
 Its label has the size of the label on such a record.
 `bg-disc-grooves` in `app/globals.css` has the grooves, the gaps between the tracks, and the light on them.
+`bg-disc-rim` has the light on the edge of the disc.
 
 ## The terms of Discogs
 
@@ -294,15 +320,16 @@ The [terms of the API](https://support.discogs.com/hc/en-us/articles/36000933459
 - The words "Data provided by Discogs." are directly next to the data, as a link to its page on Discogs with no `nofollow`.
   The app differs from this by choice: the credit is in one place, and it is not a link to the page of the data.
   The foot of the collection (`src/components/discogs-notice`) stays on the screen in each view, and has the words as a button.
-  They are also the title of its dialog, whose one link is to `api.discogs.com`.
+  They are also the title of its dialog.
   An open record, an album, and the results of the search have no credit of their own.
 - A notice tells that Discogs does not endorse the app.
-  It is at the top of that dialog.
+  It is the only text of that dialog.
 - No page shows data that is older than six hours.
 
 ## The scanner
 
 `src/components/barcode-scanner` reads the barcode from the camera.
+The scanner is dark glass in both themes, and the page shows through it until the camera gives a picture.
 Safari has no barcode reader of its own, so [`zxing-wasm`](https://github.com/Sec-ant/zxing-wasm) decodes the picture in the browser, and no picture leaves the device.
 The decoder loads on the first scan, from the app and not from the CDN that the library names by default.
 A browser gives the camera only to a page on HTTPS or on `localhost`.
@@ -310,6 +337,7 @@ A browser gives the camera only to a page on HTTPS or on `localhost`.
 A scan that matches one album pauses the camera and fades the album in over the scanner.
 A close or an add returns to the camera.
 A scan that matches none, or more than one, goes on in the search.
+The scanner has no way to the search of its own, because a close returns to the page with its search button.
 When the reader leaves the scanner, the browser stops the lookup unless the search still needs it.
 
 ## The link preview

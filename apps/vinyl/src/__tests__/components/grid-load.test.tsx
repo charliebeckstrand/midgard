@@ -1,14 +1,15 @@
 // @vitest-environment jsdom
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { Suspense } from 'react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
-import { CollectionSettingsProvider } from '../../components/collection-settings'
+import { CollectionSettingsProvider, ViewField } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { FOLDERS, makeRecord } from '../fixtures'
+import { showView } from '../show-view'
 
 /** Holds the code of the Grid back until a test lets it load. */
 const code = vi.hoisted(() => {
@@ -69,6 +70,7 @@ it('starts the Grid load only on a wide screen and keeps the wall or phone list 
 			<CollectionSettingsProvider cookie={undefined}>
 				<FolderActionsProvider>
 					<RecordFinderProvider>
+						<ViewField />
 						<Suspense fallback={<p>Loading records</p>}>
 							<Collection records={seed([makeRecord()])} folders={seed(FOLDERS)} />
 						</Suspense>
@@ -92,14 +94,14 @@ it('starts the Grid load only on a wide screen and keeps the wall or phone list 
 
 	await waitFor(() => expect(code.asked).toHaveBeenCalledOnce())
 
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+	await showView('List')
 
-	// The switch answers the press at once.
-	expect(screen.getByRole('tab', { name: 'List' })).toHaveAttribute('aria-selected', 'true')
+	// The setting answers the press at once.
+	expect(screen.getByRole('combobox', { name: 'View' })).toHaveTextContent('List')
 
 	expect(screen.getByRole('link', { name: /In Rainbows/ })).toBeVisible()
 
-	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+	await showView('Grid')
 
 	// The phone can show List while the Grid is still loading. Rotating
 	// back to landscape must keep that same row visible until the code arrives.
@@ -112,7 +114,7 @@ it('starts the Grid load only on a wide screen and keeps the wall or phone list 
 	)
 	resize(true)
 
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+	await showView('List')
 
 	const row = screen.getByRole('button', { name: /In Rainbows/ })
 

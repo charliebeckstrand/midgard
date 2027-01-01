@@ -15,6 +15,8 @@ export type SearchResultProps = {
 	year: number | undefined
 	cover?: RecordCover
 	disabled?: boolean
+	/** Fires when the mouse comes to the row. */
+	onReach: () => void
 	/** Fires when the reader picks the row. The search stays open, and shows the album. */
 	onPick: (thumbnail?: HTMLImageElement) => void
 	/** A mark at the end of the row. */
@@ -27,6 +29,7 @@ export function SearchResult({
 	year,
 	cover,
 	disabled,
+	onReach,
 	onPick,
 	children,
 }: SearchResultProps) {
@@ -34,6 +37,7 @@ export function SearchResult({
 		<CommandPaletteItem
 			disabled={disabled}
 			closeOnAction={false}
+			onPointerEnter={onReach}
 			onClick={(event) =>
 				onPick(event.currentTarget.querySelector<HTMLImageElement>('img[data-cover]') ?? undefined)
 			}

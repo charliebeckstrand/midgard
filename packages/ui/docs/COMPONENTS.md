@@ -60,7 +60,8 @@ See `DrawerPanelProps` for reduced motion and stacks.
 When CSS hides a `LightboxTrigger` at some screen widths, give `thumbnailMedia` the media query that shows it.
 The browser then loads the thumbnail only at those widths.
 
-Give `Lightbox` the `details` prop (`LightboxDetails`) for content below a square photo.
+Give `Lightbox` the `details` prop (`LightboxDetails`) for content under a square photo.
+In it, `LightboxEdge` comes out from behind the photo, and `LightboxAside` is beside it.
 A control can supply the thumbnail and take focus on close.
 With no photo, index zero shows the fallback and the content.
 

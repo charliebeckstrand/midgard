@@ -99,8 +99,8 @@ export function FinderPanels({
 		else onSearch(barcode)
 	}
 
-	// A pick of the scanner in the search opens the scanner, and then the search
-	// closes. So a close leaves the view alone when another part is open by then.
+	// A press can still close a part that slides out. The close then leaves the view alone,
+	// because another part is open by then.
 	const close = (part: FinderView) => onViewChange((prev) => (prev === part ? null : prev))
 
 	const { album, recordId } = search
@@ -112,7 +112,7 @@ export function FinderPanels({
 	const searching = view === 'search'
 	const closeAlbum = () => {
 		if (scanned) setScanned(null)
-		else change({ album: undefined, recordId: undefined, thumbnail: undefined })
+		else change({ album: undefined, recordId: undefined, editing: undefined, thumbnail: undefined })
 	}
 
 	const leave = () => {
@@ -141,7 +141,6 @@ export function FinderPanels({
 				finding={finding}
 				paused={scanned !== null}
 				onScan={findBarcode}
-				onSearch={() => onSearch()}
 			>
 				<AddedCard id={addedId} />
 			</BarcodeScanner>
@@ -152,6 +151,8 @@ export function FinderPanels({
 				record={searching ? record : undefined}
 				origin={searching ? { thumbnail: search.thumbnail } : undefined}
 				onClose={closeAlbum}
+				editing={search.editing}
+				onEditingChange={(editing) => change({ editing })}
 				onAdded={
 					scanned
 						? (record) => {

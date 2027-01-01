@@ -5,6 +5,7 @@ import { PresenceContext, useComposedRefs, usePresence } from 'motion/react'
 import type { CSSProperties, KeyboardEvent, Ref, SyntheticEvent } from 'react'
 import { use, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
+import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -17,7 +18,7 @@ import { k } from '../../recipes/kata/lightbox'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollNodeWithin } from '../../utilities/scroll-within'
 import { IconButton } from '../icon-button'
-import { useLightboxContext } from './context'
+import { LightboxEdgeContext, useLightboxContext } from './context'
 import type { LightboxLink } from './lightbox-utilities'
 import { PAN_KEY_STEP, ZOOM_KEY_STEP, getThumbnail, placeBeside } from './lightbox-utilities'
 import type { LightboxDetails, LightboxThumbnailsOptions, LightboxViewPhoto } from './types'
@@ -243,11 +244,20 @@ function stageLayout({
 		pinned: thumbnails !== null,
 	})
 
-	return { count, bar, scrubs, slots, layout: details ? slots.detail : slots }
+	const shared = { count, bar, scrubs, slots }
+
+	if (!details) return { ...shared, layout: slots, trackClass: slots.track, style: undefined }
+
+	return {
+		...shared,
+		layout: slots.detail,
+		trackClass: cn(slots.track, slots.detail.track),
+		style: { '--detail-room': details.room ?? '4.25rem' } as CSSProperties,
+	}
 }
 
 /**
- * The open viewer of a {@link Lightbox}: the scrim, the photos on their track,
+ * The open viewer of a {@link Lightbox}: the blur and the scrim, the photos on their track,
  * and the controls. It renders inside the `Overlay` of the root, which traps
  * the focus, locks the scroll of the page, and closes on Escape.
  *
@@ -298,7 +308,13 @@ export function LightboxStage(props: LightboxStageProps) {
 
 	const stageRef = useRef<HTMLDivElement>(null)
 
-	const pose = useLightboxPose(trackRef, () => [backdropRef.current, controlsRef.current])
+	const edgeRef = useRef<HTMLDivElement>(null)
+
+	const [edgeLayer, setEdgeLayer] = useState<HTMLElement | null>(null)
+
+	const setEdge = useComposedRefs(edgeRef, setEdgeLayer)
+
+	const pose = useLightboxPose(trackRef, () => [backdropRef.current, controlsRef.current], edgeRef)
 
 	const visible = missing ? [] : photos
 	const track = useLightboxTrack(trackRef, {
@@ -317,12 +333,24 @@ export function LightboxStage(props: LightboxStageProps) {
 	// starts in its thumbnail, except when the viewer is restored at rest.
 	const leaving = useRef(!restore)
 
+	const bodyRef = useRef<HTMLDivElement>(null)
+
+	// The return flies from the place of the track. An aside can move the track at that time, so
+	// the track, the edge, and the details stay where they paint. `false` lets them go again.
+	const holdShift = (hold: boolean) => {
+		for (const element of [trackRef.current, edgeRef.current, bodyRef.current]) {
+			if (element) element.style.translate = hold ? getComputedStyle(element).translate : ''
+		}
+	}
+
 	const followPresence = useEffectEvent((present: boolean) => {
 		// The viewer opens, or opens again during the return: the photo rises. A
 		// reopen stops the return, and the controls show the photo in the center.
 		// A close can stop a step or a swipe midway, so the track slides back to
 		// rest as the photo rises.
 		if (present) {
+			if (details) holdShift(false)
+
 			if (leaving.current) {
 				pose.raise(home())
 
@@ -335,6 +363,8 @@ export function LightboxStage(props: LightboxStageProps) {
 		}
 
 		leaving.current = true
+
+		if (details) holdShift(true)
 
 		track.halt()
 
@@ -351,11 +381,12 @@ export function LightboxStage(props: LightboxStageProps) {
 		followPresence(isPresent)
 	}, [isPresent])
 
-	const bodyRef = useRef<HTMLDivElement>(null)
-
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		// The panel owns its keys, including those of a field or a list.
-		if (bodyRef.current?.contains(event.target as Node)) return
+		const target = event.target as Node
+
+		// The panel owns its keys, including those of a field or a list. So does an overlay that
+		// opens from it. React carries those keys up from the portal of the overlay.
+		if (!event.currentTarget.contains(target) || bodyRef.current?.contains(target)) return
 
 		// A key with a modifier is for the browser, such as its own zoom.
 		if (hasBrowserModifier(event)) return
@@ -378,7 +409,7 @@ export function LightboxStage(props: LightboxStageProps) {
 		track.step(key === 'ArrowRight' ? 1 : -1)
 	}
 
-	const { count, bar, scrubs, slots, layout } = stageLayout(props)
+	const { count, bar, scrubs, slots, layout, trackClass, style } = stageLayout(props)
 	// The photos follow `index`, the photo in the center slot, which changes when
 	// a slide lands. Each control follows the photo that the viewer goes to
 	// instead, so it changes when the slide starts and moves with it.
@@ -439,25 +470,9 @@ export function LightboxStage(props: LightboxStageProps) {
 	// takes the focus of such a press instead. `tabIndex={-1}` keeps it out of the
 	// tab order.
 	return (
-		<div
-			ref={ref}
-			data-slot="lightbox"
-			// The arrows, the keys, and a swipe of the stage move the mark of the
-			// current thumbnail from outside the row.
-			data-mark-group=""
-			// The stamp drops while the photo goes back to its thumbnail.
-			data-open={dataAttr(isPresent)}
-			role="dialog"
-			aria-modal="true"
-			aria-label={labels.viewer}
-			tabIndex={-1}
-			onKeyDown={handleKeyDown}
-			// React carries a click in the portal up the component tree. The viewer
-			// stops its own clicks, as each panel does, so a card or a row that holds
-			// the `Lightbox` does not take them.
-			onClick={(event) => event.stopPropagation()}
-			className={layout.root}
-		>
+		<>
+			{/* The blur is beside the viewer, not in it. An overlay above dims the
+			    viewer with a `filter`, which takes the page from each blur in it. */}
 			{blur && (
 				<m.div
 					{...k.motion.scrim}
@@ -466,173 +481,198 @@ export function LightboxStage(props: LightboxStageProps) {
 					className={slots.blur}
 				/>
 			)}
-			<div ref={backdropRef} className={slots.dim}>
-				<m.div
-					{...k.motion.scrim}
-					data-slot="lightbox-backdrop"
-					aria-hidden="true"
-					className={layout.backdrop}
-				/>
-			</div>
-			{/* The stage takes only the pointer. Escape, the close button, and the
-			    arrow keys give each of its actions to the keyboard. */}
-			<div ref={stageRef} data-slot="lightbox-stage" {...track.handlers} className={slots.stage}>
-				<div ref={trackRef} className={slots.track}>
-					{slotsAround(index, visible, track.link).map(({ offset, photo }) => {
-						const placeholder = photo.thumbnail && photo.thumbnail !== photo.src
-
-						return (
-							// The key is the photo, not its place. A load or a failure of a
-							// thumbnail moves the places, and the photo in the center must
-							// keep its element.
-							<div
-								key={photo.index}
-								data-offset={offset}
-								aria-hidden={ariaAttr(offset !== 0)}
-								inert={offset !== 0}
-								className={layout.slot}
-								// One slot width and one gap for each place from the center.
-								style={{ insetInlineStart: `calc(${offset} * (100% + var(--spacing) * 4))` }}
-							>
-								<img
-									data-slot="lightbox-photo"
-									src={photo.src}
-									alt={photo.alt}
-									width={photo.width}
-									height={photo.height}
-									draggable={false}
-									className={layout.photo}
-									onError={unavailable}
-									// The thumbnail is in the cache, so it paints at once under the photo,
-									// until the photo loads.
-									style={placeholder ? { backgroundImage: `url("${photo.thumbnail}")` } : undefined}
-									onLoad={placeholder ? dropPlaceholder : undefined}
-								/>
-							</div>
-						)
-					})}
-				</div>
-			</div>
-			<div ref={controlsRef} className={slots.dim}>
-				<m.div
-					{...k.motion.scrim}
-					data-slot="lightbox-controls"
-					className={layout.controls}
-					style={aimed && controlsFrame(aimed)}
-				>
-					{/* With no `closable`, the button shows only when it has the
-					    keyboard focus, so a screen reader and a keyboard always have a
-					    way out. */}
-					<IconButton
-						// The controls of the stage write no field, so a locked scope, such as a
-						// submitting form, leaves them live.
-						lockable={false}
-						variant="solid"
-						aria-label={labels.close}
-						icon={X}
-						onClick={handleClose}
-						onMouseDown={keepFocusOnClosePress}
-						className={layout.close}
+			<div
+				ref={ref}
+				data-slot="lightbox"
+				// The arrows, the keys, and a swipe of the stage move the mark of the
+				// current thumbnail from outside the row.
+				data-mark-group=""
+				// The stamp drops while the photo goes back to its thumbnail.
+				data-open={dataAttr(isPresent)}
+				role="dialog"
+				aria-modal="true"
+				aria-label={labels.viewer}
+				tabIndex={-1}
+				onKeyDown={handleKeyDown}
+				// React carries a click in the portal up the component tree. The viewer
+				// stops its own clicks, as each panel does, so a card or a row that holds
+				// the `Lightbox` does not take them.
+				onClick={(event) => event.stopPropagation()}
+				className={layout.root}
+				style={style}
+			>
+				<div ref={backdropRef} className={slots.dim}>
+					<m.div
+						{...k.motion.scrim}
+						data-slot="lightbox-backdrop"
+						aria-hidden="true"
+						className={layout.backdrop}
 					/>
-					{details && (
-						<>
-							{missing && <div className={slots.detail.fallback}>{details.fallback}</div>}
-							<div ref={bodyRef} data-slot="lightbox-details" className={slots.detail.content}>
-								{details.content}
-							</div>
-						</>
-					)}
-					{aimed?.original && (
-						<IconButton
-							lockable={false}
-							variant="solid"
-							href={aimed.original}
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label={labels.original}
-							icon={ExternalLink}
-							className={layout.original}
-						/>
-					)}
-					{bar && (
-						<div className={slots.bar}>
-							{thumbnails ? (
-								<MarkScope orientation="horizontal">
-									<div
-										ref={setRow}
-										className={slots.thumbnails}
-										{...(scrubs ? scrub.handlers : undefined)}
-									>
-										{photos.map((photo, place) => (
-											<button
-												key={photo.index}
-												type="button"
-												aria-current={place === at ? 'true' : undefined}
-												// One tab stop: the arrow keys move the focus along the row.
-												tabIndex={place === at ? 0 : -1}
-												className={slots.thumbnail.base}
-												onClick={() => track.go(place)}
-											>
-												<span className={k({ current: place === at }).thumbnail.clip}>
-													<img
-														src={getThumbnail(photo)}
-														alt={photo.alt}
-														draggable={false}
-														decoding="async"
-														className={slots.thumbnail.image}
-													/>
-												</span>
-												{place === at && <Mark className={slots.thumbnail.mark} />}
-											</button>
-										))}
-									</div>
-								</MarkScope>
-							) : (
+				</div>
+				{/* The stage takes only the pointer. Escape, the close button, and the
+				    arrow keys give each of its actions to the keyboard. */}
+				<div ref={stageRef} data-slot="lightbox-stage" {...track.handlers} className={slots.stage}>
+					<div ref={trackRef} className={trackClass}>
+						{slotsAround(index, visible, track.link).map(({ offset, photo }) => {
+							const placeholder = photo.thumbnail && photo.thumbnail !== photo.src
+
+							return (
+								// The key is the photo, not its place. A load or a failure of a
+								// thumbnail moves the places, and the photo in the center must
+								// keep its element.
 								<div
-									className={slots.pill}
-									{...(swipeControls ? track.controlHandlers : undefined)}
+									key={photo.index}
+									data-offset={offset}
+									aria-hidden={ariaAttr(offset !== 0)}
+									inert={offset !== 0}
+									className={layout.slot}
+									// One slot width and one gap for each place from the center.
+									style={{ insetInlineStart: `calc(${offset} * (100% + var(--spacing) * 4))` }}
 								>
-									<IconButton
-										lockable={false}
-										ref={previousRef}
-										variant="plain"
-										color="inherit"
-										className={k({ ended: at === 0 }).step}
-										aria-label={labels.previous}
-										icon={ChevronLeft}
-										mirror
-										disabled={at === 0}
-										onClick={() => track.step(-1)}
-									/>
-									<span aria-hidden="true" className={slots.count}>
-										{intl.formatNumber(at + 1)} / {intl.formatNumber(count)}
-									</span>
-									<IconButton
-										lockable={false}
-										ref={nextRef}
-										variant="plain"
-										color="inherit"
-										className={k({ ended: at === count - 1 }).step}
-										aria-label={labels.next}
-										icon={ChevronRight}
-										mirror
-										disabled={at === count - 1}
-										onClick={() => track.step(1)}
+									<img
+										data-slot="lightbox-photo"
+										src={photo.src}
+										alt={photo.alt}
+										width={photo.width}
+										height={photo.height}
+										draggable={false}
+										className={layout.photo}
+										onError={unavailable}
+										// The thumbnail is in the cache, so it paints at once under the photo,
+										// until the photo loads.
+										style={
+											placeholder ? { backgroundImage: `url("${photo.thumbnail}")` } : undefined
+										}
+										onLoad={placeholder ? dropPlaceholder : undefined}
 									/>
 								</div>
-							)}
-						</div>
-					)}
-				</m.div>
+							)
+						})}
+					</div>
+				</div>
+				{/* What is beside the photo flies with it, so it is not in the controls, which fade. */}
+				{details && <div ref={setEdge} className={slots.detail.edge.layer} />}
+				<div ref={controlsRef} className={slots.dim}>
+					<m.div
+						{...k.motion.scrim}
+						data-slot="lightbox-controls"
+						className={layout.controls}
+						style={aimed && controlsFrame(aimed)}
+					>
+						{/* With no `closable`, the button shows only when it has the
+						    keyboard focus, so a screen reader and a keyboard always have a
+						    way out. */}
+						<IconButton
+							// The controls of the stage write no field, so a locked scope, such as a
+							// submitting form, leaves them live.
+							lockable={false}
+							variant="bare"
+							aria-label={labels.close}
+							icon={X}
+							onClick={handleClose}
+							onMouseDown={keepFocusOnClosePress}
+							className={layout.close}
+						/>
+						{details && (
+							<>
+								{missing && <div className={slots.detail.fallback}>{details.fallback}</div>}
+								<div ref={bodyRef} data-slot="lightbox-details" className={slots.detail.content}>
+									<LightboxEdgeContext value={edgeLayer}>{details.content}</LightboxEdgeContext>
+								</div>
+							</>
+						)}
+						{aimed?.original && (
+							<IconButton
+								lockable={false}
+								variant="solid"
+								href={aimed.original}
+								target="_blank"
+								rel="noopener noreferrer"
+								aria-label={labels.original}
+								icon={ExternalLink}
+								className={layout.original}
+							/>
+						)}
+						{bar && (
+							<div className={slots.bar}>
+								{thumbnails ? (
+									<MarkScope orientation="horizontal">
+										<div
+											ref={setRow}
+											className={slots.thumbnails}
+											{...(scrubs ? scrub.handlers : undefined)}
+										>
+											{photos.map((photo, place) => (
+												<button
+													key={photo.index}
+													type="button"
+													aria-current={place === at ? 'true' : undefined}
+													// One tab stop: the arrow keys move the focus along the row.
+													tabIndex={place === at ? 0 : -1}
+													className={slots.thumbnail.base}
+													onClick={() => track.go(place)}
+												>
+													<span className={k({ current: place === at }).thumbnail.clip}>
+														<img
+															src={getThumbnail(photo)}
+															alt={photo.alt}
+															draggable={false}
+															decoding="async"
+															className={slots.thumbnail.image}
+														/>
+													</span>
+													{place === at && <Mark className={slots.thumbnail.mark} />}
+												</button>
+											))}
+										</div>
+									</MarkScope>
+								) : (
+									<div
+										className={slots.pill}
+										{...(swipeControls ? track.controlHandlers : undefined)}
+									>
+										<IconButton
+											lockable={false}
+											ref={previousRef}
+											variant="plain"
+											color="inherit"
+											className={k({ ended: at === 0 }).step}
+											aria-label={labels.previous}
+											icon={ChevronLeft}
+											mirror
+											disabled={at === 0}
+											onClick={() => track.step(-1)}
+										/>
+										<span aria-hidden="true" className={slots.count}>
+											{intl.formatNumber(at + 1)} / {intl.formatNumber(count)}
+										</span>
+										<IconButton
+											lockable={false}
+											ref={nextRef}
+											variant="plain"
+											color="inherit"
+											className={k({ ended: at === count - 1 }).step}
+											aria-label={labels.next}
+											icon={ChevronRight}
+											mirror
+											disabled={at === count - 1}
+											onClick={() => track.step(1)}
+										/>
+									</div>
+								)}
+							</div>
+						)}
+					</m.div>
+				</div>
+				{/* A step names the photo and its place, with or without the bar. */}
+				{!details && (
+					<span aria-live="polite" className="sr-only">
+						{[aimed?.alt, intl.formatMessage(positionMessage, { position: at + 1, total: count })]
+							.filter(Boolean)
+							.join(', ')}
+					</span>
+				)}
 			</div>
-			{/* A step names the photo and its place, with or without the bar. */}
-			{!details && (
-				<span aria-live="polite" className="sr-only">
-					{[aimed?.alt, intl.formatMessage(positionMessage, { position: at + 1, total: count })]
-						.filter(Boolean)
-						.join(', ')}
-				</span>
-			)}
-		</div>
+		</>
 	)
 }

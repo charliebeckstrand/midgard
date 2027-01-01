@@ -57,21 +57,21 @@ export type SortMenuProps = {
 	className?: string
 }
 
-/** The menu that orders the collection. Its button is an icon on a phone, and the order in words on a wider screen. */
+/** The menu that orders the collection. Its button is an icon, whose name tells the order. */
 export function SortMenu({ sort, onSort, className }: SortMenuProps) {
 	const keys = useSharedId() !== undefined ? SHARED_KEYS : KEYS
 
 	const { label, directions } = CHOICES[sort.by]
 
-	const direction = directions[sort.direction]
-
 	return (
-		<Menu placement="bottom-end">
+		<Menu placement="top-end">
 			<MenuTrigger>
-				<Button variant="flush" aria-label={`Sort: ${label}, ${direction}`} className={className}>
+				<Button
+					variant="flush"
+					aria-label={`Sort: ${label}, ${directions[sort.direction]}`}
+					className={className}
+				>
 					<Icon icon={sort.direction === 'asc' ? <ArrowUpNarrowWide /> : <ArrowDownWideNarrow />} />
-
-					<span className="max-sm:hidden">{sort.by === 'added' ? direction : label}</span>
 				</Button>
 			</MenuTrigger>
 

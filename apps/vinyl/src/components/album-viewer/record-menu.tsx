@@ -12,7 +12,7 @@ export type RecordMenuProps = {
 	onRemove: () => void
 }
 
-/** What a person can do with an open record. */
+/** What a person can do with an open record. The viewer shows the record, so the menu does not name it. */
 export function RecordMenu({ record, onEdit, onRemove }: RecordMenuProps) {
 	return (
 		<Menu placement="bottom-end">
@@ -22,7 +22,7 @@ export function RecordMenu({ record, onEdit, onRemove }: RecordMenuProps) {
 				</Button>
 			</MenuTrigger>
 
-			<MenuContent title={record.title} description={record.artist}>
+			<MenuContent>
 				<MenuItem onAction={onEdit}>
 					<Icon icon={<Pencil />} />
 					<MenuLabel>Edit</MenuLabel>

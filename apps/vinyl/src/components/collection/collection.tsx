@@ -41,6 +41,7 @@ import { useHoldToSelect } from '../../hooks/use-hold-to-select'
 import { useKeptPlace } from '../../hooks/use-kept-place'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
+import { useTracksAhead } from '../../hooks/use-tracks-ahead'
 import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
@@ -51,11 +52,12 @@ import { RECORD_SECTIONS } from '../../utilities/record-sections'
 import type { SortKey } from '../../utilities/record-sort'
 import { sortRecords } from '../../utilities/record-sort'
 import type { AlbumViewerProps } from '../album-viewer'
-import { CollectionBar } from '../collection-bar'
+import { CollectionControls } from '../collection-controls'
 import { useCollectionSettings } from '../collection-settings'
+import { DiscogsNotice } from '../discogs-notice'
 import { EmptyCollection } from '../empty-collection'
 import { FilterChips } from '../filter-chips'
-import { FilterDrawer } from '../filter-drawer'
+import { FilterDialog } from '../filter-dialog'
 import type { RecordGridProps } from '../record-grid'
 import type { RecordWallProps } from '../record-wall'
 import { RecordWall } from '../record-wall'
@@ -71,14 +73,26 @@ const loadViewer = () => import('../album-viewer')
 
 const AlbumViewer = lazy(() => loadViewer().then((module) => ({ default: module.AlbumViewer })))
 
-/** A page with no record, and the way out of it. */
-function NoRecords({ text, children }: { text: string; children: ReactNode }) {
+/** Props for {@link NoRecords}. */
+type NoRecordsProps = {
+	/** How many records the page has with no filter. */
+	total: number
+	/** Why the page has none with no filter. */
+	emptyText: string
+	onShowAll: () => void
+	onClearFilters: () => void
+}
+
+/** A folder, an artist, or a filter with no record, and the way out of it. */
+function NoRecords({ total, emptyText, onShowAll, onClearFilters }: NoRecordsProps) {
 	return (
 		<Flex justify="center" align="center" className="grow px-6 pb-24">
 			<Stack align="center" gap="lg">
-				<Text tone="muted">{text}</Text>
+				<Text tone="muted">{total === 0 ? emptyText : 'No records match.'}</Text>
 
-				{children}
+				<Button variant="soft" onClick={total === 0 ? onShowAll : onClearFilters}>
+					{total === 0 ? 'Show all' : 'Clear filters'}
+				</Button>
 			</Stack>
 		</Flex>
 	)
@@ -207,7 +221,7 @@ function ShownRecords({ inList, phone, sort, recordHref, ...props }: ShownRecord
 				{inList && !phone && (
 					// The page takes the height of the screen, so many rows scroll under the headers.
 					// The foot of the page has the space under the rows.
-					// A cell has its own padding from `sm`, so the covers line up with the bar.
+					// A cell has its own padding from `sm`, so the covers line up with the header.
 					<div
 						data-view="list"
 						className={cn(
@@ -229,8 +243,8 @@ function ShownRecords({ inList, phone, sort, recordHref, ...props }: ShownRecord
 				)}
 			</div>
 
-			{/* With the foot of the page, the card of the selection covers no record at the end. */}
-			{selection?.active && <div className="h-12 shrink-0" />}
+			{/* The card of the selection covers no record at the end. */}
+			{selection?.active && <div className="h-22 shrink-0" />}
 		</>
 	)
 }
@@ -241,21 +255,15 @@ export type CollectionProps = {
 	records: Seed<VinylRecord[]>
 	/** The folders that the page read on the server. */
 	folders: Seed<VinylFolder[]>
-	/** The id of the collection, for the link that shares it. A shared page leaves it out. */
-	shareId?: string
 }
 
 /**
- * The records of the user, or of the collection that the page shares, as a wall or as a list, and the viewer of
- * the one that the address opens. The address can also name a folder or an
+ * The page of a collection: its records as a wall or as a list, the viewer
+ * of the one that the address opens, and its foot. The address can also name a folder or an
  * artist, and a filter, and then the page has only the records of that folder or
  * artist, and only those that match.
  */
-export function Collection({
-	records: storedRecords,
-	folders: storedFolders,
-	shareId,
-}: CollectionProps) {
+export function Collection({ records: storedRecords, folders: storedFolders }: CollectionProps) {
 	const records = useRecords(storedRecords)
 
 	const folders = useFolders(storedFolders)
@@ -266,7 +274,12 @@ export function Collection({
 
 	const address = useCollectionAddress()
 
-	const [openId, showRecord] = useOptimistic(useSearchParams().get('record'))
+	const params = useSearchParams()
+
+	const [openId, showRecord] = useOptimistic(params.get('record'))
+
+	// A visitor can have the link of the owner, and edits nothing.
+	const canEdit = useSharedId() === undefined
 
 	const [origin, setOrigin] = useState<ReturnType<typeof recordOrigin>>()
 
@@ -292,52 +305,51 @@ export function Collection({
 		for (const list of failed) void list.refetch({ cancelRefetch: false })
 	}
 
+	const warning = failed.length > 0 && (
+		<Alert severity="warning" icon={false} className="mx-6 mb-4 w-auto shrink-0">
+			<Flex justify="between" align="center" gap="md">
+				<span>Couldn't refresh.</span>
+
+				<Button
+					type="button"
+					prefix={<Icon icon={<RotateCw />} />}
+					loading={failed.some((list) => list.fetchStatus !== 'idle')}
+					onClick={retry}
+				>
+					Retry
+				</Button>
+			</Flex>
+		</Alert>
+	)
+
 	return (
-		<div ref={page} tabIndex={-1} className="flex min-h-0 grow flex-col outline-none">
-			{failed.length > 0 && (
-				<Alert severity="warning" icon={false} className="mx-6 mb-4 w-auto shrink-0">
-					<Flex justify="between" align="center" gap="md">
-						<span>Couldn't refresh.</span>
-
-						<Button
-							type="button"
-							prefix={<Icon icon={<RotateCw />} />}
-							loading={failed.some((list) => list.fetchStatus !== 'idle')}
-							onClick={retry}
-						>
-							Retry
-						</Button>
-					</Flex>
-				</Alert>
+		<>
+			{/* The viewer is before the records, so the browser parses it before its first paint. */}
+			{records.data.length > 0 && (
+				<OpenRecord
+					origin={origin?.id === openId ? origin : undefined}
+					page={page}
+					record={openId === null ? undefined : records.data.find((record) => record.id === openId)}
+					onClose={address.closeRecord}
+					editing={canEdit && params.has('edit')}
+					onEditingChange={address.setEditing}
+				/>
 			)}
 
-			{records.data.length === 0 ? (
-				<EmptyCollection />
-			) : (
-				<>
-					{/* The viewer is before the records, so the browser parses it before its first paint. */}
-					<OpenRecord
-						origin={origin?.id === openId ? origin : undefined}
-						page={page}
-						record={
-							openId === null ? undefined : records.data.find((record) => record.id === openId)
-						}
-						onClose={address.closeRecord}
-					/>
-
-					<CollectionBody
-						page={page}
-						records={records.data}
-						folders={folders.data}
-						address={address}
-						openRecord={openRecord}
-						shareId={shareId}
-					/>
-				</>
-			)}
-		</div>
+			<CollectionBody
+				page={page}
+				records={records.data}
+				folders={folders.data}
+				address={address}
+				openRecord={openRecord}
+				warning={warning}
+			/>
+		</>
 	)
 }
+
+/** The box of the page, which takes the focus when a button in it goes. */
+const PAGE_BOX = 'flex min-h-0 grow flex-col outline-none'
 
 type CollectionBodyProps = {
 	page: RefObject<HTMLDivElement | null>
@@ -345,17 +357,17 @@ type CollectionBodyProps = {
 	folders: VinylFolder[]
 	openRecord: RecordWallProps['onOpen']
 	address: ReturnType<typeof useCollectionAddress>
-	shareId?: string
+	warning: ReactNode
 }
 
-/** A change of the open record leaves the sort, the filter and the wall or list in place. */
+/** The records and the foot. A change of the open record leaves the sort, the filter and the wall or list in place. */
 const CollectionBody = memo(function CollectionBody({
 	page,
 	records,
 	folders,
 	address,
 	openRecord,
-	shareId,
+	warning,
 }: CollectionBodyProps) {
 	const isShared = useSharedId() !== undefined
 
@@ -376,12 +388,14 @@ const CollectionBody = memo(function CollectionBody({
 
 	const shown = sortRecords(filterRecords(all, filter), settings.sort)
 
-	// The wall stays until the Grid is ready, also while its code loads. The switch of the bar changes at once.
+	// The wall stays until the Grid is ready, also while its code loads. The setting changes at once.
 	const inList = useDeferredValue(settings.view) === 'list'
 
-	const keepPlace = useKeptPlace(page, grid, shown, inList)
+	useKeptPlace(page, grid, shown, settings.view, inList)
 
 	const phone = usePhoneList()
+
+	useTracksAhead(page, shown)
 
 	const selectionPage = JSON.stringify([address.artistId, address.folderId, filter])
 
@@ -408,92 +422,98 @@ const CollectionBody = memo(function CollectionBody({
 
 	const result = isFiltered ? `${shown.length} of ${total}` : total
 
+	const controls = (
+		<CollectionControls
+			result={result}
+			filtered={isFiltered}
+			onFilter={all.length === 0 && !isFiltered ? undefined : () => setFiltering(true)}
+			filterButton={filterButton}
+			onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
+		/>
+	)
+
+	if (records.length === 0) {
+		return (
+			<>
+				<div ref={page} tabIndex={-1} className={PAGE_BOX}>
+					{warning}
+
+					<EmptyCollection />
+				</div>
+
+				<DiscogsNotice />
+			</>
+		)
+	}
+
 	return (
 		<>
-			<CollectionBar
-				result={result}
-				filtered={isFiltered}
-				onFilter={all.length === 0 && !isFiltered ? undefined : () => setFiltering(true)}
-				filterButton={filterButton}
-				onViewChange={keepPlace}
-				onSelect={selection.active ? undefined : selection.start}
-				onSelectAll={() => selection.select(shown.map(({ id }) => id))}
-				shareId={shareId}
-				onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
-				records={shown}
-			/>
+			<div ref={page} tabIndex={-1} className={PAGE_BOX}>
+				{warning}
 
-			<MotionRoot>
-				<AnimatePresence>
-					{selection.active && (
-						<SelectionBar
-							selection={selection}
-							total={shown.length}
-							inList={inList}
-							onClear={selection.clear}
-						/>
-					)}
-				</AnimatePresence>
-			</MotionRoot>
+				<MotionRoot>
+					<AnimatePresence>
+						{selection.active && (
+							<SelectionBar
+								selection={selection}
+								total={shown.length}
+								inList={inList}
+								onClear={selection.clear}
+							/>
+						)}
+					</AnimatePresence>
+				</MotionRoot>
 
-			{isFiltered && (
-				<FilterChips filter={filter} onFilter={showFiltered} focusAfter={filterButton} />
-			)}
+				{isFiltered && (
+					<FilterChips filter={filter} onFilter={showFiltered} focusAfter={filterButton} />
+				)}
 
-			{all.length === 0 ? (
-				<NoRecords text={emptyText}>
-					<Button
-						variant="soft"
-						onClick={() => {
+				{shown.length === 0 ? (
+					<NoRecords
+						total={all.length}
+						emptyText={emptyText}
+						onShowAll={() => {
 							// This button goes with the text, so the focus goes to the box that stays.
 							page.current?.focus()
 
 							showAll()
 						}}
-					>
-						Show all
-					</Button>
-				</NoRecords>
-			) : shown.length === 0 ? (
-				<NoRecords text="No records match.">
-					<Button
-						variant="soft"
-						onClick={() => {
+						onClearFilters={() => {
 							// This button goes with the filter, so the focus goes to the one that stays.
 							filterButton.current?.focus()
 
 							showFiltered({})
 						}}
-					>
-						Clear filters
-					</Button>
-				</NoRecords>
-			) : (
-				<ShownRecords
-					ref={grid}
-					phone={phone}
-					records={shown}
-					inList={inList}
-					sort={settings.sort.by}
-					recordHref={recordHref}
-					onOpen={openRecord}
-					selection={isShared ? undefined : selection}
-					managing={managing}
-					onManagingChange={setManaging}
+					/>
+				) : (
+					<ShownRecords
+						ref={grid}
+						phone={phone}
+						records={shown}
+						inList={inList}
+						sort={settings.sort.by}
+						recordHref={recordHref}
+						onOpen={openRecord}
+						selection={isShared ? undefined : selection}
+						managing={managing}
+						onManagingChange={setManaging}
+					/>
+				)}
+
+				<FilterDialog
+					open={filtering}
+					onClose={() => setFiltering(false)}
+					records={all}
+					filter={filter}
+					onFilter={(next) => {
+						setFiltering(false)
+
+						showFiltered(next)
+					}}
 				/>
-			)}
+			</div>
 
-			<FilterDrawer
-				open={filtering}
-				onClose={() => setFiltering(false)}
-				records={all}
-				filter={filter}
-				onFilter={(next) => {
-					setFiltering(false)
-
-					showFiltered(next)
-				}}
-			/>
+			<DiscogsNotice>{controls}</DiscogsNotice>
 		</>
 	)
 })

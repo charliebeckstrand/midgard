@@ -13,6 +13,7 @@ import {
 	CollectionSettingsProvider,
 	CoverSizeField,
 	PictureField,
+	ViewField,
 } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
@@ -29,6 +30,7 @@ import {
 } from '../../utilities/collection-settings'
 import { COVERS_COOKIE } from '../../utilities/covers-cookie'
 import { FOLDERS, makeCover, makeRecord } from '../fixtures'
+import { showView } from '../show-view'
 
 // jsdom has no animation engine for the selection card.
 MotionGlobalConfig.skipAnimations = true
@@ -95,6 +97,7 @@ function collection(change?: Partial<CollectionSettings>, records = [rainbows, b
 				<CollectionSettingsProvider cookie={cookie}>
 					<FolderActionsProvider>
 						<RecordFinderProvider>
+							<ViewField />
 							<PictureField />
 							<CoverSizeField />
 							<Collection records={seed(records)} folders={seed(FOLDERS)} />
@@ -142,7 +145,7 @@ function headers() {
 /** The title and the artist of each cover, from the first to the last. */
 const tiles = () => screen.getAllByRole('link').map((link) => link.textContent)
 
-it('changes from the covers to the list, and keeps the choice', () => {
+it('changes from the covers to the list, and keeps the choice', async () => {
 	setup()
 
 	expect(tiles()).toHaveLength(2)
@@ -150,7 +153,7 @@ it('changes from the covers to the list, and keeps the choice', () => {
 	// A cover with the focus is clear of the foot of the page.
 	expect(screen.getAllByRole('link')[0]?.closest('[data-row-index]')).toHaveClass('*:scroll-mb-14')
 
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+	await showView('List')
 
 	// The foot of the page has the space under the rows.
 	expect(
@@ -210,7 +213,7 @@ it('shows the records in the list too, with no viewer', () => {
 it.each([
 	['a record under the bar', 1],
 	['the start', 0],
-])('keeps the place of the page at %s when the view changes', (_, first) => {
+])('keeps the place of the page at %s when the view changes', async (_, first) => {
 	setup()
 
 	// The records before the first one in view are over the bottom of the bar, which is at 0.
@@ -234,13 +237,13 @@ it.each([
 		scrolled.push(this)
 	}
 
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+	await showView('List')
 
 	expect(document.querySelector('[data-slot="grid-scroll"]')?.scrollTop).toBe(first ? 50 : 0)
 
 	expect(scrolled).toEqual([])
 
-	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+	await showView('Grid')
 
 	expect(scrolled.map((card) => card.getAttribute('data-row-index'))).toEqual(first ? ['1'] : [])
 
@@ -248,7 +251,7 @@ it.each([
 		expect(scrolled[0]).toHaveTextContent(tiles()[1] ?? '')
 
 		// The bar covers the top of the page.
-		expect(scrolled[0]).toHaveClass('scroll-mt-24')
+		expect(scrolled[0]).toHaveClass('scroll-mt-4')
 	}
 })
 
@@ -683,21 +686,6 @@ it('skips row measurements when CSS hides the phone list', () => {
 	expect(measure).not.toHaveBeenCalled()
 })
 
-it('keeps the same space above the first section when the phone view changes', () => {
-	onPhone()
-	setup()
-	const padding = () =>
-		Array.from(document.querySelector('[data-view="bar"]')?.classList ?? []).filter((name) =>
-			name.includes('pb-'),
-		)
-
-	expect(padding()).toEqual(['pb-4'])
-
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
-
-	expect(padding()).toEqual(['pb-4'])
-})
-
 it('divides phone rows only within a section, even across a batch of rows', () => {
 	onPhone()
 	setup({ view: 'list', sort: { by: 'year', direction: 'desc' } }, [
@@ -742,7 +730,7 @@ it('saves the phone rows in view across a group boundary at the end of a scroll'
 	}
 })
 
-it('scrolls the page in both phone views and keeps the first visible record', () => {
+it('scrolls the page in both phone views and keeps the first visible record', async () => {
 	onPhone()
 	setup()
 
@@ -755,14 +743,16 @@ it('scrolls the page in both phone views and keeps the first visible record', ()
 
 	const scroll = vi.fn()
 	Element.prototype.scrollIntoView = scroll
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+	await showView('List')
 
 	expect(document.querySelector('[data-slot="grid-scroll"], [data-view="list"]')).toBeNull()
 	const list = within(screen.getByRole('region', { name: 'Records' }))
 
 	expect(list.getAllByRole('button')).toHaveLength(2)
 
-	expect(list.getByRole('heading', { name: '2026' })).toBeInTheDocument()
+	// The sort by the date added has no subtitles.
+	expect(list.queryByRole('heading')).toBeNull()
+
 	const row = list.getByRole('button', { name: /In Rainbows/ })
 
 	expect(row).toHaveTextContent('Radiohead')
@@ -771,7 +761,7 @@ it('scrolls the page in both phone views and keeps the first visible record', ()
 
 	expect(scroll.mock.contexts).toEqual([row])
 
-	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+	await showView('Grid')
 
 	expect(scroll.mock.contexts[1]).toBe(screen.getByText('In Rainbows').closest('[data-row-index]'))
 })
@@ -870,7 +860,7 @@ it.each([true, false])(
 	},
 )
 
-it('returns to the start if a partly covered first card becomes a shorter phone row', () => {
+it('returns to the start if a partly covered first card becomes a shorter phone row', async () => {
 	onPhone()
 	setup()
 	const read = Element.prototype.getBoundingClientRect
@@ -882,12 +872,12 @@ it('returns to the start if a partly covered first card becomes a shorter phone 
 	vi.stubGlobal('scrollY', 90)
 	const scroll = vi.fn()
 	vi.stubGlobal('scrollTo', scroll)
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+	await showView('List')
 
 	expect(scroll).toHaveBeenCalledWith({ top: 0, behavior: 'instant' })
 })
 
-it('measures only a few rows when changing views deep in the collection', () => {
+it('measures only a few rows when changing views deep in the collection', async () => {
 	onPhone()
 	setup(
 		undefined,
@@ -926,14 +916,14 @@ it('measures only a few rows when changing views deep in the collection', () => 
 
 	const scroll = vi.fn()
 	Element.prototype.scrollIntoView = scroll
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
+	await showView('List')
 
 	expect(scroll.mock.contexts[0]).toHaveAttribute('data-row-index', '64')
 
 	expect(cards).toBeLessThan(16)
 
 	// The wall can measure its covers again on mount. Count only the outgoing rows.
-	fireEvent.click(screen.getByRole('tab', { name: 'Grid' }))
+	await showView('Grid')
 
 	expect(scroll.mock.contexts[1]).toHaveAttribute('data-row-index', '66')
 

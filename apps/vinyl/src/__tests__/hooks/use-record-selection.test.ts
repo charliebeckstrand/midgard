@@ -18,7 +18,7 @@ it('does not read the records while the selection is empty', () => {
 
 	const { result } = renderHook(() => useRecordSelection(shown, '/'))
 
-	act(() => result.current.start())
+	act(() => result.current.select([]))
 
 	expect(read).not.toHaveBeenCalled()
 })

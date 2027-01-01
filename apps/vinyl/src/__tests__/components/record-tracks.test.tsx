@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from '@testing-library/react'
 import { expect, it } from 'vitest'
-import { ReadTracks } from '../../components/record-view'
+import { RecordTracks } from '../../components/record-view/record-tracks'
 import type { Track } from '../../types'
 
 const makeTracks = (count: number): Track[] =>
@@ -10,10 +10,7 @@ const makeTracks = (count: number): Track[] =>
 		title: `Song ${index + 1}`,
 	}))
 
-const setup = (count: number) =>
-	render(
-		<ReadTracks tracks={makeTracks(count)} isError={false} failureCount={0} retry={() => {}} />,
-	)
+const setup = (count: number) => render(<RecordTracks sides={[{ tracks: makeTracks(count) }]} />)
 
 it.each([1, 12, 42])('shows all %i tracks in playing order in one list', (count) => {
 	setup(count)
@@ -35,7 +32,7 @@ it('gives each length one column', () => {
 
 	const tracks = makeTracks(12).map((track, index) => ({ ...track, seconds: lengths.get(index) }))
 
-	render(<ReadTracks tracks={tracks} isError={false} failureCount={0} retry={() => {}} />)
+	render(<RecordTracks sides={[{ tracks }]} />)
 
 	const rows = screen.getAllByRole('listitem')
 	const places = rows.map((row) => row.querySelector('[data-longest="16:38"]'))
@@ -57,5 +54,34 @@ it('has no place for the lengths when no track has one', () => {
 
 	for (const row of screen.getAllByRole('listitem')) {
 		expect(row.querySelector('[data-longest]')).toBeNull()
+	}
+})
+
+it('has a heading and a list for each side, with one width for the lengths', () => {
+	const [first, second] = makeTracks(2)
+
+	render(
+		<RecordTracks
+			sides={[
+				{ name: 'C', tracks: first ? [{ ...first, seconds: 59 }] : [] },
+				{ name: 'D', tracks: second ? [{ ...second, seconds: 998 }] : [] },
+			]}
+		/>,
+	)
+
+	expect(screen.getAllByRole('heading').map((heading) => heading.textContent)).toEqual([
+		'Side C',
+		'Side D',
+	])
+
+	for (const [name, title] of [
+		['Side C', 'Song 1'],
+		['Side D', 'Song 2'],
+	]) {
+		const list = screen.getByRole('list', { name })
+
+		expect(list).toHaveTextContent(title ?? '')
+
+		expect(list.querySelector('[data-longest]')).toHaveAttribute('data-longest', '16:38')
 	}
 })

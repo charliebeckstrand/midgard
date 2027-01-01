@@ -1,8 +1,12 @@
 'use client'
 
-import { Library, RotateCw, ScanBarcode } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { CommandPaletteItem, CommandPaletteLabel, CommandPaletteNote } from 'ui/command-palette'
+import { Library, RotateCw } from 'lucide-react'
+import {
+	CommandPaletteItem,
+	CommandPaletteItems,
+	CommandPaletteLabel,
+	CommandPaletteNote,
+} from 'ui/command-palette'
 import { Icon } from 'ui/icon'
 import { useAlbumSearch } from '../../queries/catalog-queries'
 import { useHeldRecords } from '../../queries/records-queries'
@@ -12,20 +16,6 @@ import { LoadingGrid } from '../loading-grid'
 import { SearchNote } from './search-note'
 import { SearchResult } from './search-result'
 
-/** Props of {@link ScanItem}. */
-type ScanItemProps = { disabled?: boolean; onScan: () => void; children: ReactNode }
-
-/** The row that opens the scanner. */
-function ScanItem({ disabled, onScan, children }: ScanItemProps) {
-	return (
-		<CommandPaletteItem disabled={disabled} onAction={onScan}>
-			<Icon icon={<ScanBarcode />} />
-
-			<CommandPaletteLabel>{children}</CommandPaletteLabel>
-		</CommandPaletteItem>
-	)
-}
-
 /** Props of {@link CatalogRows}. */
 export type CatalogRowsProps = {
 	/** The text in the field. */
@@ -34,12 +24,12 @@ export type CatalogRowsProps = {
 	asked: string
 	/** Fires when the reader picks an album. */
 	onPick: (album: Album, thumbnail?: HTMLImageElement) => void
-	/** Fires when the reader picks the scanner. */
-	onScan: () => void
+	/** Fires with the id of the album that the mouse comes to. */
+	onReach: (id: string) => void
 }
 
 /** The rows of a search of the catalog: its albums, or the row that tells why there are none. */
-function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
+function AlbumRows({ query, asked, onPick, onReach }: CatalogRowsProps) {
 	const search = useAlbumSearch(asked)
 
 	const owned = new Set(useHeldRecords()?.map((record) => record.albumId))
@@ -82,51 +72,34 @@ function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
 	const albums = search.data
 
 	if (albums.length > 0) {
-		return albums.map((album) => (
-			<SearchResult
-				key={album.id}
-				record={album}
-				year={album.year}
-				cover={album.cover}
-				disabled={stale}
-				onPick={(thumbnail) => onPick(album, thumbnail)}
-			>
-				{owned.has(album.id) && <Icon icon={<Library />} label="In your collection" />}
-			</SearchResult>
-		))
-	}
-
-	if (readBarcode(asked) === null) {
 		return (
-			<>
-				<SearchNote title="No records found." detail="Try fewer words, or the spine number." />
-
-				<ScanItem disabled={stale} onScan={onScan}>
-					Scan a barcode
-				</ScanItem>
-			</>
+			<CommandPaletteItems items={albums} getKey={(album) => album.id}>
+				{(album) => (
+					<SearchResult
+						record={album}
+						year={album.year}
+						cover={album.cover}
+						disabled={stale}
+						onReach={() => onReach(album.id)}
+						onPick={(thumbnail) => onPick(album, thumbnail)}
+					>
+						{owned.has(album.id) && <Icon icon={<Library />} label="In your collection" />}
+					</SearchResult>
+				)}
+			</CommandPaletteItems>
 		)
 	}
 
-	return (
-		<>
-			<SearchNote
-				title="No record has this barcode."
-				detail="Try the spine number, or the title."
-			/>
+	if (readBarcode(asked) === null) {
+		return <SearchNote title="No records found." detail="Try fewer words, or the spine number." />
+	}
 
-			<ScanItem disabled={stale} onScan={onScan}>
-				Scan again
-			</ScanItem>
-		</>
+	return (
+		<SearchNote title="No record has this barcode." detail="Try the spine number, or the title." />
 	)
 }
 
-/** What the search shows for the catalog: the scanner until the reader types, and then the albums. */
+/** What the search shows for the catalog: nothing until the reader types, and then the albums. */
 export function CatalogRows(props: CatalogRowsProps) {
-	if (props.query.trim() === '') {
-		return <ScanItem onScan={props.onScan}>Scan a barcode</ScanItem>
-	}
-
-	return <AlbumRows {...props} />
+	return props.query.trim() !== '' && <AlbumRows {...props} />
 }

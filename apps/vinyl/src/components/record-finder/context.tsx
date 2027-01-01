@@ -22,6 +22,8 @@ export type FinderSearch = {
 	album?: Album
 	/** The id of the record of the collection that shows over the results. */
 	recordId?: string
+	/** The form that edits this record is open. */
+	editing?: boolean
 	/** Only the chosen row supplies the thumbnail, also when two copies share the cover. */
 	thumbnail?: HTMLImageElement
 }

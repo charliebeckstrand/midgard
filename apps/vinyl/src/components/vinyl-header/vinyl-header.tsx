@@ -11,14 +11,13 @@ export type VinylHeaderProps = {
 }
 
 /**
- * The bar at the top of the page: the trail, the scanner, the search, the
- * settings, and the menu of the user. Its height is fixed, because the bar of
- * the collection sticks under it (`CollectionBar`). Its buttons have the variant
- * and the gap of that bar, so the icons of the two line up.
+ * The one bar at the top of the page: the trail, the search, and the menu of
+ * the user. The records scroll under it, so their
+ * `scroll-mt` keeps them clear of it.
  */
 export function VinylHeader({ user }: VinylHeaderProps) {
 	return (
-		<Flex justify="between" align="center" gap="md" className="h-16 px-6">
+		<Flex justify="between" align="center" gap="md" data-view="bar" className="h-16 px-6">
 			{/* `min-w-0` lets the trail give way, and `flex-1` gives it the room of its fit. */}
 			<div className="min-w-0 flex-1">
 				<PageTrail />

@@ -11,7 +11,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
 import { fetchSharedFolders, fetchSharedRecords, fetchSharedTracks } from '../../api/shared-api'
 import { Collection } from '../../components/collection'
-import { FolderActionsProvider } from '../../components/folder-actions'
 // A press or a render starts the first load of the drawer, of the Grid, and of the search. A cold
 // load is slow, so the file loads them at collection (CONVENTIONS §10.14).
 import '../../components/album-viewer'
@@ -24,6 +23,7 @@ import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
+import { openTracks } from '../open-tracks'
 
 vi.mock('../../api/catalog-api', () => ({
 	fetchRelease: vi.fn(),
@@ -43,19 +43,12 @@ const rainbows = makeRecord({ folderId: 'living', rating: 4 })
 
 const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone', artists: [] })
 
-const writeText = vi.fn<(text: string) => Promise<void>>()
-
 beforeEach(() => {
 	writeCookie(SETTINGS_COOKIE, '')
 
 	vi.mocked(fetchSharedTracks).mockReset().mockResolvedValue(makeRelease().tracks)
 
 	vi.mocked(fetchRelease).mockReset()
-
-	Object.defineProperty(navigator, 'clipboard', {
-		configurable: true,
-		value: { writeText: writeText.mockReset().mockResolvedValue() },
-	})
 
 	return () => writeCookie(SETTINGS_COOKIE, '')
 })
@@ -65,73 +58,6 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 function makeClient() {
 	return new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: false } } })
 }
-
-describe('the page of the user', () => {
-	function setup() {
-		window.history.replaceState(null, '', '/')
-
-		render(
-			<QueryClientProvider client={makeClient()}>
-				<UIProvider>
-					<AppearanceProvider>
-						<FolderActionsProvider>
-							<RecordFinderProvider>
-								<VinylHeader user={user} />
-								<Collection
-									records={seed<VinylRecord[]>([rainbows, blues])}
-									folders={seed(FOLDERS)}
-									shareId="c1"
-								/>
-							</RecordFinderProvider>
-						</FolderActionsProvider>
-					</AppearanceProvider>
-				</UIProvider>
-			</QueryClientProvider>,
-		)
-	}
-
-	/** Opens the menu of the page, and gives its row that shares the collection. */
-	async function openShare() {
-		press('More')
-
-		// In jsdom, the open menu hides itself, so a row has no name and its text finds it.
-		const first = await screen.findByText('Select')
-
-		return within(first.closest('[role="menu"]') as HTMLElement).queryByText('Share')
-	}
-
-	it('has Share as the last row of the menu, and not in the bar', async () => {
-		setup()
-
-		expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
-
-		const row = (await openShare())?.closest('[role="menuitem"]')
-
-		const rows = row?.closest('[role="menu"]')?.querySelectorAll('[role="menuitem"]') ?? []
-
-		expect([...rows].at(-1)).toBe(row)
-	})
-
-	it('copies the link of the collection where the device has no share sheet', async () => {
-		setup()
-
-		fireEvent.click((await openShare()) as HTMLElement)
-
-		expect(await screen.findByText('Link copied')).toBeInTheDocument()
-
-		expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/collection/c1`)
-	})
-
-	it('tells that the link was not copied', async () => {
-		writeText.mockRejectedValue(new Error('refused'))
-
-		setup()
-
-		fireEvent.click((await openShare()) as HTMLElement)
-
-		expect(await screen.findByText("Couldn't copy the link.")).toBeInTheDocument()
-	})
-})
 
 describe('a shared page', () => {
 	function setup({
@@ -164,6 +90,14 @@ describe('a shared page', () => {
 
 		return client
 	}
+
+	it('shows a visitor the record of a link to its form, and no form', async () => {
+		setup({ search: '?record=r1&edit=true' })
+
+		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('dialog', { name: /^Edit/ })).toBeNull()
+	})
 
 	it('retries a failed refresh of an empty shared collection as a visitor', async () => {
 		vi.mocked(fetchSharedRecords)
@@ -208,7 +142,7 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('checkbox')).toBeNull()
 	})
 
-	it('gives a visitor on a phone the settings and the sign-in in the menu', async () => {
+	it('gives a visitor the settings and the sign-in in the menu', async () => {
 		setup()
 
 		press('Account')
@@ -273,6 +207,8 @@ describe('a shared page', () => {
 
 		const drawer = await screen.findByRole('dialog')
 
+		openTracks()
+
 		expect(await screen.findByText('15 Step')).toBeInTheDocument()
 
 		expect(vi.mocked(fetchSharedTracks).mock.calls.map(([, id]) => id)).toEqual(['r1'])
@@ -305,6 +241,10 @@ describe('a shared page', () => {
 		vi.mocked(fetchSharedTracks).mockRejectedValueOnce(new RequestError('No.', 404))
 
 		setup({ search: '?record=r1' })
+
+		await screen.findByRole('dialog')
+
+		openTracks()
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
 
@@ -375,11 +315,15 @@ describe('a shared page', () => {
 	it('has only the pictures of the views in its settings', async () => {
 		setup({ signedIn: true })
 
-		press('Settings')
+		press('Account')
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
 
 		fireEvent.click(await screen.findByRole('tab', { name: 'Collection' }))
 
-		expect(await screen.findByRole('combobox', { name: 'Show as' })).toBeInTheDocument()
+		expect(await screen.findByRole('combobox', { name: 'View' })).toBeInTheDocument()
+
+		expect(screen.getByRole('combobox', { name: 'Show as' })).toBeInTheDocument()
 
 		expect(screen.getByRole('combobox', { name: 'List cover size' })).toBeInTheDocument()
 

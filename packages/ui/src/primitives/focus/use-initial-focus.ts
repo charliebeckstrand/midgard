@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffectEvent, useLayoutEffect } from 'react'
+import { use, useEffectEvent, useLayoutEffect } from 'react'
+import { PortalSurfaceContext } from '../portal/context'
 import { delayFocus } from './focus-delay'
 
 /**
@@ -30,7 +31,9 @@ import { delayFocus } from './focus-delay'
  * in the focus manager (`delayFocus`). A focus that is already in the overlay
  * at the open stays, such as the focus of a control with `autoFocus`, which
  * React focuses in the commit. A focus that moved after the open stays too.
- * A press that opens
+ * An overlay that is open in the content of another one at the same time is the
+ * exception: the outer overlay focuses itself first, and the inner one takes the
+ * focus from there. A press that opens
  * the overlay on `pointerdown` sends its `mousedown` after the microtask. The
  * overlay stops the default action of that `mousedown` (`useOverlayAbsorb`),
  * so it does not move the focus back to the trigger.
@@ -49,7 +52,11 @@ export function useInitialFocus(
 	open: boolean,
 	initialFocus: (() => HTMLElement | null | undefined) | undefined,
 ): void {
+	const outer = use(PortalSurfaceContext)
+
 	const target = useEffectEvent(() => initialFocus?.() ?? floating)
+
+	const inOuter = useEffectEvent((element: Element | null) => outer?.()?.contains(element) ?? false)
 
 	useLayoutEffect(() => {
 		if (!open || !floating) return
@@ -62,9 +69,15 @@ export function useInitialFocus(
 		if (floating.contains(before)) return
 
 		// A focus that went anywhere else after the open, also into a popup of
-		// the panel in a portal, stays too.
+		// the panel in a portal, stays too. But the outer overlay can move the focus
+		// in itself before this one does.
+		const from = () => {
+			const active = floating.ownerDocument.activeElement
 
-		const focusIn = delayFocus(target, { from: () => before })
+			return inOuter(active) ? active : before
+		}
+
+		const focusIn = delayFocus(target, { from })
 
 		queueMicrotask(focusIn)
 
