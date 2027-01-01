@@ -1,8 +1,9 @@
 'use client'
 
 import type { RefCallback } from 'react'
-import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { DensityStep } from '../../core/density/steps'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
 import { whenLanded } from '../../utilities/transition-landed'
@@ -77,7 +78,8 @@ function hasOtherHeight(table: HTMLTableElement, height: number): boolean {
  *
  * On a client mount and while the grid loads, no data row is there when the
  * table attaches. The body calls `readRenderedRow` from a layout effect when its
- * first rows render, and the hook then reads a row before the paint. A scroll
+ * rows render. If the layout has no height yet, the hook then reads a row before
+ * the paint. This is so for each new body, as when the grouping stops. A scroll
  * thus cannot come before the read. After a scroll, the first rendered row can
  * have a height that the rows above it do not have, and that height as the
  * estimate would move the reader to other rows.
@@ -130,13 +132,18 @@ export function useGridRowHeight(
 
 	const [mixed, setMixed] = useState(false)
 
-	// The read of the attached table, or `null` with none.
-	const readRow = useRef<(() => void) | null>(null)
+	// The attached table and its read, or `null` with none.
+	const attached = useRef<{ table: HTMLTableElement; read: () => void } | null>(null)
 
-	// Whether the body has rendered rows.
-	const [rendered, setRendered] = useState(false)
+	// Moves when a body renders its rows and the layout has no height yet.
+	const [renders, countRender] = useReducer((count: number) => count + 1, 0)
 
-	const readRenderedRow = useCallback(() => setRendered(true), [])
+	const readRenderedRow = useStableEvent(() => {
+		if (first.current?.layout === layout) return
+
+		// A body with each group closed has no data row, so it renders nothing again.
+		if (attached.current?.table.querySelector(DATA_ROW)) countRender()
+	})
 
 	const watch = flat && !mixed
 
@@ -182,12 +189,12 @@ export function useGridRowHeight(
 
 			observer.observe(table)
 
-			readRow.current = read
+			attached.current = { table, read }
 
 			read()
 
 			return () => {
-				readRow.current = null
+				attached.current = null
 
 				cancel()
 
@@ -200,8 +207,8 @@ export function useGridRowHeight(
 	// The columns take the widths of the rows in this commit too, so the row is at
 	// its height.
 	useLayoutEffect(() => {
-		if (rendered) readRow.current?.()
-	}, [rendered])
+		if (renders > 0) attached.current?.read()
+	}, [renders])
 
 	const rowHeight = enabled && measured ? measured.height : null
 

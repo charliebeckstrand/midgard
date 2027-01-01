@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { GridColumn } from '../../modules/grid'
+import type { GridColumn, GridProps } from '../../modules/grid'
 import { Grid } from '../../modules/grid'
 import { frames, getSlot, renderUI, waitFor } from '../helpers'
 
@@ -150,33 +150,71 @@ describe('grid rows of mixed height (real browser)', () => {
 		expect(Number(inView?.dataset.index)).toBeLessThanOrEqual(150)
 	})
 
-	// The scroll event comes before the first frame, so no `ResizeObserver` has
-	// reported. The window must know the height of the first rows already.
-	it('keeps the place of a jump that comes before the first frame', async () => {
-		const { container } = renderUI(
-			renderGrid(rows.map((row, index) => ({ ...row, lines: index < 100 ? 1 : 3 }))),
+	// The scroll event comes before the first frame of the rows, so no
+	// `ResizeObserver` has reported them. The window must know the height of the
+	// first rows already.
+	describe('with a jump before the first frame of the rows', () => {
+		const data = rows.map((row, index) => ({ ...row, lines: index < 100 ? 1 : 3 }))
+
+		const kinds: GridColumn<Row>[] = [
+			...columns,
+			{ id: 'kind', title: 'Kind', value: () => 'a', cell: () => 'a' },
+		]
+
+		const grid = (props: Partial<GridProps<Row>> = {}) => (
+			<Grid columns={kinds} rows={data} getKey={(row) => row.id} maxHeight="300px" {...props} />
 		)
 
-		const scroll = getSlot(container, 'grid-scroll')
+		const grouped = (kind: 'kind' | null) =>
+			grid({ groupBy: { value: kind, defaultExpanded: false } })
 
-		const pitch = container.querySelector<HTMLElement>('tr[data-grid-row]')?.offsetHeight ?? 0
+		it.for([
+			{ name: 'on mount', before: null, after: grid() },
+			{ name: 'after closed groups stop', before: grouped('kind'), after: grouped(null) },
+			{
+				name: 'after a load with a new density',
+				before: grid({ size: 'sm', loading: true }),
+				first: grid({ size: 'sm' }),
+				after: grid({ size: 'lg' }),
+			},
+		])('keeps the place $name', async ({ before, first, after }) => {
+			const { container, rerender } = renderUI(first ?? before ?? after)
 
-		scroll.scrollTop = pitch * 150
+			if (before) {
+				await frames(2)
 
-		scroll.dispatchEvent(new Event('scroll'))
+				if (first) {
+					rerender(before)
 
-		await frames(6)
+					await frames(2)
+				}
 
-		const top = scroll.getBoundingClientRect().top
+				rerender(after)
+			}
 
-		const inView = [...container.querySelectorAll<HTMLElement>('tr[data-grid-row]')].find(
-			(row) => row.getBoundingClientRect().bottom > top,
-		)
+			const scroll = getSlot(container, 'grid-scroll')
 
-		// The same place as in the case above.
-		expect(Number(inView?.dataset.index)).toBeGreaterThanOrEqual(140)
+			const pitch = container.querySelector<HTMLElement>('tr[data-grid-row]')?.offsetHeight ?? 0
 
-		expect(Number(inView?.dataset.index)).toBeLessThanOrEqual(150)
+			expect(pitch).toBeGreaterThan(0)
+
+			scroll.scrollTop = pitch * 150
+
+			scroll.dispatchEvent(new Event('scroll'))
+
+			await frames(6)
+
+			const top = scroll.getBoundingClientRect().top
+
+			const inView = [...container.querySelectorAll<HTMLElement>('tr[data-grid-row]')].find(
+				(row) => row.getBoundingClientRect().bottom > top,
+			)
+
+			// The same place as in the case above.
+			expect(Number(inView?.dataset.index)).toBeGreaterThanOrEqual(140)
+
+			expect(Number(inView?.dataset.index)).toBeLessThanOrEqual(150)
+		})
 	})
 
 	// The first leaf is taller than each row that the flat window renders first.

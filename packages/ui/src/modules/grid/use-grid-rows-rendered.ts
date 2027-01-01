@@ -14,7 +14,7 @@ import { useLayoutEffect } from 'react'
  * effect, before the window paints. Thus the first frame of the rows carries
  * the widths of their content, not the widths of the headers alone, and no
  * scroll comes before the read of the row height. A new count of rendered rows
- * runs it again. A window with no rows has nothing to measure, so it does not run.
+ * calls it again. A window with no rows has nothing to measure, so it does not run.
  *
  * @param renderedCount - The count of rows that the window renders.
  * @param onRowsRendered - Called after a commit that renders a new count of rows.
