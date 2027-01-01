@@ -7,6 +7,7 @@ import { Odometer } from 'ui/odometer'
 import { HeaderActions } from 'ui/primitives/header'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
+import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
 import type { CountryCode } from '../../countries/types'
 import { headParties } from '../../elections/parties'
@@ -33,9 +34,12 @@ function SeatCount({ party }: { party: PartySeats | undefined }) {
 		<div className="flex flex-col">
 			<Odometer value={party.seats} className="text-3xl/9 font-semibold tabular-nums" />
 
-			<Text as="span" tone="muted" className="text-sm">
-				{party.name}
-			</Text>
+			<Flex as="span" gap="sm" className="text-sm">
+				<Swatch color={party.slot} />
+				<Text as="span" tone="muted" className="text-sm">
+					{party.name}
+				</Text>
+			</Flex>
 		</div>
 	)
 }
@@ -44,24 +48,30 @@ function SeatCount({ party }: { party: PartySeats | undefined }) {
  * The balance of power of one office: a hemicycle of its seats, with a large
  * count at each end for the seats of its two head parties (`headParties`). The
  * two are the sides of the US, or the largest parties of a country with no
- * sides. An office with a majority gets a dashed line at it. The menu of the
+ * sides. The counts name their party and its color, so the chart has a legend only
+ * when it holds another group of seats. An office with a majority gets a dashed line at it. The menu of the
  * chart sits at the end of the title row.
  */
 export function SeatCard({ country, contest, parties, href }: SeatCardProps) {
 	const [start, end] = headParties(country, parties)
+
+	const groups = seatGroups(country, contest, parties)
+
+	const named = new Set([start?.name, end?.name])
 
 	// One element: the chart renders it, and ChartHeaderActions in the title row
 	// reads its props to draw the buttons of the chart, also before the mount.
 	const chart = (
 		<SeatChart
 			aria-label={`${contest.label} seats`}
-			groups={seatGroups(country, contest, parties).map((group) => ({
+			groups={groups.map((group) => ({
 				seats: group.seats,
 				color: group.slot,
 				label: group.label,
 				hollow: group.hollow,
 			}))}
 			majority={contest.majority}
+			legend={groups.every((group) => named.has(group.label)) ? false : undefined}
 			contextMenu={{ button: true }}
 			height={220}
 		/>

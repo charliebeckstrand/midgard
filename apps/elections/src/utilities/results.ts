@@ -289,6 +289,22 @@ export function closestRaces(entries: readonly RaceEntry[], count: number): Race
 		.slice(0, count)
 }
 
+/** The most closest races that a page shows, unless it lists each race that is not called. */
+export const CLOSEST_COUNT = 6
+
+/**
+ * The closest races of a page: of its open races, or of all its races once each
+ * of them is called. A part of a race for the whole country is no race of its own.
+ */
+export function pageClosest(entries: readonly RaceEntry[]): RaceEntry[] {
+	const open = entries.filter(isOpenRace)
+
+	return closestRaces(
+		open.length > 0 ? open : entries.filter((entry) => entry.seats > 0),
+		CLOSEST_COUNT,
+	)
+}
+
 /** Every race of a list, closest first, then each race with no lead in the order of the list. */
 export function closestFirst(entries: readonly RaceEntry[]): RaceEntry[] {
 	return [

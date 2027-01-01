@@ -362,7 +362,7 @@ describe('the two maps', () => {
 	it('starts each map at the fit', async () => {
 		stubBox(1000, 1400)
 
-		render(nationalMap({ election, contest, rows: regionRows(entries, null), closest: [] }))
+		render(nationalMap({ election, contest, rows: regionRows(entries, null) }))
 
 		await screen.findByRole('img', { name: /^2026 House results/ })
 
@@ -394,7 +394,7 @@ describe('the two maps', () => {
 		}
 
 		// The codes of the US show that the map can draw a text at this size.
-		const us = render(nationalMap({ election: midterms, contest: senate, rows: [], closest: [] }))
+		const us = render(nationalMap({ election: midterms, contest: senate, rows: [] }))
 
 		expect(await screen.findByText('GA', { selector: 'svg text' })).toBeInTheDocument()
 
@@ -403,7 +403,7 @@ describe('the two maps', () => {
 		us.unmount()
 
 		const { container } = render(
-			nationalMap({ election, contest, rows: regionRows(entries, null), closest: [] }),
+			nationalMap({ election, contest, rows: regionRows(entries, null) }),
 		)
 
 		await selectMaori()
@@ -421,7 +421,6 @@ describe('the two maps', () => {
 				election,
 				contest,
 				rows: regionRows(entries, null),
-				closest: [],
 			}),
 		)
 

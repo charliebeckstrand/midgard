@@ -180,7 +180,10 @@ it('shows the special election on the card and only above the selected Senate vi
 		'Florida',
 	)
 
-	expect(screen.getByRole('link', { name: /Special election.*Florida/i })).toBeVisible()
+	// The one race shows its result in full over the map, and no card.
+	expect(screen.getByRole('list')).toBeVisible()
+
+	expect(screen.queryByRole('heading', { name: 'Called races' })).toBeNull()
 
 	fireEvent.click(screen.getByRole('tab', { name: 'Overview' }))
 

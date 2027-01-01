@@ -87,6 +87,18 @@ describe('RaceCard', () => {
 		expect(bar).toHaveTextContent(`${candidates[0]?.name} 0, ${candidates[1]?.name} 0, of 100.`)
 	})
 
+	it('shows the candidate who missed the last of two seats', () => {
+		const candidates = ['First', 'Second', 'Third', 'Fourth'].flatMap((name) =>
+			entry.candidates.slice(0, 1).map((candidate) => ({ ...candidate, name })),
+		)
+
+		render(h(RaceCard, { entry: { ...entry, seats: 2, candidates }, href, onPick: vi.fn() }))
+
+		expect(screen.getByText('Third')).toBeInTheDocument()
+
+		expect(screen.queryByText('Fourth')).toBeNull()
+	})
+
 	it('has no head-to-head bar for a race that fills more than one seat', () => {
 		const { rerender } = render(h(RaceCard, { entry, href, onPick: vi.fn() }))
 

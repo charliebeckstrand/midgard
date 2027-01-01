@@ -211,7 +211,7 @@ describe('districts', () => {
 
 		expect(districtName('22')).toBe('22nd District')
 
-		expect(districtName('al')).toBe('At-large District')
+		expect(districtName('al')).toBe('At-large')
 	})
 })
 

@@ -2,7 +2,6 @@
 
 import type { MapFeature, MapFeatureCollection } from 'ui/modules/map'
 import { MapPlat } from 'ui/modules/map'
-import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import type { Atlases } from '../../countries/atlas-loader'
 import { ATLAS_LOADERS } from '../../countries/atlas-loader'
@@ -13,9 +12,7 @@ import type { Contest, Election } from '../../elections/registry'
 import { useDrawerStep } from '../../hooks/use-drawer'
 import { atlasFeatures, atlasIds, boundsAspect, shapeBounds } from '../../utilities/atlas-shapes'
 import { drawerStep } from '../../utilities/elections-url'
-import type { RaceEntry } from '../../utilities/results'
 import { shownStep } from '../../utilities/results'
-import { ClosestRaces } from '../closest-races'
 import { useElectionRaces } from '../election-drawer/context'
 import { useNationalAtlas } from './context'
 import type { RegionRow } from './region-rows'
@@ -26,8 +23,6 @@ export type NationalMapProps = {
 	contest: Contest
 	/** Each region with a race of the office, and its Winner category, from `regionRows`. */
 	rows: RegionRow[]
-	/** The closest races of the office that are not called, which show under the map. */
-	closest: readonly RaceEntry[]
 }
 
 /**
@@ -69,8 +64,7 @@ const regionDetail = (row: RegionRow) => row.detail
  * cursor, and no hover. The reader can zoom and pan the map with gestures and
  * keys, and it has no zoom buttons. The map is never taller than
  * {@link MAX_HEIGHT}. It draws the atlas of the `NationalAtlasProvider`, which
- * the `AtlasSwitch` sets. Under the map, the closest races open the Drawer on
- * their race.
+ * the `AtlasSwitch` sets.
  */
 export function NationalMap(props: NationalMapProps) {
 	const Atlases = ATLAS_LOADERS[props.election.country]
@@ -78,13 +72,7 @@ export function NationalMap(props: NationalMapProps) {
 	return <Atlases>{(atlases) => <AtlasMap {...props} atlases={atlases} />}</Atlases>
 }
 
-function AtlasMap({
-	election,
-	contest,
-	rows,
-	closest,
-	atlases,
-}: NationalMapProps & { atlases: Atlases }) {
+function AtlasMap({ election, contest, rows, atlases }: NationalMapProps & { atlases: Atlases }) {
 	const { step: addressStep, go } = useDrawerStep(election)
 
 	const step = shownStep(useElectionRaces(), addressStep)
@@ -118,43 +106,39 @@ function AtlasMap({
 	}
 
 	return (
-		<Stack gap="xl">
-			<div
-				className="mx-auto w-full"
-				style={{ maxWidth: `calc(${MAX_HEIGHT * aspect}px + ${LEGEND_ROOM})` }}
-			>
-				<MapPlat
-					aria-label={`${election.year} ${contest.label} results by ${level.slug}`}
-					geography={geography}
-					projection="identity"
-					regionKey="id"
-					selectedRegions={step ? [step.region.id] : []}
-					onRegionClick={openRegion}
-					isRegionDisabled={isRegionDisabled}
-					regionLabel={regionLabel}
-					data={rows}
-					categoryKey="winner"
-					colorName="Winner"
-					// The key of the region, such as a postal code, which the map draws on it.
-					regionText={
-						codes
-							? (feature: MapFeature) =>
-									findRegionById(election.country, String(feature.id))?.key.toUpperCase()
-							: undefined
-					}
-					regionDetail={regionDetail}
-					categories={winnerCategories(election.country).filter((category) =>
-						present.has(category.value),
-					)}
-					legend="right"
-					// The page scrolls under the map, so the default modifier stays: shift
-					// and the wheel zoom, and two fingers pinch. One finger scrolls the page
-					// at the fit and pans a zoomed map.
-					zoom={{ controls: false }}
-				/>
-			</div>
-
-			<ClosestRaces election={election} entries={closest} />
-		</Stack>
+		<div
+			className="mx-auto w-full"
+			style={{ maxWidth: `calc(${MAX_HEIGHT * aspect}px + ${LEGEND_ROOM})` }}
+		>
+			<MapPlat
+				aria-label={`${election.year} ${contest.label} results by ${level.slug}`}
+				geography={geography}
+				projection="identity"
+				regionKey="id"
+				selectedRegions={step ? [step.region.id] : []}
+				onRegionClick={openRegion}
+				isRegionDisabled={isRegionDisabled}
+				regionLabel={regionLabel}
+				data={rows}
+				categoryKey="winner"
+				colorName="Winner"
+				// The key of the region, such as a postal code, which the map draws on it.
+				regionText={
+					codes
+						? (feature: MapFeature) =>
+								findRegionById(election.country, String(feature.id))?.key.toUpperCase()
+						: undefined
+				}
+				regionDetail={regionDetail}
+				categories={winnerCategories(election.country).filter((category) =>
+					present.has(category.value),
+				)}
+				legend="right"
+				// The page scrolls under the map, so the default modifier stays: shift
+				// and the wheel zoom, and two fingers pinch. One finger scrolls the page
+				// at the fit and pans a zoomed map.
+				zoom={{ controls: false }}
+			/>
+		</div>
 	)
 }

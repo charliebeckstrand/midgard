@@ -1,27 +1,26 @@
 import { Columns } from 'ui/structure/columns'
-import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import type { Election } from '../../elections/registry'
 import type { ContestResult } from '../../server/results'
 import { officePath } from '../../utilities/elections-url'
 import { electionStatus } from '../../utilities/levels'
 import { countedRaces, isCalled, isCounting } from '../../utilities/race-math'
-import { closestRaces, delegations, isOpenRace, newestUpdate } from '../../utilities/results'
+import { delegations, isOpenRace, newestUpdate, pageClosest } from '../../utilities/results'
 import { ClosestRaces } from '../closest-races'
 import { LatestCallsSection } from '../latest-calls'
 import { NationalMap, regionRows } from '../national-map'
 import { OfficeCard } from '../office-card'
 import { PageBody } from '../page-frame'
 import { PartyVoteTable } from '../party-vote-table'
-import { FirstRoundSection, RaceSummary } from '../race-summary'
+import { RaceResult } from '../race-summary'
 import { SeatCard } from '../seat-card'
 import { UncalledTable } from '../uncalled-table'
 
 /**
  * The overview of an election: the balance of power or the result of each
  * office, then the party vote of a chamber whose seats come from it. Then the
- * closest races, and the latest calls while the votes are counted. Every race
- * that is not called is last.
+ * closest races, which stay in a closed section after the count, and the latest
+ * calls while the votes are counted. Every race that is not called is last.
  */
 export function OverviewView({
 	election,
@@ -35,13 +34,13 @@ export function OverviewView({
 
 	const entries = results.flatMap((result) => result.entries)
 
-	const uncalled = entries.filter(isOpenRace)
+	const counting = isCounting(countedRaces(results))
 
 	return (
 		<PageBody
 			status={{
 				country: election.country,
-				counting: isCounting(countedRaces(results)),
+				counting,
 				updated: newestUpdate(results.map((result) => result.national)),
 			}}
 		>
@@ -76,45 +75,40 @@ export function OverviewView({
 				),
 			)}
 
-			<ClosestRaces election={election} entries={closestRaces(uncalled, 6)} office />
+			<ClosestRaces
+				election={election}
+				entries={pageClosest(entries)}
+				defaultOpen={counting}
+				office
+			/>
 
 			{showCalls ? <LatestCallsSection election={election} /> : null}
 
-			<UncalledTable election={election} entries={uncalled} />
+			<UncalledTable election={election} entries={entries.filter(isOpenRace)} />
 		</PageBody>
 	)
 }
 
 /**
- * The national map of an office of an election. An office with one race for the
- * whole country has the result of the race over the map.
+ * The national map of an office of an election, and its closest races. An office
+ * with one race for the whole country has the result of the race over the map.
  */
 export function OfficeView({ election, result }: { election: Election; result: ContestResult }) {
 	const { contest, national } = result
 
 	const { whole } = national
 
+	const counting = isCounting(countedRaces([result]))
+
 	return (
 		<PageBody
 			status={{
 				country: election.country,
-				counting: isCounting(countedRaces([result])),
+				counting,
 				updated: national.updated,
 			}}
 		>
-			{whole === null ? null : (
-				<Stack gap="lg" className="max-w-xl">
-					<RaceSummary
-						candidates={whole.candidates}
-						reporting={whole.reporting}
-						called={isCalled(whole)}
-						rows="all"
-						detail
-					/>
-
-					{whole.firstRound === null ? null : <FirstRoundSection round={whole.firstRound} />}
-				</Stack>
-			)}
+			{whole === null ? null : <RaceResult race={whole} called={isCalled(whole)} />}
 
 			<NationalMap
 				election={election}
@@ -123,7 +117,12 @@ export function OfficeView({ election, result }: { election: Election; result: C
 					result.entries,
 					contest.depth === 'district' ? delegations(result.entries) : null,
 				)}
-				closest={closestRaces(result.entries.filter(isOpenRace), 6)}
+			/>
+
+			<ClosestRaces
+				election={election}
+				entries={pageClosest(result.entries)}
+				defaultOpen={counting}
 			/>
 		</PageBody>
 	)

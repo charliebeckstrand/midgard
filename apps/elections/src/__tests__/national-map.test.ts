@@ -60,9 +60,7 @@ const nationalMap = (props: NationalMapProps, races: readonly OfficeRaces[] = []
 const brazilCodes = async (width: number, height: number) => {
 	stubBox(width, height)
 
-	const { container } = render(
-		nationalMap({ election: brazil, contest: president, rows: [], closest: [] }),
-	)
+	const { container } = render(nationalMap({ election: brazil, contest: president, rows: [] }))
 
 	// The box reports in a microtask, and then the map places its texts.
 	await waitFor(() =>
@@ -84,7 +82,7 @@ describe('NationalMap', () => {
 			US_READER.readNationalRace(87528, senate, []),
 			SENATE_SPECIALS,
 		)
-		render(nationalMap({ election, contest, rows: [], closest: [] }, [{ contest, entries }]))
+		render(nationalMap({ election, contest, rows: [] }, [{ contest, entries }]))
 		const search = await screen.findByRole('combobox', { name: 'Search states' })
 		fireEvent.change(search, { target: { value: 'Florida' } })
 		expect(
@@ -104,10 +102,9 @@ describe('NationalMap', () => {
 		).filter(({ region }) => region.key === 'ga')
 
 		render(
-			nationalMap(
-				{ election, contest, rows: [{ id: '13', winner: null, detail: [] }], closest: [] },
-				[{ contest, entries: georgiaRace }],
-			),
+			nationalMap({ election, contest, rows: [{ id: '13', winner: null, detail: [] }] }, [
+				{ contest, entries: georgiaRace },
+			]),
 		)
 
 		const search = await screen.findByRole('combobox', { name: 'Search states' })
@@ -130,7 +127,7 @@ describe('NationalMap', () => {
 
 		if (house === undefined) throw new Error('The registry has no 2026 House.')
 
-		render(nationalMap({ election, contest, rows: [], closest: [] }))
+		render(nationalMap({ election, contest, rows: [] }))
 
 		await screen.findByRole('img', { name: '2026 Senate results by state' })
 
@@ -142,7 +139,6 @@ describe('NationalMap', () => {
 				election,
 				contest: house,
 				rows: [{ id: '13', winner: 'Democratic', detail: [] }],
-				closest: [],
 			}),
 		)
 
@@ -170,9 +166,7 @@ describe('NationalMap', () => {
 	})
 
 	it('holds the width of the map, so that a tall country is at most 640 px tall', async () => {
-		const { container } = render(
-			nationalMap({ election: brazil, contest: president, rows: [], closest: [] }),
-		)
+		const { container } = render(nationalMap({ election: brazil, contest: president, rows: [] }))
 
 		await screen.findByRole('img', { name: /President/ })
 
@@ -189,7 +183,7 @@ describe('NationalMap', () => {
 		const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
 		const rows = [{ id: '44', winner: null, detail: [{ value: '0%', label: 'reporting' }] }]
 
-		render(nationalMap({ election, contest, rows, closest: [] }, [{ contest, entries }]))
+		render(nationalMap({ election, contest, rows }, [{ contest, entries }]))
 
 		const plot = await screen.findByRole('img', { name: '2026 Senate results by state' })
 
@@ -222,7 +216,6 @@ describe('NationalMap', () => {
 				election,
 				contest,
 				rows: [{ id: '13', winner: null, detail: [] }],
-				closest: [],
 			}),
 		)
 
@@ -252,7 +245,6 @@ describe('NationalMap', () => {
 					},
 					{ id: '02', winner: null, detail: [{ value: '0%', label: 'reporting' }] },
 				],
-				closest: [],
 			}),
 		)
 
@@ -281,7 +273,6 @@ describe('NationalMap', () => {
 						election,
 						contest,
 						rows: [{ id: '13', winner: 'Democratic', detail: [] }],
-						closest: [],
 					},
 					[{ contest, entries }],
 				),

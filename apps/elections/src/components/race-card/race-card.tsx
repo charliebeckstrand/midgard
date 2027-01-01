@@ -8,7 +8,7 @@ import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
 import type { Candidate } from '../../types'
-import { SHARE_DIGITS, leaders } from '../../utilities/race-math'
+import { SHARE_DIGITS, contenders } from '../../utilities/race-math'
 import type { RaceEntry } from '../../utilities/results'
 import { entryName, raceKind } from '../../utilities/results'
 import { LinkCard } from '../link-card'
@@ -76,14 +76,16 @@ export function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: 
 
 /**
  * A card of one race: the race, with its office under it in a list of many
- * offices, the two leaders to `SHARE_DIGITS` decimals, a head-to-head bar with a mark at
+ * offices, the candidates who decide it (`contenders`) to `SHARE_DIGITS` decimals, a head-to-head bar with a mark at
  * 50% when the race has a runner-up, and the percent reporting with the call
  * dot. A race that fills more than one seat has no bar, because its two leaders
  * do not run against each other. The card is a link to the race, and a plain
  * click opens the race in the Drawer in place ({@link LinkCard}).
  */
 export function RaceCard({ entry, office = false, href, onPick, onIntent }: RaceCardProps) {
-	const { leader, runnerUp } = leaders(entry.candidates)
+	const rows = contenders(entry)
+
+	const [leader, runnerUp] = rows
 
 	return (
 		<LinkCard href={href} onPick={onPick} onIntent={onIntent}>
@@ -101,9 +103,9 @@ export function RaceCard({ entry, office = false, href, onPick, onIntent }: Race
 				</div>
 
 				<Stack gap="xs">
-					{leader === undefined ? null : <LeaderRow candidate={leader} />}
-
-					{runnerUp === undefined ? null : <LeaderRow candidate={runnerUp} />}
+					{rows.map((candidate) => (
+						<LeaderRow key={candidate.name} candidate={candidate} />
+					))}
 				</Stack>
 
 				{leader !== undefined && runnerUp !== undefined && entry.seats <= 1 ? (
