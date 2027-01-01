@@ -361,6 +361,7 @@ A special election or runoff has an overline 8 px above its title on a page, car
 A region page names the office in the overline.
 A view with many races labels the individual races.
 In the Drawer, the overline stays above the trail when a subregion opens.
+The title for screen readers gives the trail and then the election type, so the overline does not repeat it.
 The close button centers on both lines.
 
 The US aggregate omits election names.

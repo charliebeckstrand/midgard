@@ -99,7 +99,8 @@ export type ResultDrawerProps = {
 /**
  * The panel of a result, a centered Dialog. On a phone it fills the width
  * between its insets, and from `sm` it stops at the `lg` width of a panel.
- * Its title is the trail, as in the summary Drawer of Places. A crumb is the way back along the trail, so the panel needs no Back
+ * Its title gives the trail and the election type, if present. A crumb is the
+ * way back along the trail, so the panel needs no Back
  * button. A view that a pick in the search opened leads back to the search,
  * with a button above the body. The close button centers on the trail and its optional overline. A crumb with a menu switches between
  * its choices, as the office crumb does. The search is in a bar under the trail,
@@ -112,7 +113,8 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 	// The last view, so that the body stays while the panel closes.
 	const shown = useHeldOnClose(view, view !== null)
 
-	const title = shown?.steps.map((step) => step.label).join(' › ') ?? ''
+	const trail = shown?.steps.map((step) => step.label).join(' › ') ?? ''
+	const title = shown?.overline ? `${trail}, ${shown.overline}` : trail
 
 	return (
 		<Dialog open={view !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -121,7 +123,7 @@ export function ResultDrawer({ view, onClose }: ResultDrawerProps) {
 				<DialogHeader closable>
 					<DialogTitle className="sr-only">{title}</DialogTitle>
 
-					<RaceOverline label={shown?.overline} />
+					<RaceOverline label={shown?.overline} decorative />
 
 					<Breadcrumb collapse>
 						{/* Each trail has the same line height. A separator is as tall as a line of the
