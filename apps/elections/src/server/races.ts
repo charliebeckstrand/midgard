@@ -11,6 +11,7 @@ import { isCounting } from '../utilities/race-math'
 import type { RaceEntry } from '../utilities/results'
 import { CivicUnavailable, fetchRace, fetchSpecialElections } from './civic'
 import { raceDetails } from './race-details'
+import type { Json } from './readers/fields'
 import {
 	CivicShapeError,
 	isCalendarDay,
@@ -237,8 +238,14 @@ function countryReader(id: number, country: CountryCode): CountryReader {
 	return reader
 }
 
-/** A district must name its state too. A statewide race must have no district. */
-function isExpectedRegion(expected: string, state: string, district: unknown): boolean {
+/**
+ * A district must name its state. A statewide race must have no district.
+ * Neither result can name a municipality.
+ */
+function isExpectedRegion(expected: string, state: string, source: Json): boolean {
+	const { district, municipality } = source
+
+	if (municipality !== null && municipality !== undefined) return false
 	if (expected === state) return district === null || district === undefined
 
 	return (
@@ -267,11 +274,9 @@ async function readRegionRace(
 
 	if (!read.ok) return read
 
-	const raw = read.raw
-
-	const country = readCountry(id, raw)
-
-	const { province, district } = raw as { province?: unknown; district?: unknown }
+	const country = readCountry(id, read.raw)
+	const raw = record(read.raw, 'race')
+	const { province } = raw
 
 	// civicAPI names a state as `GA` in the US and as `BR-SP` in Brazil.
 	const code = typeof province === 'string' ? province.toLowerCase() : ''
@@ -289,7 +294,7 @@ async function readRegionRace(
 	// Brazil's aggregate reader checks the state by race id. Its state races have no district.
 	const place = expected.key ?? key
 
-	if (!isExpectedRegion(place, key, district)) {
+	if (!isExpectedRegion(place, key, raw)) {
 		const kind = expected.aggregateId === undefined ? 'Race' : 'Runoff'
 
 		throw new Error(`${kind} ${id} does not match region ${place}.`)

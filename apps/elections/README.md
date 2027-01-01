@@ -64,6 +64,10 @@ For a race in the national results, the detail reader checks the country, state 
 A statewide race must have no district.
 The cache key includes the race id, country, place code, office type and expected date.
 
+A state or district result must omit the top-level `municipality` field or set it to `null`.
+This rule also applies to runoffs.
+A state result can still give the votes of each municipality in `region_results`.
+
 Brazil has one national race for the Senate and one for the governors, but each of the two gives only the votes of the parties.
 It names no candidate and no winner, so the reader of Brazil also reads the race of each state, and counts the seats from the winners there.
 The reader checks that each state returns the race that the aggregate names for it before it counts seats.

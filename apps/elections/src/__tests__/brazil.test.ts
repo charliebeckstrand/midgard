@@ -197,12 +197,15 @@ describe('the reader of Brazil', () => {
 		)
 	})
 
-	it('rejects a district result before counting statewide Senate seats', async () => {
+	it.each([
+		['district', { district: 'BR-MT-01' }],
+		['municipality', { municipality: 'Sorriso' }],
+	] as const)('rejects a %s result before counting statewide Senate seats', async (_, change) => {
 		const answer = fetch
-		const district = { ...matoGrossoSenate, district: 'BR-MT-01' }
+		const state = { ...matoGrossoSenate, ...change }
 
 		vi.stubGlobal('fetch', async (url: string) =>
-			url.endsWith('/130908') ? Response.json(district) : answer(url),
+			url.endsWith('/130908') ? Response.json(state) : answer(url),
 		)
 
 		await expect(nationalRace(131010, 'br', 'Federal Senate')).rejects.toThrow(

@@ -226,6 +226,7 @@ describe('nationalRace', () => {
 
 	it.each([
 		['another district in the same state', sixth],
+		['a municipality', { ...runoff, municipality: 'Monroe' }],
 		['a list instead of a state code', { ...runoff, province: ['LA'] }],
 		['an invalid state prefix', { ...runoff, province: 'BR-LA' }],
 		['no district', { ...runoff, district: null }],
@@ -399,6 +400,9 @@ describe('the race detail route', () => {
 
 	it.each([
 		['another state', 87087, { ...gaSenate, province: 'AL', region_results: {} }],
+		['a municipality in a statewide race', 87087, { ...gaSenate, municipality: 'Atlanta' }],
+		['a municipality in a district race', 87078, { ...gaSixth, municipality: 'Atlanta' }],
+		['an empty municipality field', 87078, { ...gaSixth, municipality: '' }],
 		['a district for a statewide race', 87087, gaSixth],
 		['another district', 87078, { ...gaSixth, district: 'GA-05' }],
 		['no district', 87078, gaSenate],
@@ -426,6 +430,12 @@ describe('the race detail route', () => {
 		const response = await read(192000, runoff)
 
 		expect(await response.json()).toMatchObject({ id: 192000 })
+	})
+
+	it('accepts a district result without the municipality field', async () => {
+		const response = await read(87078, { ...gaSixth, municipality: undefined })
+
+		expect(await response.json()).toMatchObject({ id: 87078 })
 	})
 
 	it('accepts the full district code regardless of case', async () => {
