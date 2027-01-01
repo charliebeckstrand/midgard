@@ -9,6 +9,7 @@ import { contestResult } from '../server/results'
 import { findRunoffs, rememberRunoffs } from '../server/runoff-search'
 import { packOffices, unpackOffices } from '../utilities/office-pack'
 import president from './fixtures/br-president.json'
+import { deferred } from './fixtures/deferred'
 import house from './fixtures/house.json'
 import fifth from './fixtures/la-05-runoff.json'
 import sixth from './fixtures/la-06-runoff.json'
@@ -20,6 +21,13 @@ vi.mock('next/cache', () => ({ cacheLife: vi.fn() }))
 const districts = search.filter((row) => row.country === 'US')
 const first = districts[0]
 if (!first) throw new Error('Missing district.')
+
+const disputed = [...districts, { ...first, id: 234567 }]
+const changed = districts.map((row) => (row.id === first.id ? { ...row, id: 234567 } : row))
+
+function searchAnswer(races: readonly unknown[]) {
+	return Response.json({ count: races.length, races })
+}
 
 function stub(rows: readonly unknown[], overrides: Record<string, unknown> = {}) {
 	const answers: Record<string, unknown> = {
@@ -33,13 +41,39 @@ function stub(rows: readonly unknown[], overrides: Record<string, unknown> = {})
 		const address = new URL(url)
 		reads.push(address)
 		return address.pathname.endsWith('/search')
-			? Response.json({ count: rows.length, races: rows })
+			? searchAnswer(rows)
 			: Response.json(answers[address.pathname.split('/').at(-1) ?? ''])
 	})
 	return reads
 }
 
 const read = () => nationalRace(87524, 'us', 'House of Representatives')
+
+/** Give each case its own race id. A search without an answer simulates an outage. */
+function makeSearch(id: number) {
+	vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+	const national = US_READER.readNationalRace(id, house, [])
+	const request = vi.fn(async () => new Response(null, { status: 503 }))
+	vi.stubGlobal('fetch', request)
+
+	function discover(rows?: readonly unknown[], race = national) {
+		if (rows) request.mockResolvedValueOnce(searchAnswer(rows))
+		return findRunoffs(race, 'us', 'House of Representatives', '2026-11-03')
+	}
+
+	function start() {
+		const slow = deferred<Response>()
+		request.mockReturnValueOnce(slow.promise)
+		const pending = discover()
+
+		return (rows: readonly unknown[]) => {
+			slow.resolve(searchAnswer(rows))
+			return pending
+		}
+	}
+
+	return { national, discover, start }
+}
 
 describe('runoff discovery', () => {
 	it('finds both districts from one search and keeps the first round', async () => {
@@ -110,7 +144,7 @@ describe('runoff discovery', () => {
 		stub(districts)
 		await read()
 
-		stub([...districts, { ...first, id: 234567 }])
+		stub(disputed)
 
 		await expect(read()).rejects.toThrow(CivicUnavailable)
 
@@ -122,20 +156,75 @@ describe('runoff discovery', () => {
 		await expect(read()).rejects.toThrow(CivicUnavailable)
 	})
 
-	it('does not let a late response verify a replacement link', async () => {
-		vi.spyOn(console, 'warn').mockImplementation(() => undefined)
-		const national = US_READER.readNationalRace(99998, house, [])
-		const discover = () => findRunoffs(national, 'us', 'House of Representatives', '2026-11-03')
-		stub(districts)
-		const original = await discover()
+	it('does not restore a match that a newer search disputed', async () => {
+		const { national, start, discover } = makeSearch(99997)
+		const finish = start()
+		await expect(discover(disputed)).rejects.toThrow(CivicUnavailable)
+		rememberRunoffs(national.id, await finish(districts))
 
-		stub(districts.map((row) => (row.id === first.id ? { ...row, id: 234567 } : row)))
-		const replacement = await discover()
+		await expect(discover()).rejects.toThrow(CivicUnavailable)
+	})
+
+	it('keeps the newer runoff id when both searches find a match', async () => {
+		const { national, start, discover } = makeSearch(99992)
+		const finish = start()
+		const matches = await discover(changed)
+		rememberRunoffs(national.id, matches)
+		rememberRunoffs(national.id, await finish(districts))
+
+		await expect(discover()).resolves.toContainEqual(expect.objectContaining({ id: 234567 }))
+	})
+
+	it('does not remove the verified matches of a newer search', async () => {
+		const { national, start, discover } = makeSearch(99996)
+		const finish = start()
+		const matches = await discover(districts)
+		rememberRunoffs(national.id, matches)
+		await expect(finish(disputed)).rejects.toThrow(CivicUnavailable)
+
+		await expect(discover()).resolves.toEqual(matches)
+	})
+
+	it('lets a dispute invalidate matches that a later search reused during an outage', async () => {
+		const { national, start, discover } = makeSearch(99995)
+		const matches = await discover(districts)
+		rememberRunoffs(national.id, matches)
+
+		const finish = start()
+		await expect(discover()).resolves.toEqual(matches)
+
+		await expect(finish(disputed)).rejects.toThrow(CivicUnavailable)
+
+		await expect(discover()).rejects.toThrow(CivicUnavailable)
+	})
+
+	it('can still verify a pending search if a later search gets no answer', async () => {
+		const { national, start, discover } = makeSearch(99994)
+		const finish = start()
+		await expect(discover()).rejects.toThrow(CivicUnavailable)
+
+		const matches = await finish(districts)
+		rememberRunoffs(national.id, matches)
+		await expect(discover()).resolves.toEqual(matches)
+	})
+
+	it('keeps a late match out of the fallback after the finalists are gone', async () => {
+		const { national, start, discover } = makeSearch(99993)
+		const finish = start()
+		await expect(discover(undefined, { ...national, regions: [] })).resolves.toEqual([])
+		rememberRunoffs(national.id, await finish(districts))
+
+		await expect(discover()).rejects.toThrow(CivicUnavailable)
+	})
+
+	it('does not let a late response verify a replacement link', async () => {
+		const { national, discover } = makeSearch(99998)
+		const original = await discover(districts)
+		const replacement = await discover(changed)
 		expect(replacement).toContainEqual(expect.objectContaining({ id: 234567 }))
 
 		// Only the earlier request finishes validating the details.
 		rememberRunoffs(national.id, original)
-		vi.stubGlobal('fetch', async () => new Response(null, { status: 503 }))
 
 		await expect(discover()).rejects.toThrow(CivicUnavailable)
 	})

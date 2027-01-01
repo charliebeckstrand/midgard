@@ -152,11 +152,19 @@ export function checkFinalists(runoff: Runoff, candidates: readonly Candidate[])
 		throw new CivicShapeError(`Race ${runoff.id} has different candidates from the runoff search.`)
 }
 
-// A local fallback holds links only. The results of each round use their own cache.
-const links = new Map<
-	number,
-	{ date: string; country: CountryCode; matches: Runoff[]; verified: boolean }
->()
+type Links = { date: string; country: CountryCode; matches: Runoff[]; verified: boolean }
+
+// Keep the order even after a search removes the links. An earlier search
+// can still be in flight when a later search finds two matches.
+let sequence = 0
+const searches = new Map<number, { order: number; links?: Links }>()
+
+function updateLinks(id: number, order: number, links?: Links) {
+	const latest = searches.get(id)
+	if (latest && latest.order > order) return
+
+	searches.set(id, { order, links })
+}
 
 /** Defer the failure to the request, as for an unavailable race. */
 async function missingRunoff(id: number, place: string): Promise<string> {
@@ -176,16 +184,17 @@ export async function findRunoffs(
 	office: string,
 	date: string,
 ): Promise<Runoff[]> {
+	const order = ++sequence
 	const races = first.whole === null ? first.regions : [{ ...first.whole, key: null }]
 	const expected = races.filter((race) => (race.finalists?.length ?? 0) > 1)
 
 	if (expected.length === 0) {
-		links.delete(first.id)
+		updateLinks(first.id, order)
 		return []
 	}
 
 	const results = await search(country, date)
-	const last = links.get(first.id)
+	const last = searches.get(first.id)?.links
 	const saved = last?.verified && last.date === date && last.country === country ? last.matches : []
 	const rows = results ?? saved
 	const matches: Runoff[] = []
@@ -197,7 +206,8 @@ export async function findRunoffs(
 		const [match] = found
 
 		if (!match || found.length !== 1) {
-			links.delete(first.id)
+			// An outage with no links to remove leaves a pending search in effect.
+			if (results !== null || last !== undefined) updateLinks(first.id, order)
 			throw new CivicUnavailable(await missingRunoff(first.id, key ?? country))
 		}
 
@@ -214,7 +224,7 @@ export async function findRunoffs(
 					sameNames(row.names, match.names),
 			),
 		)
-		links.set(first.id, { date, country, matches, verified })
+		updateLinks(first.id, order, { date, country, matches, verified })
 	}
 
 	return matches
@@ -222,7 +232,7 @@ export async function findRunoffs(
 
 /** A late response cannot restore a link that a newer search removed. */
 export function rememberRunoffs(id: number, matches: Runoff[]): void {
-	const latest = links.get(id)
+	const latest = searches.get(id)?.links
 
 	if (latest?.matches === matches) latest.verified = true
 }
