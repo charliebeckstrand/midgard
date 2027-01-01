@@ -64,6 +64,7 @@ function stubState(
 	aggregate: typeof senate | typeof governors,
 	row: typeof senate.region_results.la | typeof governors.region_results.ma,
 	answer: unknown,
+	district: string | null = null,
 ) {
 	const candidates = row.candidates
 		.slice(0, 2)
@@ -74,7 +75,7 @@ function stubState(
 		type: aggregate.election_type,
 		country: 'US',
 		province: key,
-		district: null,
+		district,
 		election_name: 'State Runoff',
 		election_date: runoff.election_date,
 		candidates,
@@ -254,6 +255,23 @@ describe('nationalRace', () => {
 		expect(cacheLife.mock.calls).toEqual([['hours'], ['minutes']])
 	})
 
+	it('accepts a state runoff that repeats its state as the district', async () => {
+		const row = senate.region_results.la
+		const answer = {
+			...runoff,
+			election_type: 'US Senate',
+			district: 'LA',
+			candidates: row.candidates.slice(0, 2),
+			region_results: {},
+		}
+
+		stubState('la', senate, row, answer, 'LA')
+
+		const read = await nationalRace(87528, 'us', 'US Senate')
+
+		expect(read.regions[0]).toMatchObject({ key: 'la', raceId: 192000 })
+	})
+
 	it('rejects a state runoff that names a district', async () => {
 		stubState('la', senate, senate.region_results.la, runoff)
 
@@ -404,6 +422,7 @@ describe('the race detail route', () => {
 		['a municipality in a district race', 87078, { ...gaSixth, municipality: 'Atlanta' }],
 		['an empty municipality field', 87078, { ...gaSixth, municipality: '' }],
 		['a district for a statewide race', 87087, gaSixth],
+		['the state as the district of a district race', 87078, { ...gaSixth, district: 'GA' }],
 		['another district', 87078, { ...gaSixth, district: 'GA-05' }],
 		['no district', 87078, gaSenate],
 		['another country with the same state key', 87247, matoGrosso],
@@ -436,6 +455,12 @@ describe('the race detail route', () => {
 		const response = await read(87078, { ...gaSixth, municipality: undefined })
 
 		expect(await response.json()).toMatchObject({ id: 87078 })
+	})
+
+	it('accepts a statewide race that repeats its state as the district', async () => {
+		const response = await read(87087, { ...gaSenate, district: 'GA' })
+
+		expect(await response.json()).toMatchObject({ id: 87087 })
 	})
 
 	it('accepts the full district code regardless of case', async () => {

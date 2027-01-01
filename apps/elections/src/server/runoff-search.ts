@@ -3,10 +3,12 @@ import { COUNTRIES } from '../countries'
 import type { CountryCode } from '../countries/types'
 import { findRegion } from '../elections/regions'
 import type { Candidate, NationalRace } from '../types'
+import { isFullyIn } from '../utilities/race-math'
 import { CivicUnavailable, fetchRunoffs } from './civic'
 import type { Json } from './readers/fields'
 import {
 	CivicShapeError,
+	districtCode,
 	foldName,
 	isElectionDay,
 	list,
@@ -19,8 +21,9 @@ type Runoff = {
 	id: number
 	key: string | null
 	date: string
-	office: string
 	names: string[]
+	/** The runoff is fully in and called. */
+	ended: boolean
 }
 
 function nextDay(date: string): string {
@@ -40,8 +43,7 @@ function placeKey(
 ): string | null | undefined {
 	const state = row.province === null ? null : text(row.province, 'search.province').toLowerCase()
 	const province = state?.startsWith(`${country}-`) ? state.slice(3) : state
-	const district =
-		row.district === null ? null : text(row.district, 'search.district').toLowerCase()
+	const district = districtCode(row, province)
 
 	if (province !== null && !findRegion(country, province)) return undefined
 
@@ -53,8 +55,13 @@ function placeKey(
 	return district ?? province
 }
 
-function readMatch(row: Json, country: CountryCode, start: string): Runoff | null {
+/**
+ * Read the office first. The search also gives each local runoff of the country,
+ * and a local row that does not parse must not hide the runoffs of the office.
+ */
+function readMatch(row: Json, country: CountryCode, office: string, start: string): Runoff | null {
 	if (
+		row.type !== office ||
 		row.country !== country.toUpperCase() ||
 		(row.municipality !== null && row.municipality !== undefined)
 	)
@@ -64,7 +71,6 @@ function readMatch(row: Json, country: CountryCode, start: string): Runoff | nul
 
 	if (!/\brunoff\b/i.test(name)) return null
 
-	const office = text(row.type, 'search.type')
 	const at = text(row.election_date, 'search.election_date')
 	if (!Number.isFinite(Date.parse(at))) return null
 
@@ -74,21 +80,58 @@ function readMatch(row: Json, country: CountryCode, start: string): Runoff | nul
 	const key = placeKey(row, country, name, office)
 	if (key === undefined) return null
 
-	const names = list(row.candidates, 'search.candidates').map((entry) =>
-		foldName(text(record(entry, 'candidate').name, 'candidate.name')),
+	const { percent_reporting: reporting } = row
+
+	const candidates = list(row.candidates, 'search.candidates').map((entry) =>
+		record(entry, 'candidate'),
 	)
 
 	return {
 		id: raceId(row.id, 'search.id'),
 		key,
 		date: day,
-		office,
-		names,
+		names: candidates.map(({ name }) => foldName(text(name, 'candidate.name'))),
+		ended:
+			typeof reporting === 'number' &&
+			isFullyIn(reporting) &&
+			candidates.some(({ winner }) => winner === true),
 	}
 }
 
-/** A search gives the office in type. The detail gives it in election_type. */
-async function search(country: CountryCode, date: string): Promise<Runoff[] | null> {
+function sameNames(names: readonly string[], finalists: readonly string[]): boolean {
+	if (names.length !== finalists.length) return false
+
+	const expected = new Set(finalists.map(foldName))
+
+	return (
+		expected.size === names.length &&
+		new Set(names).size === names.length &&
+		names.every((name) => expected.has(name))
+	)
+}
+
+/** A race of the first round whose finalists need a runoff. */
+type Finalists = { key: string | null; names: readonly string[] }
+
+/** The runoffs of a place between the same finalists. Only one makes a link. */
+function placeRunoffs(rows: readonly Runoff[], { key, names }: Finalists): Runoff[] {
+	return rows.filter((row) => row.key === key && sameNames(row.names, names))
+}
+
+/**
+ * The runoffs of one office. A search gives the office in type. The detail
+ * gives it in election_type.
+ *
+ * @param expected - The races that need a runoff. A search with one
+ * runoff for each race, each fully in and called, holds for hours. Until then, civicAPI can
+ * still add a row or correct a date, so the search holds for a minute.
+ */
+async function search(
+	country: CountryCode,
+	office: string,
+	date: string,
+	expected: readonly Finalists[],
+): Promise<Runoff[] | null> {
 	'use cache'
 
 	const start = nextDay(date)
@@ -105,7 +148,7 @@ async function search(country: CountryCode, date: string): Promise<Runoff[] | nu
 		if (result.count !== races.length) throw new CivicShapeError('Incomplete runoff search.')
 
 		for (const item of races) {
-			const match = readMatch(record(item, 'search.races[]'), country, start)
+			const match = readMatch(record(item, 'search.races[]'), country, office, start)
 			if (match) matches.push(match)
 		}
 	} catch (error) {
@@ -119,26 +162,20 @@ async function search(country: CountryCode, date: string): Promise<Runoff[] | nu
 			throw error
 
 		cacheLife('seconds')
-		console.warn(`Could not find runoffs for ${country} on ${date}: ${error.message}`)
+		console.warn(`Could not find ${office} runoffs for ${country} on ${date}: ${error.message}`)
 
 		return null
 	}
 
-	cacheLife('minutes')
+	const ended = expected.every((race) => {
+		const [match, ...others] = placeRunoffs(matches, race)
+
+		return match?.ended === true && others.length === 0
+	})
+
+	cacheLife(ended ? 'hours' : 'minutes')
 
 	return matches
-}
-
-function sameNames(names: readonly string[], finalists: readonly string[]): boolean {
-	if (names.length !== finalists.length) return false
-
-	const expected = new Set(finalists.map(foldName))
-
-	return (
-		expected.size === names.length &&
-		new Set(names).size === names.length &&
-		names.every((name) => expected.has(name))
-	)
 }
 
 /** A new count can change the order of the finalists. */
@@ -187,29 +224,29 @@ export async function findRunoffs(
 ): Promise<Runoff[]> {
 	const order = ++sequence
 	const races = first.whole === null ? first.regions : [{ ...first.whole, key: null }]
-	const expected = races.filter((race) => (race.finalists?.length ?? 0) > 1)
+	const expected = races.flatMap(({ key, finalists = [] }): Finalists[] =>
+		finalists.length > 1 ? [{ key, names: finalists }] : [],
+	)
 
 	if (expected.length === 0) {
 		updateLinks(first.id, order)
 		return []
 	}
 
-	const results = await search(country, date)
+	const results = await search(country, office, date, expected)
 	const last = searches.get(first.id)?.links
 	const saved = last?.verified && last.date === date && last.country === country ? last.matches : []
 	const rows = results ?? saved
 	const matches: Runoff[] = []
 
-	for (const { key, finalists } of expected) {
-		const found = rows.filter(
-			(row) => row.office === office && row.key === key && sameNames(row.names, finalists ?? []),
-		)
+	for (const race of expected) {
+		const found = placeRunoffs(rows, race)
 		const [match] = found
 
 		if (!match || found.length !== 1) {
 			// An outage with no links to remove leaves a pending search in effect.
 			if (results !== null || last !== undefined) updateLinks(first.id, order)
-			throw new CivicUnavailable(await missingRunoff(first.id, key ?? country))
+			throw new CivicUnavailable(await missingRunoff(first.id, race.key ?? country))
 		}
 
 		matches.push(match)

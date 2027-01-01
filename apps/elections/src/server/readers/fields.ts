@@ -76,6 +76,21 @@ export function flag(value: unknown, path: string): boolean {
 	return value
 }
 
+/**
+ * The district of a race, such as `ga-06`, or `null` for a statewide race.
+ * civicAPI gives some statewide races their state again as the district, such as
+ * `AZ` for the governor of Arizona.
+ *
+ * @param state - The key of the state of the race, such as `az`.
+ */
+export function districtCode(raw: Json, state: string | null): string | null {
+	if (raw.district === null || raw.district === undefined) return null
+
+	const code = text(raw.district, 'race.district').toLowerCase()
+
+	return code === state ? null : code
+}
+
 export function optionalText(value: unknown): string | null {
 	return typeof value === 'string' && value !== '' ? value : null
 }

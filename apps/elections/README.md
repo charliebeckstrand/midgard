@@ -61,7 +61,7 @@ For example, the Senate is `US Senate` in the US and `Federal Senate` in Brazil.
 
 The app rejects a civicAPI race id that names more than one office in the election before it sends results to the Drawer.
 For a race in the national results, the detail reader checks the country, state and full district code against the entry.
-A statewide race must have no district.
+A statewide race must have no district, or the code of its state as the district, as civicAPI gives the governor of Arizona (`AZ`).
 The cache key includes the race id, country, place code, office type and expected date.
 
 A state or district result must omit the top-level `municipality` field or set it to `null`.
@@ -88,11 +88,13 @@ The reader applies any confirmed result before it identifies the finalists.
 
 When an office has finalists, the server searches civicAPI for `Runoff` in that country.
 The search starts the day after the first round and has no end date.
-The offices share the search cache for that country and first round date.
+The cache keeps the matches of each office for a minute while the runoffs go on.
+It keeps them for hours once each race with finalists has exactly one runoff that is fully in and called.
+The search also gives the local runoffs of the country, and the server skips each row of another office before it reads the row.
 
 The search gives the office in `type` and the details give it in `election_type`.
 The office, state, full district code and names of the finalists must match.
-A statewide race must have no district.
+The rule for the district of a statewide race is the same as for the details.
 For a national runoff, the full name excludes the separate results from abroad.
 
 The server needs one match per race with finalists.
@@ -508,7 +510,7 @@ Messages shows no preview for a page whose HTML is over 1 MB, so each page of an
 The app turns off Partial Prefetching, which puts a second copy of the page data into the HTML (`next.config.ts`).
 The server gives a state map its finished rows (`subregionRows`), and not the candidates of each county.
 The race of an open Drawer travels packed (`src/utilities/race-pack.ts`).
-The largest address is a Texas race on its county map, at 0.99 MB.
+The largest address is the House page of Texas, at 0.73 MB.
 A race of more than 300 subregions, such as in Minas Gerais, stays out of the page, and the browser reads it when the Drawer opens (`src/server/drawer.ts`).
 
 ## The design
