@@ -42,6 +42,12 @@ function whole(national: NationalRace) {
 	return national.whole
 }
 
+const acreEntry = {
+	...makeStateEntry(162829, 'br', 'ac', 'president'),
+	candidates: whole(BR_READER.readNationalRace(162819, runoff, [])).candidates,
+	firstRound: { runoffDate: '2026-10-25' },
+}
+
 const names = (candidates: readonly { name: string }[]) => candidates.map(({ name }) => name)
 
 beforeEach(() => {
@@ -122,10 +128,7 @@ describe('the reader of the president of Brazil', () => {
 	})
 
 	it('reads the part of a state with no winner, whose count ends', async () => {
-		const read = await race({
-			...makeStateEntry(162829, 'br', 'ac', 'president'),
-			firstRound: { runoffDate: '2026-10-25' },
-		})
+		const read = await race(acreEntry)
 
 		expect(read.seats).toBe(0)
 
@@ -215,6 +218,39 @@ describe('the runoff of a race for the whole country', () => {
 		expect(() => applyCountryRunoff({ ...first, whole: null }, second)).toThrow(/not the runoff/)
 	})
 
+	it('rejects a state row with other finalists in the presidential runoff', async () => {
+		const answer = fetch
+		const acre = {
+			...runoff.region_results.acre,
+			candidates: firstRound.region_results.acre.candidates,
+		}
+		const second = { ...runoff, region_results: { ...runoff.region_results, acre } }
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/162819') ? Response.json(second) : answer(url),
+		)
+
+		await expect(nationalRace(130870, 'br', 'President')).rejects.toThrow(/different candidates/)
+	})
+
+	it('rejects other finalists in the state detail of the presidential runoff', async () => {
+		const answer = fetch
+		const candidates = acreRunoff.candidates.map((row, index) => ({
+			...row,
+			name: `Other ${index}`,
+		}))
+
+		vi.stubGlobal('fetch', async (url: string) =>
+			url.endsWith('/162829') ? Response.json({ ...acreRunoff, candidates }) : answer(url),
+		)
+
+		const { entries } = await contestResult('br', contest)
+		const acre = entries.find(({ region }) => region.key === 'ac')
+		if (!acre) throw new Error('The race has no part of Acre.')
+
+		await expect(race(acre)).rejects.toThrow(/Race 162829 has different candidates/)
+	})
+
 	it('rejects a first round response for the national runoff', async () => {
 		const answer = fetch
 		vi.stubGlobal('fetch', async (url: string) =>
@@ -231,12 +267,7 @@ describe('the runoff of a race for the whole country', () => {
 			Response.json({ ...acreRunoff, election_date: firstRound.election_date }),
 		)
 
-		await expect(
-			race({
-				...makeStateEntry(162829, 'br', 'ac', 'president'),
-				firstRound: { runoffDate: '2026-10-25' },
-			}),
-		).rejects.toThrow('Race 162829 must have election_date 2026-10-25.')
+		await expect(race(acreEntry)).rejects.toThrow('Race 162829 must have election_date 2026-10-25.')
 	})
 
 	it('rejects the wrong office in a national runoff', async () => {
@@ -321,16 +352,7 @@ describe('the results of the president of Brazil', () => {
 		const [acre] = entries
 
 		// The race of the state is fully in, but only the whole race can be called.
-		expect(
-			acre &&
-				isRaceCalled(
-					acre,
-					await race({
-						...makeStateEntry(162829, 'br', 'ac', 'president'),
-						firstRound: { runoffDate: '2026-10-25' },
-					}),
-				),
-		).toBe(false)
+		expect(acre && isRaceCalled(acre, await race(acreEntry))).toBe(false)
 	})
 
 	it('names the winner of the race, and the leader of a state, in a link preview', async () => {

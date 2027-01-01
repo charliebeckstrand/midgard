@@ -145,7 +145,13 @@ export async function nationalRace(
 
 		if (!second.whole) throw new CivicShapeError(`Race ${whole.id} is not a national runoff.`)
 
-		checkFinalists(whole, second.whole.candidates)
+		checkFinalists(whole.id, whole.names, second.whole.candidates)
+
+		// Each state supplies the finalists for its own detail reads.
+		for (const region of second.regions) {
+			checkFinalists(region.raceId, whole.names, region.candidates)
+		}
+
 		const result = applyCountryRunoff(first, second)
 		rememberRunoffs(id, matches)
 
@@ -161,7 +167,7 @@ export async function nationalRace(
 
 			const result = await unwrap(cachedRace(match.id, country, key, electionType, date, id))
 
-			checkFinalists(match, result.candidates)
+			checkFinalists(match.id, match.names, result.candidates)
 
 			return [key, { ...result, date }] as const
 		},
@@ -181,7 +187,8 @@ export async function race({
 	district,
 	contest,
 	firstRound,
-}: Pick<RaceEntry, 'raceId' | 'region' | 'district' | 'contest'> & {
+	candidates,
+}: Pick<RaceEntry, 'raceId' | 'region' | 'district' | 'contest' | 'candidates'> & {
 	firstRound?: { runoffDate?: string } | null
 }): Promise<Race> {
 	if (contest.electionType === undefined) throw new Error(`Race ${raceId} has no civicAPI office.`)
@@ -193,7 +200,7 @@ export async function race({
 	if (!date || !isCalendarDay(date) || (firstRound && date <= first))
 		throw new Error(`The election of ${first} needs a later runoff date.`)
 
-	return unwrap(
+	const result = await unwrap(
 		cachedRace(
 			raceId,
 			region.country,
@@ -203,6 +210,13 @@ export async function race({
 			firstRound ? contest.aggregate : undefined,
 		),
 	)
+
+	if (firstRound) {
+		const finalists = candidates.map(({ name }) => name)
+		checkFinalists(raceId, finalists, result.candidates)
+	}
+
+	return result
 }
 
 /** The code of the country of the answer of a race, such as `us`. A country that the app does not have throws. */
