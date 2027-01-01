@@ -101,6 +101,11 @@ It checks the finalists again and reads the runoff counts through the usual cach
 Without a match or with more than one match, the result is unavailable.
 The first round cannot take the place of the runoff.
 
+When searches for a race overlap, the server uses the order in which they started.
+An earlier search cannot replace or remove links that a later search found.
+It cannot restore links that a later search rejected.
+A read that reuses verified links during an outage does not change the order.
+
 The region keeps the first round and takes its votes, winners, counties and times from the runoff.
 The national totals can already include a call for the region.
 The app removes the seats of the previous winners before it counts the seats of the runoff winners (`src/server/runoffs.ts`).
