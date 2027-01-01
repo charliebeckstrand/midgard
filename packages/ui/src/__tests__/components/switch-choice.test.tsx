@@ -111,6 +111,25 @@ describe('SwitchChoice', () => {
 		expect(onValueChange).toHaveBeenLastCalledWith(null)
 	})
 
+	it('does not mark the field touched from a click that keeps it off', async () => {
+		const user = setupUser()
+
+		renderUI(
+			<Form defaultValues={{ mode: undefined }}>
+				<SwitchChoice aria-label="Freight" name="mode" options={MODES} />
+				<FieldProbe name="mode" />
+			</Form>,
+		)
+
+		await user.click(screen.getByRole('radio', { name: 'Off' }))
+
+		expect(getFieldProbe('mode')).toHaveAttribute('data-touched', 'false')
+
+		await user.click(screen.getByText('TL'))
+
+		expect(getFieldProbe('mode')).toHaveAttribute('data-touched', 'true')
+	})
+
 	it('follows a controlled value, and null keeps it off', () => {
 		const { container, rerender } = renderUI(
 			<SwitchChoice aria-label="Freight" options={MODES} value="tl" onValueChange={() => {}} />,
