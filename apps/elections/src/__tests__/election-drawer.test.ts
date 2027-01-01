@@ -117,6 +117,9 @@ describe('ElectionDrawer', () => {
 	it('names a special election before its detail arrives', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=fl&office=senate')
 		render(drawer(new QueryClient(), null))
+
+		expect(screen.getByRole('dialog')).toHaveAccessibleName('Florida › Senate, Special election')
+
 		expect(screen.getByText('Special election').parentElement).toContainElement(
 			screen.getByRole('navigation', { name: 'Breadcrumb' }),
 		)
@@ -740,6 +743,12 @@ describe('ElectionDrawer', () => {
 
 		const label = screen.getByText('Special election')
 
+		expect(screen.getByRole('dialog')).toHaveAccessibleName(
+			county ? 'Georgia › Senate › Fulton, Special election' : 'Georgia › Senate, Special election',
+		)
+
+		expect(label).toHaveAttribute('aria-hidden', 'true')
+
 		expect(label.parentElement).toContainElement(trail.getByText('Senate'))
 
 		expect(label.parentElement?.parentElement).toHaveClass('items-center')
@@ -785,6 +794,10 @@ describe('ElectionDrawer', () => {
 
 		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
 
+		expect(screen.getByRole('dialog')).toHaveAccessibleName(
+			'Louisiana › House › 5th District, Runoff',
+		)
+
 		expect(screen.getByText('Runoff').parentElement).toContainElement(
 			trail.getByText('5th District'),
 		)
@@ -804,6 +817,8 @@ describe('ElectionDrawer', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 
 		render(drawer(new QueryClient()))
+
+		expect(screen.getByRole('dialog')).toHaveAccessibleName('Georgia › Senate')
 
 		expect(screen.queryByRole('button', { name: 'Runoff' })).toBeNull()
 

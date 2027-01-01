@@ -2,11 +2,21 @@ import type { ReactNode } from 'react'
 import { Stack } from 'ui/structure/stack'
 
 /** The election type above the name of a race. */
-export function RaceOverline({ label }: { label?: string | null }) {
+export function RaceOverline({
+	label,
+	decorative,
+}: {
+	label?: string | null
+	/** The accessible title already includes the election type. */
+	decorative?: boolean
+}) {
 	if (!label) return null
 
 	return (
-		<span className="text-[0.6875rem]/4 font-semibold tracking-[0.078125rem] text-zinc-600 uppercase dark:text-zinc-400">
+		<span
+			aria-hidden={decorative}
+			className="text-[0.6875rem]/4 font-semibold tracking-[0.078125rem] text-zinc-600 uppercase dark:text-zinc-400"
+		>
 			{label}
 		</span>
 	)
