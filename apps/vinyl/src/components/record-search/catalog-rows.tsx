@@ -70,7 +70,8 @@ function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
 		return <SearchNote title="Discogs is busy." detail="Trying again in a few seconds." />
 	}
 
-	if (search.data === undefined) {
+	// After a failure, the rows of the last text are already gone, so a retry does not bring them back.
+	if (search.data === undefined || (search.isPlaceholderData && search.errorUpdateCount > 0)) {
 		return (
 			<CommandPaletteNote>
 				<LoadingGrid label="Searching" />

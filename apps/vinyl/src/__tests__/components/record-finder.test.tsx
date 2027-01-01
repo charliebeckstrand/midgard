@@ -355,10 +355,16 @@ describe('the search', () => {
 	it('announces a catalog failure after a search that found albums, and searches again on Retry', async ({
 		signal,
 	}) => {
+		let answer = () => {}
+
 		vi.mocked(searchCatalog)
 			.mockResolvedValueOnce([makeAlbum()])
 			.mockRejectedValueOnce(new RequestError('Refused.', 422))
-			.mockResolvedValueOnce([makeAlbum({ title: 'Rumours' })])
+			.mockReturnValueOnce(
+				new Promise((resolve) => {
+					answer = () => resolve([makeAlbum({ title: 'Rumours' })])
+				}),
+			)
 
 		setup()
 
@@ -381,6 +387,13 @@ describe('the search', () => {
 		expect(field).not.toBeInvalid()
 
 		fireEvent.click(retry)
+
+		// The albums of the earlier search do not come back while the new one runs.
+		expect(await screen.findByRole('option', { name: 'Searching' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('option', { name: /In Rainbows/ })).toBeNull()
+
+		answer()
 
 		expect(await screen.findByRole('option', { name: /Rumours/ })).toBeInTheDocument()
 
