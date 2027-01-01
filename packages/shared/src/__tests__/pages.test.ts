@@ -13,6 +13,10 @@ describe('ErrorPage', () => {
 
 		expect(html).toContain('Something went wrong')
 
+		expect(html).toContain('The page could not load.')
+
+		expect(html).not.toContain('Try again soon')
+
 		expect(html).toContain('Try again')
 	})
 

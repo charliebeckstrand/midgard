@@ -28,8 +28,9 @@ const messages = defineMessages({
 
 /**
  * Page of an error that a page throws, such as a `GatewayError` when the
- * gateway does not answer. `retry` renders the page again on the server. Until
- * the answer comes, a loading indicator takes the place of the button text.
+ * gateway does not answer. `retry` renders the page again on the server. A
+ * loading indicator takes the place of the button text until the retry gives
+ * the page, its loading state, or a new error.
  *
  * @remarks
  * Each app re-exports it as the default export of its `app/error.tsx`.
@@ -38,7 +39,7 @@ export function ErrorPage({ retry }: { error: Error; retry: () => void }) {
 	const intl = useIntl()
 
 	// `retry` of Next refreshes the route in a transition, so this one stays
-	// pending until the new page, or the new error, is ready.
+	// pending until the retry gives the page, its loading state, or a new error.
 	const [retrying, startRetry] = useTransition()
 
 	const label = intl.formatMessage(messages.retry)
@@ -50,8 +51,8 @@ export function ErrorPage({ retry }: { error: Error; retry: () => void }) {
 				<Text as="div" tone="muted" className="font-light">
 					{intl.formatMessage(messages.body)}
 				</Text>
-				{/* The minimum width holds the button still when the indicator replaces its text. */}
-				<Button loading={retrying} className="min-w-24" onClick={() => startRetry(retry)}>
+				{/* The minimum width holds the button still at each density when the indicator replaces its text. */}
+				<Button loading={retrying} className="min-w-28" onClick={() => startRetry(retry)}>
 					{retrying ? <span className="sr-only">{label}</span> : label}
 				</Button>
 			</Stack>
