@@ -435,7 +435,8 @@ jobs:
   # version made `engines` wait for a second runner. The boundary test
   # `playwright-image-boundary.test.ts` checks each tag against the UI pin.
   # `playwright-pin-boundary.test.ts` of `shared` checks the Vinyl pin against
-  # it. Renovate moves the pins and tags together. `resolute` is the Ubuntu of `ubuntu-latest`.
+  # it. Renovate moves the pins and tags together. `resolute` is the Ubuntu of
+  # `ubuntu-latest`.
   #
   # `--ipc=host` gives the container the shared memory of the runner.
   # Docker gives a container a /dev/shm of 64 MB, and the processes of

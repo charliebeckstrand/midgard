@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { workspaceRoot } from './roots'
 
 // Each Playwright version launches only its own browser builds. The `engines`
-// job of ci.yml runs tests of `ui` and of an app in one Playwright image, and a
+// job of ci.yml runs tests of `ui` and of an app in one Playwright image. A
 // cloud session has the browsers of one version. Thus each workspace that pins
 // `playwright` pins the version of `ui`. `playwright-image-boundary.test.ts` of
 // `ui` holds the image tags to the same version. Renovate moves the pins
