@@ -986,6 +986,8 @@ describe('ElectionDrawer', () => {
 		)
 
 		expect(screen.getByRole('alert')).toHaveTextContent('The details of this race did not load.')
+
+		expect(screen.getByRole('alert')).toHaveClass('w-full')
 	})
 
 	it('keeps the race and county search on a failed refresh until Retry succeeds', async () => {
@@ -1004,6 +1006,8 @@ describe('ElectionDrawer', () => {
 		expect(alert).toHaveTextContent('Couldn’t refresh results.')
 
 		expect(alert.className).toContain('amber')
+
+		expect(alert.querySelector('button')).toHaveAttribute('data-variant', 'soft')
 
 		expect(alert.querySelector('svg')).toBeNull()
 

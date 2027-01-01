@@ -481,8 +481,8 @@ export function newestUpdate(races: readonly { updated: string }[]): string | nu
 
 /**
  * What a map says of a race or a subregion: its two leaders with their shares,
- * and the percent reporting, cut to a whole number so that a count short of
- * 100 never shows `100%`. A candidate with no votes does not lead, so a race
+ * and the percent reporting (`reportingDigits`). The percent never rounds up, so a
+ * count short of 100 never shows `100%`. A candidate with no votes does not lead, so a race
  * with no votes gives the reporting alone.
  */
 export function raceDetail({
@@ -503,7 +503,6 @@ export function raceDetail({
 						},
 					],
 		),
-		// The percent never rounds up, as in the other screens, so only a full count reads `100%`.
 		{
 			value: `${(Math.trunc(reporting * 10) / 10).toFixed(reportingDigits(reporting))}%`,
 			label: 'reporting',
