@@ -14,6 +14,7 @@ import { raceDetails } from './race-details'
 import type { Json } from './readers/fields'
 import {
 	CivicShapeError,
+	districtCode,
 	isCalendarDay,
 	isElectionDay,
 	list,
@@ -253,20 +254,20 @@ function countryReader(id: number, country: CountryCode): CountryReader {
 }
 
 /**
- * A district must name its state. A statewide race must have no district.
+ * A district must name its state. A statewide race must have no
+ * district, or its state as the district.
  * Neither result can name a municipality.
  */
 function isExpectedRegion(expected: string, state: string, source: Json): boolean {
-	const { district, municipality } = source
+	const { municipality } = source
 
 	if (municipality !== null && municipality !== undefined) return false
-	if (expected === state) return district === null || district === undefined
 
-	return (
-		expected.startsWith(`${state}-`) &&
-		typeof district === 'string' &&
-		district.toLowerCase() === expected
-	)
+	const district = districtCode(source, state)
+
+	if (expected === state) return district === null
+
+	return expected.startsWith(`${state}-`) && district === expected
 }
 
 /**

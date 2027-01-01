@@ -22,6 +22,11 @@ const districts = search.filter((row) => row.country === 'US')
 const first = districts[0]
 if (!first) throw new Error('Missing district.')
 
+const ended = districts.map((row) => ({
+	...row,
+	percent_reporting: 99.9,
+	candidates: row.candidates.map((candidate, index) => ({ ...candidate, winner: index === 0 })),
+}))
 const disputed = [...districts, { ...first, id: 234567 }]
 const changed = districts.map((row) => (row.id === first.id ? { ...row, id: 234567 } : row))
 
@@ -112,6 +117,63 @@ describe('runoff discovery', () => {
 			['la-05', 192000],
 			['la-06', 192001],
 		])
+	})
+
+	it('skips a local runoff that does not parse', async () => {
+		const local = { ...first, id: 234567, type: 'Mayor', province: '', candidates: null }
+		stub([local, ...districts])
+
+		const result = await read()
+
+		expect(result.regions.filter((race) => race.firstRound)).toHaveLength(2)
+	})
+
+	it('reads a statewide runoff without the district field', async () => {
+		const row = senate.region_results.la
+		const candidates = row.candidates.slice(0, 2)
+		const race = US_READER.readNationalRace(
+			99990,
+			{
+				...senate,
+				region_results: {
+					la: { ...row, candidates: candidates.map((item) => ({ ...item, advanced: true })) },
+				},
+			},
+			[],
+		)
+		const match = { ...first, type: 'US Senate', district: undefined, candidates }
+		vi.stubGlobal('fetch', async () => searchAnswer([match]))
+
+		await expect(findRunoffs(race, 'us', 'US Senate', '2026-11-03')).resolves.toMatchObject([
+			{ key: 'la' },
+		])
+	})
+
+	it.each([
+		['hours', 'each race has one runoff that is fully in and called', ended],
+		[
+			'minutes',
+			'a runoff has no winner',
+			ended.map((row) => (row.id === first.id ? { ...row, candidates: first.candidates } : row)),
+		],
+		[
+			'minutes',
+			'a runoff still counts',
+			ended.map((row) => (row.id === first.id ? { ...row, percent_reporting: 40 } : row)),
+		],
+		['minutes', 'a race has no runoff yet', ended.slice(1)],
+		['minutes', 'a race has two runoffs', [...ended, { ...ended[0], id: 234567 }]],
+		[
+			'minutes',
+			'a runoff names other candidates',
+			ended.map((row) => (row.id === first.id ? { ...row, candidates: [{ name: 'Other' }] } : row)),
+		],
+	])('keeps the search for %s while %s', async (life, _, rows) => {
+		const { discover } = makeSearch(99991)
+		vi.mocked(cacheLife).mockClear()
+		await discover(rows).catch(() => undefined)
+
+		expect(cacheLife).toHaveBeenNthCalledWith(1, life)
 	})
 
 	it('accepts a runoff more than 90 days after the first round', async () => {
