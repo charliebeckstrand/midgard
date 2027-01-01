@@ -390,6 +390,7 @@ The Drawer, the latest calls and the regional runoffs also check the name in the
 The first round identifies a runoff.
 A closed section after the candidates and any poll and call times shows the share of each candidate in the first round.
 The search also finds a candidate of only the first round.
+If you close the section, a change to the search opens it again when a candidate of that round matches.
 
 The search in the header of an election finds its states, counties, and races, and a pick opens the Drawer on the page.
 The search in the header of each level page finds each election, and the states, counties, and races of each.

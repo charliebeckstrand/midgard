@@ -159,7 +159,9 @@ function RaceOverview({ entry, race, query }: Pick<RaceDetailProps, 'entry' | 'r
 	const matches = (candidates: readonly Candidate[]) =>
 		candidates.filter((candidate) => matchesWords([candidate.name], query))
 
-	const searching = query.trim() !== ''
+	const term = query.trim()
+
+	const searching = term !== ''
 
 	const candidates = matches(race?.candidates ?? entry.candidates)
 
@@ -183,10 +185,7 @@ function RaceOverview({ entry, race, query }: Pick<RaceDetailProps, 'entry' | 'r
 
 			<RaceTimes entry={entry} race={race} />
 
-			{roundShown ? (
-				// The key opens the section on the first character, and closes it when the field clears.
-				<FirstRoundSection key={String(searching)} round={round} defaultOpen={searching} />
-			) : null}
+			{roundShown ? <FirstRoundSection round={round} query={term} /> : null}
 		</>
 	)
 }

@@ -563,6 +563,26 @@ describe('ElectionDrawer', () => {
 
 		expect(screen.queryByText('Gabe Firment')).toBeNull()
 
+		const firstRound = () => screen.getByRole('button', { name: /^First round/ })
+
+		fireEvent.click(firstRound())
+
+		expect(firstRound()).toHaveAttribute('aria-expanded', 'false')
+
+		type('misti ')
+
+		expect(firstRound()).toHaveAttribute('aria-expanded', 'false')
+
+		type('echols')
+
+		expect(firstRound()).toHaveAttribute('aria-expanded', 'true')
+
+		expect(screen.getByText('Michael Echols')).toBeInTheDocument()
+
+		type('misti')
+
+		expect(firstRound()).toHaveAttribute('aria-expanded', 'true')
+
 		type('zzzz')
 
 		expect(screen.queryByRole('button', { name: /^First round/ })).toBeNull()
@@ -573,10 +593,7 @@ describe('ElectionDrawer', () => {
 
 		expect(screen.getByText('Gabe Firment')).toBeInTheDocument()
 
-		expect(screen.getByRole('button', { name: /^First round/ })).toHaveAttribute(
-			'aria-expanded',
-			'false',
-		)
+		expect(firstRound()).toHaveAttribute('aria-expanded', 'false')
 	})
 
 	it('empties the search of the candidates on another race, and not on a county', () => {
