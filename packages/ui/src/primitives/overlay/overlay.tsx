@@ -583,6 +583,15 @@ function usePageDim({
 
 	const handleRef = useRef<PageDimHandle | null>(null)
 
+	// The page as the box mounts. When a second overlay moves the dim from the
+	// backdrop to the page, that overlay is in the document, and it is not under
+	// this one.
+	const pageRef = useRef<Element[]>([])
+
+	useLayoutEffect(() => {
+		pageRef.current = box ? outside(box) : []
+	}, [box])
+
 	useLayoutEffect(() => {
 		if (!painter || !box) return
 
@@ -590,7 +599,7 @@ function usePageDim({
 
 		const handle = backdrop
 			? createBackdropDim(backdrop, currentSurface())
-			: createPageDim(outside(box), box, currentSurface())
+			: createPageDim(pageRef.current, box, currentSurface())
 
 		handleRef.current = handle
 
