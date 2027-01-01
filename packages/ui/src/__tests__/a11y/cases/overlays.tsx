@@ -5,6 +5,7 @@ import {
 	CommandPaletteGroup,
 	CommandPaletteItem,
 	CommandPaletteLabel,
+	CommandPaletteNote,
 } from '../../../components/command-palette'
 import { Confirm } from '../../../components/confirm'
 import {
@@ -361,6 +362,18 @@ export const overlays: readonly Case[] = [
 				},
 			},
 		],
+	},
+	{
+		// A note in place of results: a disabled option, because a listbox owns
+		// only options.
+		name: 'command palette (note)',
+		element: (
+			<CommandPalette key="cpn" open onOpenChange={noop}>
+				<CommandPaletteNote>
+					<CommandPaletteLabel>Loading</CommandPaletteLabel>
+				</CommandPaletteNote>
+			</CommandPalette>
+		),
 	},
 	{
 		// Live toast: each toast carries its own status/alert role for politeness.

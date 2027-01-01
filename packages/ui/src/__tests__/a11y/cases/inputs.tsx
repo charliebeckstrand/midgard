@@ -243,6 +243,17 @@ export const inputCases: readonly Case[] = [
 		],
 	},
 	{
+		// Two thumbs, each a `slider` that takes its name from the Label and its
+		// own hidden text.
+		name: 'range slider in field',
+		element: (
+			<Field key="rs">
+				<Label>Price</Label>
+				<RangeSlider defaultValue={[20, 80]} labels={['Minimum', 'Maximum']} />
+			</Field>
+		),
+	},
+	{
 		// The Field's Label names the radiogroup through Control context, so the
 		// row carries no `aria-label` of its own here.
 		name: 'rating in field',
@@ -411,6 +422,22 @@ export const inputCases: readonly Case[] = [
 				defaultValue: 'dark',
 			},
 		],
+	},
+	{
+		// A three-way switch: a named radiogroup of three native radios, whose
+		// middle one has the name "Off".
+		name: 'switch (three-way)',
+		element: (
+			<SwitchChoice
+				key="sc"
+				aria-label="Freight"
+				options={[
+					{ value: 'ltl', label: 'LTL' },
+					{ value: 'tl', label: 'TL' },
+				]}
+				defaultValue="ltl"
+			/>
+		),
 	},
 	{
 		// Radios share a name to form a single group; each input is named by its
