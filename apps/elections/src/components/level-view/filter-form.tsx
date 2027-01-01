@@ -4,6 +4,7 @@ import type { DatePickerRelativeValue } from 'ui/date-picker'
 import { DatePicker } from 'ui/date-picker'
 import { DrawerBody, DrawerFooter } from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
+import { useA11yAnnouncements } from 'ui/hooks'
 import { Form, FormSubmit, useFormActions, useFormValue } from 'ui/modules/form'
 import { Select, SelectLabel, SelectOption } from 'ui/select'
 import { Flex } from 'ui/structure/flex'
@@ -109,6 +110,10 @@ function FilterActions({ elections }: { elections: readonly ListedElection[] }) 
 	}
 
 	const count = matchingElections(elections, draft).length
+	const noun = count === 1 ? 'election' : 'elections'
+
+	useA11yAnnouncements(`${count} matching ${noun}`)
+
 	return (
 		<DrawerFooter>
 			<Flex gap="sm" justify="end" full>
@@ -118,7 +123,7 @@ function FilterActions({ elections }: { elections: readonly ListedElection[] }) 
 					</Button>
 				) : null}
 				<FormSubmit color="blue" disabled={!count}>
-					Show {count} {count === 1 ? 'election' : 'elections'}
+					Show {count} {noun}
 				</FormSubmit>
 			</Flex>
 		</DrawerFooter>
