@@ -138,8 +138,8 @@ describe('Rating', () => {
 
 		await user.click(stars(container)[3] as HTMLInputElement)
 
-		// The canceled activation restores the radio, so no `change` set the same
-		// star straight back.
+		// A click on a checked radio fires no `change`, so nothing set the same star
+		// straight back.
 		expect(onValueChange).toHaveBeenCalledExactlyOnceWith(null)
 	})
 

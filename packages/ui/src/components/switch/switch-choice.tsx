@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps, MouseEvent, ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { composeEventHandlers } from '../../core/compose-event-handlers'
@@ -209,15 +209,12 @@ export function SwitchChoice<T extends string = string>({
 		setTouched()
 	}
 
-	// A click on the option that is on turns the switch off. The click is
-	// canceled, so the radio keeps its state and fires no change that sets the
-	// same option again.
-	function handleClick(event: MouseEvent<HTMLInputElement>, option: T | null) {
-		if (option === null || option !== selected) return
-
-		event.preventDefault()
-
-		commit(null)
+	// A click on the option that is on turns the switch off. The click is not
+	// canceled: after a canceled click, the browser checks the radio again, over the
+	// value that React wrote. A click on a checked radio fires no change, so nothing
+	// sets the same option again.
+	function handleClick(option: T | null) {
+		if (option !== null && option === selected) commit(null)
 	}
 
 	/** The `<label>` over the native radio of one position: one third of the track. */
@@ -239,7 +236,7 @@ export function SwitchChoice<T extends string = string>({
 					{...validation}
 					className={k().input}
 					onChange={() => commit(option)}
-					onClick={(event) => handleClick(event, option)}
+					onClick={() => handleClick(option)}
 				/>
 			</label>
 		)
