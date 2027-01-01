@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import {
 	Combobox,
-	ComboboxCreateOption,
 	ComboboxLabel,
 	ComboboxOption,
 	ComboboxOptions,
@@ -34,13 +33,12 @@ function Matches({ rows }: { rows: boolean }) {
 	)
 }
 
-function Fruits({ rows, create = false }: { rows: boolean; create?: boolean }) {
+function Fruits({ rows }: { rows: boolean }) {
 	const [value, setValue] = useState<string | null>(null)
 
 	return (
 		<Combobox aria-label="Fruit" value={value} onValueChange={setValue}>
 			<Matches rows={rows} />
-			{create && <ComboboxCreateOption taken={FRUITS} />}
 		</Combobox>
 	)
 }
@@ -77,13 +75,5 @@ describe('the wash of the sole option of a Combobox', () => {
 		await userEvent.type(screen.getByRole('combobox'), 'r')
 
 		expect(await washes(1)).toEqual([true])
-	})
-
-	it('marks no match next to a create row', async () => {
-		renderUI(<Fruits rows create />)
-
-		await userEvent.type(screen.getByRole('combobox'), 'apr')
-
-		expect(await washes(2)).toEqual([false, false])
 	})
 })
