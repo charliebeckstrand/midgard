@@ -187,6 +187,35 @@ describe('useScrollRegion', () => {
 		expect(node).not.toHaveAttribute('tabindex')
 	})
 
+	// A `tabindex` that stays would stop the next attach.
+	it('removes the tabindex of a box that fits again with the focus on detach', () => {
+		const { result } = renderHook(() => useScrollRegion())
+
+		const node = makeOverflowing()
+
+		const observers = stubResizeObserver()
+
+		const cleanup = result.current(node)
+
+		const report = () => {
+			for (const observer of observers) observer.callback([], observer as unknown as ResizeObserver)
+		}
+
+		report()
+
+		node.focus()
+
+		mockDomGeometry(node, { clientWidth: 200, scrollWidth: 200 })
+
+		report()
+
+		expect(node.getAttribute('tabindex')).toBe('-1')
+
+		cleanup?.()
+
+		expect(node).not.toHaveAttribute('tabindex')
+	})
+
 	it('adds no tab stop when the content fills the box exactly', () => {
 		const { result } = renderHook(() => useScrollRegion())
 
