@@ -2,14 +2,13 @@
 
 import { Badge } from 'ui/badge'
 import { Odometer } from 'ui/odometer'
-import { useIntl } from 'ui/primitives/intl'
 import { ProgressBar } from 'ui/progress'
 import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Swatch } from 'ui/swatch'
 import { Text } from 'ui/text'
 import type { Candidate } from '../../types'
-import { SHARE_DIGITS, percentText } from '../../utilities/race-math'
+import { SHARE_DIGITS } from '../../utilities/race-math'
 import { PercentOdometer } from '../percent-odometer'
 import { IncumbentMark, ReportingRow, WinnerMark } from './reporting-row'
 
@@ -36,13 +35,10 @@ export type RaceSummaryProps = {
 
 /**
  * One candidate of a {@link RaceSummary}: the name, the share, and a bar of the
- * share. A changed share or count of votes rolls to its new value.
+ * share. The bar repeats the text, so a screen reader skips it.
+ * A changed share or count of votes rolls to its new value.
  */
 function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boolean }) {
-	const intl = useIntl()
-
-	const share = percentText(intl.formatNumber, candidate.percent, SHARE_DIGITS)
-
 	return (
 		<Stack gap="sm" role="listitem">
 			<Flex gap="md">
@@ -84,7 +80,8 @@ function CandidateRow({ candidate, detail }: { candidate: Candidate; detail: boo
 			</Flex>
 
 			<ProgressBar
-				aria-label={`${candidate.name}, ${share}`}
+				aria-hidden
+				aria-label={candidate.name}
 				value={candidate.percent}
 				color={candidate.slot}
 				size="sm"

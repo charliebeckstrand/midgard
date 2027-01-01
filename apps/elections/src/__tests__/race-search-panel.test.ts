@@ -173,11 +173,7 @@ describe('the row of a race in the search', () => {
 		expect(row.querySelector('[data-slot="swatch"]')?.className).toContain('blue')
 
 		// The lead and the names say what the bar shows, so a screen reader skips it.
-		expect(
-			within(row)
-				.getByRole('img', { name: /against/, hidden: true })
-				.closest('[aria-hidden]'),
-		).not.toBeNull()
+		expect(row.querySelector('[data-slot="progress-bar"]')).toHaveAttribute('aria-hidden', 'true')
 
 		expect(within(row).queryByText('Not called')).toBeNull()
 
@@ -219,7 +215,7 @@ describe('the row of a race in the search', () => {
 
 		expect(within(row).getByText('Unopposed')).toBeTruthy()
 
-		expect(within(row).queryByRole('img', { name: /against/, hidden: true })).toBeNull()
+		expect(row.querySelector('[data-slot="progress-bar"]')).toBeNull()
 	})
 
 	it('shows the lead for the last seat, with no bar, for a race that fills two seats', () => {
@@ -229,7 +225,7 @@ describe('the row of a race in the search', () => {
 
 		expect(within(row).getByText('R+30.0')).toBeTruthy()
 
-		expect(within(row).queryByRole('img', { name: /against/, hidden: true })).toBeNull()
+		expect(row.querySelector('[data-slot="progress-bar"]')).toBeNull()
 	})
 })
 

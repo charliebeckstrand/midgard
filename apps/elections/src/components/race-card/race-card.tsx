@@ -51,7 +51,8 @@ function LeaderRow({ candidate }: { candidate: Candidate }) {
 
 /**
  * The bar of a head-to-head: the leader from the start and the runner-up from
- * the end, as shares of the two, with a mark at 50%.
+ * the end, as shares of the two, with a mark at 50%. The card and the search
+ * row give the comparison in text, so a screen reader skips the bar.
  */
 export function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: Candidate }) {
 	const both = leader.percent + runnerUp.percent
@@ -60,6 +61,7 @@ export function HeadToHead({ leader, runnerUp }: { leader: Candidate; runnerUp: 
 
 	return (
 		<ProgressBar
+			aria-hidden
 			aria-label={`${leader.name} against ${runnerUp.name}`}
 			segments={[
 				{ value: share(leader), color: leader.slot, label: leader.name },

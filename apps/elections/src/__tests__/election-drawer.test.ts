@@ -1129,6 +1129,20 @@ describe('ElectionDrawer', () => {
 		},
 	)
 
+	it('gives each vote share and seat count once in the names of the office links', () => {
+		window.history.replaceState(null, '', '/2026/us/midterms?region=ga')
+
+		render(drawer(new QueryClient()))
+
+		expect(screen.getByRole('link', { name: /^Senate/ })).toHaveAccessibleName(
+			/59\.02% Republican Mike Collins 40\.98% Called/,
+		)
+
+		expect(screen.getByRole('link', { name: /^House/ })).toHaveAccessibleName(
+			/9 seats Democratic\s*5 seats Seats called 14 of 14/,
+		)
+	})
+
 	it('gives each office card of a state the address of the office, and moves in place on a plain click', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga')
 

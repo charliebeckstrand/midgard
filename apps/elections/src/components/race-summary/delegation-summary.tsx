@@ -36,7 +36,8 @@ export function DelegationSummary({ delegation }: { delegation: Delegation }) {
 							</Flex>
 
 							<ProgressBar
-								aria-label={`${party.party}, ${party.seats} of ${total} seats`}
+								aria-hidden
+								aria-label={party.party}
 								value={party.seats}
 								max={total}
 								color={party.slot}
