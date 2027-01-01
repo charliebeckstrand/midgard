@@ -201,6 +201,7 @@ export function useGridDataRender<T>(
 		},
 		rowHeight,
 		mixed,
+		readRenderedRow,
 		tableElementRef,
 		grouping,
 		setGrouping,
@@ -723,6 +724,13 @@ export function useGridDataRender<T>(
 	const windowed = gated.windowed
 	const { estimate: windowEstimate, pitch: windowPitch } = windowRowSize(rowHeight, visibleColumns)
 
+	// The two land in one commit, so the row height is that of the fitted columns.
+	const onRowsRendered = useCallback(() => {
+		fitRenderedRows()
+
+		readRenderedRow()
+	}, [fitRenderedRows, readRenderedRow])
+
 	// One window binding while its parts hold, so the memoized body does not
 	// render again.
 	const virtualize = useMemo(
@@ -736,7 +744,7 @@ export function useGridDataRender<T>(
 						overscan: OVERSCAN,
 						scrollIntoViewRef: scrollRowIntoViewRef,
 						infiniteScroll,
-						fitRenderedRows,
+						onRowsRendered,
 						firstWindow,
 						stickyHeader,
 					}
@@ -749,7 +757,7 @@ export function useGridDataRender<T>(
 			mixed,
 			scrollRowIntoViewRef,
 			infiniteScroll,
-			fitRenderedRows,
+			onRowsRendered,
 			firstWindow,
 			stickyHeader,
 		],

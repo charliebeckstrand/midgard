@@ -10,9 +10,9 @@ import { whenLanded } from '../../utilities/transition-landed'
 import { useGridNavContext } from './context'
 import type { GridItemList, GridItemMotion, GridItemPhase } from './engine/grid-items/items'
 import type { ResolvedInfiniteScroll } from './grid-data-resolvers'
-import { useGridFitRenderedRows } from './use-grid-fit-rendered-rows'
 import type { GridScrollRowIntoView } from './use-grid-navigation'
 import { REVEAL_PROPERTY } from './use-grid-reveal-hold'
+import { useGridRowsRendered } from './use-grid-rows-rendered'
 import { useGridWindowKeep } from './use-grid-window-keep'
 import { useGridWindowOffsets } from './use-grid-window-offsets'
 
@@ -41,11 +41,12 @@ export type GridWindowOptions = {
 	mixed: boolean
 	overscan: number
 	/**
-	 * Re-fits the columns once the window's rows render, for the fit that had no
-	 * rows to measure (see `useGridColumnSizing`). Called from a layout effect, so
-	 * the widths land before those rows paint; a no-op once a fit has read rows.
+	 * Called once the window's rows render. It re-fits the columns, for the fit
+	 * that had no rows to measure (see `useGridColumnSizing`), and reads the row
+	 * height (see `useGridRowHeight`). Called from a layout effect, so the widths
+	 * and the height land before those rows paint.
 	 */
-	fitRenderedRows: () => void
+	onRowsRendered: () => void
 	/**
 	 * Whether the window also renders its first window, for the fit that reads
 	 * those rows again (see `useGridColumnSizing`).
@@ -184,7 +185,7 @@ export function gridWindowView(
  * window that does not measure assumes `estimateSize` for each row, and it keys
  * each row by its index. This is the window of a flat body while no row differs
  * from the estimate. The scroll margin and the paddings come from {@link useGridWindowOffsets}, and the
- * columns fit again through {@link useGridFitRenderedRows}.
+ * columns fit again through {@link useGridRowsRendered}.
  *
  * An insert or a removal above the first row in view does not move that row.
  * The start anchor of a measured `useVirtualWindow` holds it still.
@@ -214,7 +215,7 @@ export function useGridWindow<I extends WindowItem>(
 		estimateSize,
 		pitch,
 		overscan,
-		fitRenderedRows,
+		onRowsRendered,
 		firstWindow,
 		stickyHeader,
 		measured,
@@ -270,8 +271,9 @@ export function useGridWindow<I extends WindowItem>(
 	// (`useGridTabStops`): a Tab there moves the cursor or leaves the grid.
 	useVirtualTabReveal(bodyRef, virtualWindow.reveal, !useGridNavContext().enabled)
 
-	// The autosizer fits the columns again once the window's rows render.
-	useGridFitRenderedRows(virtualWindow.virtualItems.length, fitRenderedRows)
+	// Once the window's rows render, the autosizer fits the columns again, and the
+	// grid reads the row height.
+	useGridRowsRendered(virtualWindow.virtualItems.length, onRowsRendered)
 
 	// Each commit records its window by reference. A toggle reads it later
 	// through `gridWindowView`, so a commit with no toggle reads nothing.

@@ -65,7 +65,7 @@ describe('useGridWindow (real browser)', () => {
 				estimateSize: 44,
 				pitch: undefined,
 				overscan: 4,
-				fitRenderedRows: () => {},
+				onRowsRendered: () => {},
 				firstWindow: false,
 				stickyHeader: true,
 				scrollIntoViewRef,

@@ -1,7 +1,7 @@
 'use client'
 
 import { Star } from 'lucide-react'
-import type { ComponentProps, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react'
+import type { ComponentProps, KeyboardEvent, PointerEvent, ReactNode } from 'react'
 import { useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
@@ -213,9 +213,9 @@ const ungated = { checkForDefaultPrevented: false }
  * is labelable, so a `<label for>` points at nothing.
  *
  * @remarks A click on the current score clears it while `clearable` holds. The
- * click is canceled rather than handled after the fact. A radio restores its
- * own checkedness when its activation is canceled. The clear therefore never
- * races the `change` that would otherwise set the same star again.
+ * radio of that score is then clear too, so a screen reader reads no score. A
+ * click on a checked radio fires no `change`, so the clear never races one that
+ * would set the same star again.
  *
  * The interactive form puts each star in a cell of at least 24 px on a fine
  * pointer and 44 px on a coarse pointer, so the hit area of each star takes the
@@ -539,15 +539,12 @@ export function Rating({
 		)
 	}
 
-	// A click on the current score clears it. Canceling the activation is what
-	// keeps the clear and the change from fighting: the radio restores its own checkedness,
-	// and the `change` that would set this same score again never fires.
-	function handleClick(event: MouseEvent<HTMLInputElement>, score: number) {
-		if (!clearable || current !== score) return
-
-		event.preventDefault()
-
-		commit(null)
+	// A click on the current score clears it. The click is not canceled: after a
+	// canceled click, the browser checks the radio again, over the value that React
+	// wrote. A click on a checked radio fires no `change`, so nothing sets this same
+	// score again.
+	function handleClick(score: number) {
+		if (clearable && current === score) commit(null)
 	}
 
 	/**
@@ -578,8 +575,8 @@ export function Rating({
 						aria-label={getValueText(score, count)}
 						className={k().input}
 						onChange={() => commit(score)}
-						onClick={(event) => {
-							handleClick(event, score)
+						onClick={() => {
+							handleClick(score)
 
 							// A click on the checked radio fires no change, so the press ends here.
 							if (current === score) pressed.current = false
