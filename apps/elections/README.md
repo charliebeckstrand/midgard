@@ -559,18 +559,18 @@ In a race for one seat, it is the lead of the leader over the runner-up.
 A candidate with no votes does not lead.
 Thus a race with no votes has no margin, and it is not a closest race.
 The page of the House in a state still lists it, after the closest races.
+It has no color on a map until its call.
 
-The overview and each office page have the closest races in a section that the reader can close.
-During the count, it is open and holds the races that are not called.
-After the count, it is closed and holds the closest results.
-The page of the House in a state has the section too.
-After its last call, the page has the section only if it lists more races than the section holds.
+The overview and the page of each office with a race in each region or district have the closest races in a section that the reader can close.
+It is open while the votes are counted, and closed after the count.
+It holds the closest races that are not called, or the closest results once each race is called.
+The page of the House in a state has the section for its races that are not called.
+After the count, it has the section only if it lists more races than the section holds.
 
 An office with one race in a state shows its result over the county map, and no card.
 It shows each candidate who takes a seat and the next one, and a closed section has the others.
-A race card shows the same candidates, so a race for two seats shows who missed the second seat.
 The page of a race for the whole country does the same.
-It has no color on a map until its call.
+A race card shows the same candidates, so a race for two seats shows who missed the second seat.
 
 A map shows the winner of each region.
 A race that is not called shows a soft tone of the color of the leader.

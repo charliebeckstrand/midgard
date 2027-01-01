@@ -99,6 +99,41 @@ describe('RaceDetail', () => {
 		).not.toBeNull()
 	})
 
+	it('has no row for a poll or call time that the race does not give', () => {
+		const race = US_READER.readRace(87087, gaSenate, '13', subregionNames('us'))
+
+		const time = { at: '2026-11-04T02:00:00Z', locale: 'en', text: 'Nov 3' }
+
+		const terms = (times: Pick<typeof race, 'pollsClose' | 'calledAt'>) => {
+			const view = render(
+				h(QueryClientProvider, {
+					client: new QueryClient(),
+					children: h(RaceDetail, {
+						entry,
+						race: { ...race, ...times },
+						error: null,
+						query: '',
+						onSubregion: () => {},
+						view: 'overview',
+						onViewChange: () => {},
+						shapes,
+						SubregionMap,
+					}),
+				}),
+			)
+
+			const found = screen.queryAllByRole('term').map((term) => term.textContent)
+
+			view.unmount()
+
+			return found
+		}
+
+		expect(terms({ pollsClose: null, calledAt: time })).toEqual(['Called'])
+
+		expect(terms({ pollsClose: null, calledAt: null })).toEqual([])
+	})
+
 	it('does not call the part of a race for the whole country before that race', () => {
 		const brazil = findElection('2026', 'br', 'general')
 

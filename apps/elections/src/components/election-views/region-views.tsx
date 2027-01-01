@@ -67,15 +67,15 @@ async function DistrictMap({
 /**
  * The closest races of an office in a region: each race that is not called, and a
  * race with no lead, such as a race with no votes, is last. Once each race is
- * called, they are the closest of the called races, if the page lists more races
- * than that.
+ * called and the count ends, they are the closest of the called races, if the page
+ * lists more races than that.
  */
-function regionClosest(entries: readonly RaceEntry[]): RaceEntry[] {
+function regionClosest(entries: readonly RaceEntry[], counting: boolean): RaceEntry[] {
 	const uncalled = entries.filter((entry) => !entry.called)
 
 	if (uncalled.length > 0) return closestFirst(uncalled)
 
-	return entries.length > CLOSEST_COUNT ? closestRaces(entries, CLOSEST_COUNT) : []
+	return !counting && entries.length > CLOSEST_COUNT ? closestRaces(entries, CLOSEST_COUNT) : []
 }
 
 /**
@@ -102,12 +102,14 @@ export function RegionOfficeView({
 
 	const map = { election, contest, region, entries, aspect }
 
+	const counting = isCounting(entries)
+
 	const [first] = entries
 
 	const only = entries.length === 1 ? first : undefined
 
 	return (
-		<PageBody status={{ country: election.country, counting: isCounting(entries), updated }}>
+		<PageBody status={{ country: election.country, counting, updated }}>
 			{only === undefined ? null : <RaceResult race={only} called={only.called} />}
 
 			<div className="mx-auto w-full" style={{ maxWidth: MAX_HEIGHT * aspect }}>
@@ -130,8 +132,8 @@ export function RegionOfficeView({
 				<>
 					<ClosestRaces
 						election={election}
-						entries={regionClosest(entries)}
-						defaultOpen={entries.some((entry) => !entry.called)}
+						entries={regionClosest(entries, counting)}
+						defaultOpen={counting}
 					/>
 
 					<CalledRaces

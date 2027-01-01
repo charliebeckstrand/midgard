@@ -170,7 +170,8 @@ export function raceName(entry: Pick<RaceEntry, 'region' | 'contest' | 'district
  * The texts that name the place of a race in a search: its name, then its
  * codes. A region-wide race has the key of its region, such as the postal code `ga`. A
  * district has its code with and without the leading zero, such as `la-05` and
- * `la-5`, and each of them holds the key.
+ * `la-5`, and each of them holds the key. An at-large seat also has the word
+ * `District`, which its name leaves out.
  */
 export function placeTexts(entry: Pick<RaceEntry, 'region' | 'district'>): string[] {
 	const { region, district } = entry
@@ -181,6 +182,7 @@ export function placeTexts(entry: Pick<RaceEntry, 'region' | 'district'>): strin
 		entryName(entry),
 		`${region.key}-${district}`,
 		`${region.key}-${district.replace(/^0/, '')}`,
+		...(district === 'al' ? ['District'] : []),
 	]
 }
 

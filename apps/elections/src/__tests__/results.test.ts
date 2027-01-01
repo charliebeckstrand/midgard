@@ -140,6 +140,16 @@ describe('the races of a contest', () => {
 		expect(matchesSearch(runoff, 'cordell')).toBe(true)
 	})
 
+	it('finds an at-large seat by the word district', () => {
+		const [entry] = senateEntries
+
+		if (entry === undefined) throw new Error('The fixture has no race.')
+
+		expect(
+			matchesSearch({ ...entry, district: 'al' }, `${entry.region.name} at-large district`),
+		).toBe(true)
+	})
+
 	it('gives the closest races first, and never an unopposed race', () => {
 		const closest = closestRaces(senateEntries, 3)
 

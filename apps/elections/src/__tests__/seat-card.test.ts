@@ -30,6 +30,14 @@ describe('SeatCard', () => {
 
 		expect(legend()).toBeNull()
 
+		for (const name of ['Democrats', 'Republicans']) {
+			expect(
+				screen
+					.getByText(name, { selector: 'span' })
+					.parentElement?.querySelector('[data-slot="swatch"]'),
+			).not.toBeNull()
+		}
+
 		expect(screen.getByText('Democrats', { selector: 'span' })).toBeVisible()
 
 		expect(screen.getByText('Republicans', { selector: 'span' })).toBeVisible()

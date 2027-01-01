@@ -77,7 +77,7 @@ describe('StateOfficeView', () => {
 		)
 			.filter((entry) => entry.region.key === 'ga')
 			.slice(0, count)
-			.map((entry) => change({ ...entry, called: true }))
+			.map((entry) => change({ ...entry, reporting: 100, called: true }))
 
 		const [first] = entries
 
@@ -107,6 +107,14 @@ describe('StateOfficeView', () => {
 		)
 
 		expect(screen.getAllByRole('link', { name: /District/ })).toHaveLength(entries.length)
+	})
+
+	it('does not repeat called races over their list while votes are still counted', () => {
+		showCalled(CLOSEST_COUNT + 1, (entry) => ({ ...entry, reporting: 90 }))
+
+		expect(screen.getByText(/^Counting/)).toBeInTheDocument()
+
+		expect(screen.queryByText('Closest races')).toBeNull()
 	})
 
 	it('does not repeat a short list of called races', () => {

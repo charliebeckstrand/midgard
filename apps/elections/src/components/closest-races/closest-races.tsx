@@ -47,7 +47,7 @@ function RaceCards({ election, entries, office = false }: RaceCardsProps) {
 
 /**
  * The closest races of a page, in a section that the reader can close. The page
- * picks the races on the server (`pageClosest`), so it sends only the races that
+ * picks the races on the server, so it sends only the races that
  * show. With no races, the section shows nothing.
  *
  * @param defaultOpen - Starts open. A page sets it while its votes are counted.

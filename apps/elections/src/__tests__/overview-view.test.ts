@@ -196,6 +196,8 @@ describe('OverviewView', () => {
 
 		expect(screen.queryByRole('button', { name: /First round/ })).toBeNull()
 
+		expect(screen.getByRole('button', { name: '1 more candidate' })).toBeTruthy()
+
 		// The votes of the whole country, over the map.
 		expect(screen.getAllByText('55,960,522').length).toBeGreaterThan(0)
 
