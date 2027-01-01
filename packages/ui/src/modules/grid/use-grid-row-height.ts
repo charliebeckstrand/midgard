@@ -1,8 +1,9 @@
 'use client'
 
 import type { RefCallback } from 'react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useLayoutEffect, useReducer, useRef, useState } from 'react'
 import type { DensityStep } from '../../core/density/steps'
+import { useStableEvent } from '../../hooks/use-stable-event'
 import { useStableValue } from '../../hooks/use-stable-value'
 import { sameElements } from '../../utilities/same-elements'
 import { whenLanded } from '../../utilities/transition-landed'
@@ -56,7 +57,8 @@ function hasOtherHeight(table: HTMLTableElement, height: number): boolean {
  * @param flat - Whether the body is flat, so its window assumes one row height.
  * @returns `rowHeight`, the height in pixels, or `null` until a row measures.
  * `mixed` is whether a row of a flat body differed from `rowHeight`.
- * `measureRef` goes on the grid's `<table>`.
+ * `measureRef` goes on the grid's `<table>`. The body calls `readRenderedRow`
+ * when its rows render.
  * @remarks The stepped classes of the table set the height of a row of one
  * line, so no number in code copies them. While `rowHeight` is `null`, the
  * window assumes `FIRST_ROW_ESTIMATE`, which sets only the count of rows in the
@@ -74,10 +76,18 @@ function hasOtherHeight(table: HTMLTableElement, height: number): boolean {
  *   Its height runs from 0 to the row height, so the hook reads again when the
  *   reveal lands.
  *
- * On a client mount, while the grid loads, and while each group is closed, no
- * data row is there. A `ResizeObserver` on the table thus waits for the first
- * data row that has a height at rest. A row in a `display: none` panel has
- * none. In a grouped or master-detail body, the observer then stops.
+ * On a client mount and while the grid loads, no data row is there when the
+ * table attaches. The body calls `readRenderedRow` from a layout effect when its
+ * rows render. If the layout has no height yet, the hook then reads a row before
+ * the paint. This is so for each new body, as when the grouping stops. A scroll
+ * thus cannot come before the read. After a scroll, the first rendered row can
+ * have a height that the rows above it do not have, and that height as the
+ * estimate would move the reader to other rows.
+ *
+ * While each group is closed, no data row is there either. A `ResizeObserver`
+ * on the table thus waits for the first data row that has a height at rest. A
+ * row in a `display: none` panel has none. In a grouped or master-detail body,
+ * the observer then stops.
  *
  * The height keeps its fraction, as under a root font size that is not 16px.
  * Each row outside the window repeats the error of a rounded height. The height
@@ -110,6 +120,7 @@ export function useGridRowHeight(
 	rowHeight: number | null
 	mixed: boolean
 	measureRef: RefCallback<HTMLTableElement>
+	readRenderedRow: () => void
 } {
 	const layout = useStableValue<readonly unknown[]>([density, truncate, ...columnIds], sameElements)
 
@@ -120,6 +131,19 @@ export function useGridRowHeight(
 	const first = useRef<GridRowMeasure | null>(null)
 
 	const [mixed, setMixed] = useState(false)
+
+	// The attached table and its read, or `null` with none.
+	const attached = useRef<{ table: HTMLTableElement; read: () => void } | null>(null)
+
+	// Moves when a body renders its rows and the layout has no height yet.
+	const [renders, countRender] = useReducer((count: number) => count + 1, 0)
+
+	const readRenderedRow = useStableEvent(() => {
+		if (first.current?.layout === layout) return
+
+		// A body with each group closed has no data row, so it renders nothing again.
+		if (attached.current?.table.querySelector(DATA_ROW)) countRender()
+	})
 
 	const watch = flat && !mixed
 
@@ -165,9 +189,13 @@ export function useGridRowHeight(
 
 			observer.observe(table)
 
+			attached.current = { table, read }
+
 			read()
 
 			return () => {
+				attached.current = null
+
 				cancel()
 
 				observer.disconnect()
@@ -176,7 +204,13 @@ export function useGridRowHeight(
 		[enabled, layout, watch],
 	)
 
+	// The columns take the widths of the rows in this commit too, so the row is at
+	// its height.
+	useLayoutEffect(() => {
+		if (renders > 0) attached.current?.read()
+	}, [renders])
+
 	const rowHeight = enabled && measured ? measured.height : null
 
-	return { rowHeight, mixed: enabled && flat && mixed, measureRef }
+	return { rowHeight, mixed: enabled && flat && mixed, measureRef, readRenderedRow }
 }
