@@ -202,6 +202,28 @@ it('keeps the last answer after a refresh that fails, and refreshes again', asyn
 	expect(read).toHaveBeenCalledTimes(3)
 })
 
+it('keeps the last answer when the last reader of a refresh leaves', async () => {
+	const read = vi.fn(async () => 'answer')
+
+	const get = remember(1000, read)
+
+	const first = get('a')
+
+	await first
+
+	const reader = new AbortController()
+
+	const refresh = get('a', 'refresh', reader.signal)
+
+	reader.abort()
+
+	await expect(refresh).rejects.toBe(reader.signal.reason)
+
+	expect(get('a')).toBe(first)
+
+	expect(read).toHaveBeenCalledTimes(2)
+})
+
 it('drops the last answer and the refresh in progress when it forgets', async () => {
 	const read = vi
 		.fn<() => Promise<string>>()

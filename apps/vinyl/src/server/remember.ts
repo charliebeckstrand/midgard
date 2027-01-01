@@ -19,7 +19,7 @@ type Read<T> = {
  *
  * A refresh starts a new read, or joins the one that runs. Until it ends, a
  * reader without `refresh` gets the last answer. That answer also stays when the
- * refresh fails. `forget` drops each answer, also that of a read that did not end.
+ * refresh fails or its last reader leaves. `forget` drops each answer, also that of a read that did not end.
  */
 export function remember<T>(
 	span: number,
