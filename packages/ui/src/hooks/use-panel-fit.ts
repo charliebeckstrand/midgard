@@ -315,7 +315,9 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			// The content moves its own height on each frame, and a turn would chase it.
 			if (travel === null || rested === null || moves.current > 0) return
 
-			const at = Number.parseFloat(panel.style.height)
+			// Measured, because the style gives back a rounded height. That height would resize
+			// the panel, and the change of the content can come from an observer inside it.
+			const at = measureBox(panel).block
 
 			// Only a box without its pin has the height of its content. The pin goes
 			// back before the paint.

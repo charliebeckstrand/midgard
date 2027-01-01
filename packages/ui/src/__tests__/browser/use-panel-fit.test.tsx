@@ -1,11 +1,12 @@
 import type { ReactNode, Ref } from 'react'
 import { useImperativeHandle } from 'react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import type { PanelFitOptions } from '../../hooks/use-panel-fit'
 import { usePanelFit } from '../../hooks/use-panel-fit'
 import type { PanelCeiling } from '../../hooks/use-panel-resize'
 import type { MotionHeightHost } from '../../primitives/motion/context'
 import { frame, frames, renderUI, screen, waitFor } from '../helpers'
+import { resizeObserverLoopErrors } from './helpers/resize-observer-loop'
 import { hasIntermediate, sampleTravel, sampleUntil } from './helpers/sample'
 
 /**
@@ -325,6 +326,56 @@ describe('usePanelFit (real browser)', () => {
 			await waitFor(() => expect(panel().style.height).toBe(''))
 
 			expect(readHeight()).toBe(200)
+		})
+
+		// The observer of a part inside the panel changes the content in its callback, as a map
+		// does with its shapes. The style gives back a height of six digits, and the panel rests
+		// at one with more. A pin from the style would thus resize the part in its own delivery.
+		it('keeps the height of the panel to the last digit as it turns', async () => {
+			await renderRested({
+				children: (
+					<>
+						<div data-testid="content" style={{ height: 300.484375 }} />
+						<div data-testid="part" style={{ position: 'absolute', inset: 0 }} />
+					</>
+				),
+			})
+
+			panel().style.position = 'relative'
+
+			await frames()
+
+			expect(readHeight()).toBe(300.484375)
+
+			const errors = resizeObserverLoopErrors()
+
+			const changing = content()
+
+			// The first delivery has the new height of the content, and the panel pins itself to its
+			// old height there. The next one, in the same frame, has the height of the pin.
+			const observer = new ResizeObserver(([entry]) => {
+				if (entry?.contentRect.height === 300.484375) changing.dataset.tick = 'pinned'
+			})
+
+			observer.observe(screen.getByTestId('part'))
+
+			onTestFinished(() => observer.disconnect())
+
+			await frames()
+
+			delete changing.dataset.tick
+
+			changing.style.height = '500px'
+
+			await sampleUntil(readPin, (height) => height > 320)
+
+			await waitFor(() => expect(panel().style.height).toBe(''))
+
+			expect(readHeight()).toBe(500)
+
+			expect(changing).toHaveAttribute('data-tick')
+
+			expect(errors).toEqual([])
 		})
 
 		it('keeps its speed to a height that is further the same way', async () => {
