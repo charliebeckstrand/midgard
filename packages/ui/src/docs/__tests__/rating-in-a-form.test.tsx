@@ -36,4 +36,20 @@ describe('the Rating example in a form', () => {
 
 		expect(await screen.findByText(ISSUE)).toBeInTheDocument()
 	})
+
+	it('submits the lowest score', async () => {
+		const user = setupUser()
+
+		renderUI(<InAForm />)
+
+		await user.click(screen.getAllByRole('radio')[0] as HTMLInputElement)
+
+		const send = screen.getByRole('button', { name: 'Send review' })
+
+		await user.click(send)
+
+		await waitFor(() => expect(send).toHaveAttribute('aria-busy', 'true'))
+
+		expect(screen.queryByText(ISSUE)).not.toBeInTheDocument()
+	})
 })
