@@ -291,7 +291,7 @@ export function closestRaces(entries: readonly RaceEntry[], count: number): Race
 		.slice(0, count)
 }
 
-/** The most closest races that a page shows, unless it lists each race that is not called. */
+/** The maximum number of closest races that a page shows, unless it lists each race that is not called. */
 export const CLOSEST_COUNT = 6
 
 /**
