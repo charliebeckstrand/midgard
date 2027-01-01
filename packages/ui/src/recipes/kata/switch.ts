@@ -124,7 +124,7 @@ export const k = defineKata(
 		color,
 		slots: {
 			input: hidden,
-			/** The thumb: the `Mark` of the stop that is on. It fills its stop. */
+			/** The thumb of a Switch: the `Mark` of the stop that is on. It fills its stop. */
 			thumb,
 			/** The row of the stops of the thumb, over the track. The three-way switch reads it too. */
 			stops,
@@ -150,6 +150,12 @@ export const k = defineKata(
 						dan.size.row,
 						dan.size.switch.choice,
 					],
+					/**
+					 * The thumb. Forced colors show the three native radios. The fill of the
+					 * thumb is then the color of the page, so the thumb would cover the dot of
+					 * the checked radio. So it does not paint there, as the disc of a Radio.
+					 */
+					thumb: [...thumb, 'forced-colors:hidden'],
 					/** One third of the track: the `<label>` over the radio of one position. */
 					zone: ['relative flex-1', ...cursor],
 					/** The text of an option beside the track. The option that is on takes the default text color. */

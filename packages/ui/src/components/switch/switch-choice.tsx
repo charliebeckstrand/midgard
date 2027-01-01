@@ -312,7 +312,7 @@ export function SwitchChoice<T extends string = string>({
 										data-slot="switch-choice-thumb"
 										aria-hidden="true"
 										data-checked={dataAttr(at !== 'center')}
-										className={k().thumb}
+										className={k().choice.thumb}
 									/>
 								)}
 							</span>
