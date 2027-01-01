@@ -35,7 +35,7 @@ function Matches({ rows }: { rows: boolean }) {
 }
 
 function Fruits({ rows, create = false }: { rows: boolean; create?: boolean }) {
-	const [value, setValue] = useState<string>()
+	const [value, setValue] = useState<string | null>(null)
 
 	return (
 		<Combobox aria-label="Fruit" value={value} onValueChange={setValue}>
