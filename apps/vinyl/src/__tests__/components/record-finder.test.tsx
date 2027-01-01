@@ -626,7 +626,11 @@ describe('a scan', () => {
 
 		expect(scanner.finding).toBe(true)
 
+		expect(searchCatalog).toHaveBeenCalledOnce()
+
 		leave()
+
+		expect(vi.mocked(searchCatalog).mock.lastCall?.[1]?.aborted).toBe(true)
 
 		await act(async () => answer([makeAlbum()]))
 

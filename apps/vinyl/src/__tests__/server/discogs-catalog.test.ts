@@ -1,7 +1,10 @@
 import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import type * as CatalogModule from '../../server/discogs-catalog'
 
-type Ask = (path: string, request?: { search?: Record<string, string> }) => Promise<unknown>
+type Ask = (
+	path: string,
+	request?: { search?: Record<string, string>; signal?: AbortSignal },
+) => Promise<unknown>
 
 const ask = vi.hoisted(() => vi.fn<Ask>())
 
@@ -102,6 +105,81 @@ it('uses a recent search for the shorter text and ranks its results by the new w
 	expect(ask).toHaveBeenCalledTimes(8)
 })
 
+it('leaves the two Discogs requests for the other reader but skips the cancelled fallback', async () => {
+	const reader = new AbortController()
+
+	const cancelled = catalog.searchAlbums('muse dron', reader.signal)
+
+	const kept = catalog.searchAlbums('muse dron', new AbortController().signal)
+
+	reader.abort()
+
+	await expect(cancelled).rejects.toBe(reader.signal.reason)
+
+	expect(await kept).toEqual([])
+
+	expect(searches().map(({ q }) => q)).toEqual(['muse dron', 'muse dron', 'muse', 'muse'])
+
+	expect(ask.mock.calls[0]?.[1]?.signal?.aborted).toBe(false)
+})
+
+it('cancels both text requests without starting the shorter search', async () => {
+	const reader = new AbortController()
+
+	const albums = catalog.searchAlbums('muse dron', reader.signal)
+
+	reader.abort()
+
+	await expect(albums).rejects.toBe(reader.signal.reason)
+
+	expect(ask.mock.calls.map(([, request]) => request?.signal?.aborted)).toEqual([true, true])
+})
+
+it('stops both requests of the shorter search when the reader leaves', async () => {
+	const reader = new AbortController()
+
+	let started = () => {}
+
+	const shorter = new Promise<void>((resolve) => {
+		started = resolve
+	})
+
+	ask.mockImplementation(async (_, request) => {
+		if (request?.search?.q === 'muse') started()
+
+		return { results: [] }
+	})
+
+	const albums = catalog.searchAlbums('muse dron', reader.signal)
+
+	await shorter
+
+	reader.abort()
+
+	await expect(albums).rejects.toBe(reader.signal.reason)
+
+	expect(ask.mock.calls.map(([, request]) => request?.signal?.aborted)).toEqual([
+		false,
+		false,
+		true,
+		true,
+	])
+})
+
+it('passes the signal to a barcode lookup and skips the text search after cancellation', async () => {
+	const reader = new AbortController()
+
+	const albums = catalog.searchAlbums('880882162313', reader.signal)
+
+	reader.abort()
+
+	await expect(albums).rejects.toBe(reader.signal.reason)
+
+	expect(ask).toHaveBeenCalledOnce()
+
+	expect(ask.mock.calls[0]?.[1]?.signal).toBe(reader.signal)
+})
+
 it('shares a search in progress but reads the full text again after it ends', async () => {
 	await Promise.all([catalog.searchAlbums('muse'), catalog.searchAlbums('muse')])
 
@@ -149,8 +227,11 @@ it('tries a failed shorter search again and keeps the answer as the reader types
 		.mockResolvedValueOnce({ results: [] })
 		.mockResolvedValueOnce({ results: [] })
 		.mockRejectedValueOnce(new Error('down'))
+		.mockReturnValueOnce(new Promise(() => {}))
 
 	await expect(catalog.searchAlbums('radiohead rai')).rejects.toThrow('down')
+
+	expect(ask.mock.calls[3]?.[1]?.signal?.aborted).toBe(true)
 
 	await catalog.searchAlbums('radiohead rain')
 

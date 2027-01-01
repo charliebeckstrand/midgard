@@ -35,6 +35,24 @@ describe('askDiscogs', () => {
 		expect(headers.get('user-agent')).toMatch(/^Vinyl\//)
 	})
 
+	it('stops a search in flight and takes no new turn after a rate limit response', async () => {
+		const reader = new AbortController()
+
+		request.mockImplementation(async () => {
+			reader.abort()
+
+			return new Response(null, { status: 429 })
+		})
+
+		await expect(askDiscogs('database/search', { signal: reader.signal })).rejects.toMatchObject({
+			name: 'AbortError',
+		})
+
+		expect(request.mock.calls[0]?.[1]?.signal?.aborted).toBe(true)
+
+		expect(request).toHaveBeenCalledOnce()
+	})
+
 	it('sends a body as JSON', async () => {
 		request.mockResolvedValue(new Response(null, { status: 204 }))
 
@@ -71,6 +89,37 @@ describe('askDiscogs', () => {
 		await expect(askDiscogs('oauth/identity')).rejects.toThrow('Discogs answered 401.')
 
 		expect(request).toHaveBeenCalledTimes(1)
+	})
+
+	it('gives the first free turn to a waiting reader when a newer search leaves', async () => {
+		clearProcess()
+
+		vi.resetModules()
+
+		const { askDiscogs: ask } = await import('../../server/discogs-client')
+
+		request.mockImplementation(async () => Response.json({}))
+
+		// Only one turn comes free at the end of the first minute.
+		await ask('releases/first')
+
+		await vi.advanceTimersByTimeAsync(1)
+
+		for (let index = 0; index < 49; index += 1) await ask(`releases/${index}`)
+
+		void ask('releases/last')
+
+		const reader = new AbortController()
+
+		const cancelled = ask('database/search', { signal: reader.signal }).catch((error) => error)
+
+		reader.abort()
+
+		await vi.advanceTimersByTimeAsync(59_999)
+
+		expect(request.mock.lastCall?.[0]).toBe('https://api.discogs.com/releases/last')
+
+		expect(await cancelled).toBe(reader.signal.reason)
 	})
 
 	it('answers a reader at once while an edit of many records runs', async () => {

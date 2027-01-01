@@ -1,6 +1,6 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
+import { QueryObserver, useQueryClient } from '@tanstack/react-query'
 import type { Dispatch, SetStateAction } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
@@ -78,11 +78,20 @@ export function FinderPanels({
 		setFinding(true)
 
 		// The search tries again and tells that the catalog is busy, so the scan does not.
-		const albums = await client
-			.fetchQuery({ ...albumSearchQuery(barcode), retry: false })
-			.catch(() => [])
+		const query = { ...albumSearchQuery(barcode), retry: false }
+
+		// The last observer to leave stops the lookup. The search can still need it.
+		const leave = new QueryObserver(client, query).subscribe(() => {})
+
+		current.signal.addEventListener('abort', leave, { once: true })
+
+		const albums = await client.fetchQuery(query).catch(() => [])
 
 		if (current.signal.aborted) return
+
+		current.signal.removeEventListener('abort', leave)
+
+		leave()
 
 		setFinding(false)
 

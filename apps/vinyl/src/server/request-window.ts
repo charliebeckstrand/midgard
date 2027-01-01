@@ -4,7 +4,7 @@ export type Priority = 'reader' | 'background'
 /**
  * Makes a queue that starts at most `limit` requests in each `span`, in
  * milliseconds, at any point in time. The function that it gives resolves when
- * a request can start.
+ * a request can start. A cancelled request leaves the queue without a turn.
  *
  * @remarks The newest request starts first. A reader who types waits for the
  * last text that they typed, not for the answers to the earlier ones. A request
@@ -15,7 +15,7 @@ export function createRequestWindow(
 	limit: number,
 	span: number,
 	kept: number,
-): (priority: Priority) => Promise<void> {
+): (priority: Priority, signal?: AbortSignal) => Promise<void> {
 	const waiting: Record<Priority, (() => void)[]> = { reader: [], background: [] }
 
 	/** The requests that started in the last `span`. */
@@ -40,9 +40,27 @@ export function createRequestWindow(
 		start()
 	}
 
-	return (priority) =>
-		new Promise((resolve) => {
-			waiting[priority].push(resolve)
+	return (priority, signal) =>
+		new Promise((resolve, reject) => {
+			signal?.throwIfAborted()
+
+			const queue = waiting[priority]
+
+			const start = () => {
+				signal?.removeEventListener('abort', cancel)
+
+				resolve()
+			}
+
+			const cancel = () => {
+				queue.splice(queue.indexOf(start), 1)
+
+				reject(signal?.reason)
+			}
+
+			signal?.addEventListener('abort', cancel, { once: true })
+
+			queue.push(start)
 
 			startNext()
 		})

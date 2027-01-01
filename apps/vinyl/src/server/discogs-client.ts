@@ -30,6 +30,8 @@ export type DiscogsRequest = {
 	body?: Record<string, unknown>
 	/** `reader` by default. */
 	priority?: Priority
+	/** Stops a search while it waits for a turn or for the answer. */
+	signal?: AbortSignal
 }
 
 /** An answer of Discogs that is not a success. */
@@ -45,6 +47,15 @@ export class DiscogsError extends Error {
 	}
 }
 
+/** Each attempt has its own time limit, which starts after the wait for a turn. */
+function attemptSignal(signal?: AbortSignal): AbortSignal {
+	signal?.throwIfAborted()
+
+	const timeout = AbortSignal.timeout(TIMEOUT_MS)
+
+	return signal ? AbortSignal.any([signal, timeout]) : timeout
+}
+
 /**
  * Asks Discogs for one resource, and gives its JSON. It gives `null` for an
  * answer with no content, and for a resource to read that does not exist. A write
@@ -56,14 +67,14 @@ export class DiscogsError extends Error {
  */
 export async function askDiscogs(
 	path: string,
-	{ method = 'GET', search, body, priority = 'reader' }: DiscogsRequest = {},
+	{ method = 'GET', search, body, priority = 'reader', signal }: DiscogsRequest = {},
 ): Promise<unknown> {
 	const token = discogsToken()
 
 	const url = `${DISCOGS}/${path}${search ? `?${new URLSearchParams(search)}` : ''}`
 
 	for (let attempt = 1; ; attempt += 1) {
-		await nextTurn(priority)
+		await nextTurn(priority, signal)
 
 		const response = await fetch(url, {
 			method,
@@ -73,7 +84,7 @@ export async function askDiscogs(
 				...(body && { 'content-type': 'application/json' }),
 			},
 			body: body && JSON.stringify(body),
-			signal: AbortSignal.timeout(TIMEOUT_MS),
+			signal: attemptSignal(signal),
 		})
 
 		if (response.status === 204 || (response.status === 404 && method === 'GET')) return null

@@ -35,6 +35,38 @@ describe('createRequestWindow', () => {
 		expect(started).toEqual(['a', 'b', 'c'])
 	})
 
+	it('drops cancelled readers without taking the next turn from a waiting request', async () => {
+		const next = createRequestWindow(1, 1000, 0)
+
+		await expect(next('reader', AbortSignal.abort())).rejects.toMatchObject({ name: 'AbortError' })
+
+		await next('reader')
+
+		const waiting = vi.fn()
+
+		void next('background').then(waiting)
+
+		const reader = new AbortController()
+
+		const cancelled = next('reader', reader.signal)
+
+		reader.abort()
+
+		const result = vi.fn()
+
+		void cancelled.catch(result)
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		expect(result).toHaveBeenCalledWith(reader.signal.reason)
+
+		expect(waiting).not.toHaveBeenCalled()
+
+		await vi.advanceTimersByTimeAsync(1000)
+
+		expect(waiting).toHaveBeenCalledOnce()
+	})
+
 	it('counts each request from its own start', async () => {
 		const { ask, started } = setup()
 
