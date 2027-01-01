@@ -98,7 +98,8 @@ For a national runoff, the full name excludes the separate results from abroad.
 The server needs one match per race with finalists.
 It checks the date, office, place and candidates again in the runoff results.
 The cache keeps the counts of the two rounds separately.
-The race entry keeps the runoff date for detail reads.
+Each detail read of a runoff checks the date and the finalists against the race entry.
+The order of the finalists can change with the vote count.
 
 If the search fails, the server can reuse the last verified matches in the same process.
 It checks the finalists again and reads the runoff counts through the usual cache.
@@ -118,7 +119,8 @@ A change in the number of seats, too many winners or a missing seat in the previ
 
 A race for the whole country can have one runoff, which gives the result of the country and of each region.
 Both rounds must have the same set of regions.
-Their order and race ids can differ.
+The order and race ids of the regions can differ.
+Each region in the runoff must have the same finalists as the whole country.
 In a first round of Brazil with no majority, civicAPI marks both candidates of the runoff as winners.
 Thus the reader does not call a race that has more marks than seats.
 

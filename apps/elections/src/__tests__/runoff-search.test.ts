@@ -75,6 +75,21 @@ function makeSearch(id: number) {
 	return { national, discover, start }
 }
 
+async function makePackedDistrict() {
+	const election = findElection('2026', 'us', 'midterms')
+	const contest = election && findContest(election, 'house')
+
+	if (!contest) throw new Error('Missing House.')
+
+	const { entries } = await contestResult('us', contest)
+	const [packed] = unpackOffices(packOffices([{ contest, entries }]))
+	const entry = packed?.entries.find(({ raceId }) => raceId === 192000)
+
+	if (!entry) throw new Error('Missing district.')
+
+	return entry
+}
+
 describe('runoff discovery', () => {
 	it('finds both districts from one search and keeps the first round', async () => {
 		const reads = stub(districts)
@@ -230,22 +245,47 @@ describe('runoff discovery', () => {
 	})
 
 	it('retains the date of each district after the layout packs the entries', async () => {
-		const election = findElection('2026', 'us', 'midterms')
-		const contest = election && findContest(election, 'house')
-
-		if (!contest) throw new Error('Missing House.')
-
 		stub(districts)
-
-		const { entries } = await contestResult('us', contest)
-		const [packed] = unpackOffices(packOffices([{ contest, entries }]))
-		const entry = packed?.entries.find(({ raceId }) => raceId === 192000)
-
-		if (!entry) throw new Error('Missing district.')
+		const entry = await makePackedDistrict()
 
 		expect(entry.firstRound?.runoffDate).toBe('2026-12-12')
 
 		await expect(race(entry)).resolves.toMatchObject({ id: 192000 })
+	})
+
+	it.each([
+		[
+			'a different finalist',
+			fifth.candidates.map((row, index) => (index === 0 ? { ...row, name: 'Other' } : row)),
+		],
+		['a missing finalist', fifth.candidates.slice(1)],
+		['a repeated finalist', fifth.candidates.map((row) => ({ ...row, name: 'Gabe Firment' }))],
+	] as const)('rejects %s on a later read of the runoff', async (_, candidates) => {
+		const detail = { ...fifth }
+		const reads = stub(districts, { 192000: detail })
+		const entry = await makePackedDistrict()
+		const before = reads.length
+
+		detail.candidates = candidates
+		await expect(race(entry)).rejects.toThrow(/Race 192000 has different candidates/)
+
+		expect(reads.slice(before).map((url) => url.pathname)).toEqual(['/api/v2/race/192000'])
+
+		detail.candidates = fifth.candidates
+		await expect(race(entry)).resolves.toMatchObject({ id: 192000 })
+	})
+
+	it('accepts a new leader and the same finalists after the names are folded', async () => {
+		const detail = { ...fifth }
+		stub(districts, { 192000: detail })
+		const entry = await makePackedDistrict()
+
+		detail.candidates = fifth.candidates.map((row, index) =>
+			index === 0 ? { ...row, name: 'GABE.  FIRMENT' } : { ...row, votes: 90000 },
+		)
+		const result = await race(entry)
+
+		expect(result.candidates[0]?.votes).toBe(90000)
 	})
 
 	it.each<[string, Partial<(typeof districts)[number]>]>([

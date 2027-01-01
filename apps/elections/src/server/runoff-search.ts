@@ -141,15 +141,16 @@ function sameNames(names: readonly string[], finalists: readonly string[]): bool
 	)
 }
 
-/** Verify the detailed result before it can change a call or a seat count. */
-export function checkFinalists(runoff: Runoff, candidates: readonly Candidate[]): void {
-	if (
-		!sameNames(
-			runoff.names,
-			candidates.map(({ name }) => name),
-		)
-	)
-		throw new CivicShapeError(`Race ${runoff.id} has different candidates from the runoff search.`)
+/** A new count can change the order of the finalists. */
+export function checkFinalists(
+	id: number,
+	finalists: readonly string[],
+	candidates: readonly Candidate[],
+): void {
+	const names = candidates.map(({ name }) => foldName(name))
+
+	if (!sameNames(names, finalists))
+		throw new CivicShapeError(`Race ${id} has different candidates from the runoff search.`)
 }
 
 type Links = { date: string; country: CountryCode; matches: Runoff[]; verified: boolean }

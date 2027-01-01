@@ -13,5 +13,5 @@ export function makeStateEntry(raceId: number, country: CountryCode, key: string
 
 	if (!contest) throw new Error(`Missing office ${office} of ${country}.`)
 
-	return { raceId, region, district: null, contest }
+	return { raceId, region, district: null, contest, candidates: [] }
 }
