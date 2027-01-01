@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Checkbox } from '../../components/checkbox'
 import { Radio } from '../../components/radio'
-import { Switch } from '../../components/switch'
+import { Switch, SwitchChoice } from '../../components/switch'
 import { getSlot, renderUI } from '../helpers'
 
 /**
  * A read-only check control keeps its resting paint on hover. The pointer does not change the
  * state, so a hover wash, a dim, or a darker border would give a false signal. Each case reads the
- * visible box `[data-slot="control"]`. The file runs in the real browser, because jsdom loads no
+ * visible box: `[data-slot="control"]`, or the track of a SwitchChoice. The file runs in the real browser, because jsdom loads no
  * stylesheet and does not match `:hover`.
  */
 describe('read-only check control hover (real browser)', () => {
@@ -37,12 +37,23 @@ describe('read-only check control hover (real browser)', () => {
 				onChange={() => {}}
 			/>
 		),
+		SwitchChoice: ({ checked, readOnly }: State) => (
+			<SwitchChoice
+				aria-label="Freight"
+				options={[
+					{ value: 'ltl', label: 'LTL' },
+					{ value: 'tl', label: 'TL' },
+				]}
+				value={checked ? 'ltl' : null}
+				readOnly={readOnly}
+			/>
+		),
 	} satisfies Record<string, (state: State) => ReactElement>
 
 	async function paint(control: keyof typeof controls, state: State) {
 		const { container } = renderUI(controls[control](state))
 
-		const box = getSlot(container, 'control')
+		const box = getSlot(container, control === 'SwitchChoice' ? 'switch-choice-track' : 'control')
 
 		const read = () => {
 			const style = getComputedStyle(box)
