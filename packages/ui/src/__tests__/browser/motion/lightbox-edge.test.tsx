@@ -7,6 +7,7 @@ import {
 	LightboxEdge,
 } from '../../../components/lightbox'
 import { getSlot, present, renderUI, screen } from '../../helpers'
+import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { fieldPhoto, viewerTweens } from '../helpers/lightbox'
 import { waitForNoTween } from '../helpers/motion-frame'
 import { pause } from '../helpers/wall-clock'
@@ -123,6 +124,38 @@ it('comes out and goes back while it flies with the photo', async () => {
 
 		for (const { gap } of moves) expect(gap).toBeNear(0, 1)
 	}
+})
+
+it('fades the photo in its place when its thumbnail left the page before the close', async () => {
+	const thumbnail = document.createElement('img')
+
+	thumbnail.style.cssText = 'position: fixed; inset: 0 auto auto 0; width: 40px; height: 40px'
+
+	document.body.append(thumbnail)
+
+	const { rerender } = renderUI(viewer(0, thumbnail))
+
+	const { photo } = getMoves()
+
+	await waitForNoTween(viewerTweens)
+
+	const rest = photo.getBoundingClientRect()
+
+	thumbnail.remove()
+
+	rerender(viewer(null, thumbnail))
+
+	const fades: number[] = []
+
+	while (photo.isConnected) {
+		expect(photo.getBoundingClientRect()).toMatchBox(rest, { tolerance: HALF_PIXEL })
+
+		fades.push(Number(getComputedStyle(photo).opacity))
+
+		await nextFrame()
+	}
+
+	expect(fades.some((opacity) => opacity > 0 && opacity < 1)).toBe(true)
 })
 
 it('waits for a photo with no thumbnail, which fades in', async () => {

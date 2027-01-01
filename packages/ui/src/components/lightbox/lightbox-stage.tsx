@@ -207,12 +207,11 @@ function useStagePhoto(photo: LightboxViewPhoto | undefined, details: LightboxDe
 		}
 	}
 
-	/** The image that the photo leaves and goes back to. */
-	const home = () => {
-		if (!details) return thumbnail(photo?.index ?? -1)
-
-		return source?.isConnected ? source : undefined
-	}
+	/**
+	 * The image that the photo leaves and goes back to. One that left the page shows no part, so
+	 * the photo fades in its place (see `thumbnailFrame`).
+	 */
+	const home = () => (details ? source : thumbnail(photo?.index ?? -1))
 
 	useLayoutEffect(() => {
 		if (!source) return
