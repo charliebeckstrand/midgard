@@ -2,7 +2,7 @@
 
 import { ListFilter } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from 'ui/button'
 import {
 	Combobox,
@@ -74,6 +74,7 @@ function YearSearch({ elections }: Pick<ListProps, 'elections'>) {
 
 function HomeList({ elections, flags, days }: ListProps) {
 	const [open, setOpen] = useState(false)
+	const filters = useRef<HTMLButtonElement>(null)
 	const params = useAddressQuery()
 	const filter = readFilter(params)
 	const count = filterCount(filter)
@@ -94,7 +95,7 @@ function HomeList({ elections, flags, days }: ListProps) {
 	return (
 		<>
 			<div>
-				<Button variant="bare" onClick={() => setOpen(true)}>
+				<Button ref={filters} variant="bare" onClick={() => setOpen(true)}>
 					<Icon icon={<ListFilter />} />
 					Filters{count ? ` (${count})` : null}
 				</Button>
@@ -111,7 +112,14 @@ function HomeList({ elections, flags, days }: ListProps) {
 			{shown.length === 0 ? (
 				<Stack gap="sm">
 					No matching elections.
-					<Button onClick={() => apply(emptyFilter)}>Clear all filters</Button>
+					<Button
+						onClick={() => {
+							apply(emptyFilter)
+							filters.current?.focus()
+						}}
+					>
+						Clear all filters
+					</Button>
 				</Stack>
 			) : null}
 			{yearGroups(shown).map(([year, entries]) => (

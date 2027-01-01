@@ -197,7 +197,12 @@ describe('election lists', () => {
 
 		expect(screen.queryByRole('link')).toBeNull()
 
-		fireEvent.click(screen.getByRole('button', { name: 'Clear all filters' }))
+		const clear = screen.getByRole('button', { name: 'Clear all filters' })
+
+		clear.focus()
+		fireEvent.click(clear)
+
+		expect(screen.getByRole('button', { name: 'Filters' })).toHaveFocus()
 
 		expect(screen.getAllByRole('link')).toHaveLength(4)
 
@@ -238,6 +243,18 @@ describe('election lists', () => {
 		fireEvent.click(await screen.findByRole('option', { name: 'Brazil' }))
 
 		expect(screen.getByRole('button', { name: 'Show 0 elections' })).toBeDisabled()
+
+		await waitFor(() =>
+			expect(screen.getByRole('status')).toHaveTextContent('0 matching elections'),
+		)
+
+		expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite')
+
+		fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
+
+		await waitFor(() =>
+			expect(screen.getByRole('status')).toHaveTextContent('3 matching elections'),
+		)
 	})
 
 	it('applies the drawer only on confirmation', async () => {
@@ -252,6 +269,8 @@ describe('election lists', () => {
 		fireEvent.click(await screen.findByRole('option', { name: 'Brazil' }))
 
 		expect(window.location.search).toBe('')
+
+		await waitFor(() => expect(screen.getByRole('status').textContent).toBe('1 matching election'))
 
 		fireEvent.click(screen.getByRole('button', { name: 'Show 1 election' }))
 

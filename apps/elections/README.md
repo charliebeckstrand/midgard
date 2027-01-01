@@ -282,8 +282,12 @@ Select the full week (Sunday to Saturday), this month, last month, this year, la
 For one day, select the same start and end date.
 The date picker closes when you select a preset or enter both dates of a custom range.
 To change only one date of a saved range, change that date and close the picker.
+
+When the count changes, the drawer announces how many elections match the filters.
 Clear filters shows only when the drawer has a selection.
 The list and address change only when the reader confirms the selection.
+If the list is empty, Clear all filters returns focus to the Filters button.
+
 The address keeps the country and status in `country` and `status`.
 It keeps the first day in `date` and the last day of a longer range in `through`.
 Both days are in the range.
