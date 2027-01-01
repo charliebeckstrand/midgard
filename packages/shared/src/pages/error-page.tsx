@@ -1,5 +1,6 @@
 'use client'
 
+import { useTransition } from 'react'
 import { Button } from 'ui/button'
 import { Heading } from 'ui/heading'
 import { defineMessages, useIntl } from 'ui/primitives/intl'
@@ -15,7 +16,7 @@ const messages = defineMessages({
 	},
 	body: {
 		id: 'shared.error.body',
-		defaultMessage: 'The page could not load. Try again soon.',
+		defaultMessage: 'The page could not load.',
 		description: 'The text under the title of the page that shows when a page fails.',
 	},
 	retry: {
@@ -27,13 +28,20 @@ const messages = defineMessages({
 
 /**
  * Page of an error that a page throws, such as a `GatewayError` when the
- * gateway does not answer. `retry` renders the page again on the server.
+ * gateway does not answer. `retry` renders the page again on the server. Until
+ * the answer comes, a loading indicator takes the place of the button text.
  *
  * @remarks
  * Each app re-exports it as the default export of its `app/error.tsx`.
  */
 export function ErrorPage({ retry }: { error: Error; retry: () => void }) {
 	const intl = useIntl()
+
+	// `retry` of Next refreshes the route in a transition, so this one stays
+	// pending until the new page, or the new error, is ready.
+	const [retrying, startRetry] = useTransition()
+
+	const label = intl.formatMessage(messages.retry)
 
 	return (
 		<Flex justify="center" align="center" className="min-h-dvh grow">
@@ -42,7 +50,10 @@ export function ErrorPage({ retry }: { error: Error; retry: () => void }) {
 				<Text as="div" tone="muted" className="font-light">
 					{intl.formatMessage(messages.body)}
 				</Text>
-				<Button onClick={retry}>{intl.formatMessage(messages.retry)}</Button>
+				{/* The minimum width holds the button still when the indicator replaces its text. */}
+				<Button loading={retrying} className="min-w-24" onClick={() => startRetry(retry)}>
+					{retrying ? <span className="sr-only">{label}</span> : label}
+				</Button>
 			</Stack>
 		</Flex>
 	)
