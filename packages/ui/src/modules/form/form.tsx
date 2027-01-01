@@ -74,6 +74,9 @@ export type FormProps<T extends Record<string, unknown>, O = never> = {
 	 * {@link schemaResolver}, and a submit gives the output of the schema to
 	 * `onSubmit` and `onSettled`.
 	 *
+	 * A control that clears to no value, such as a rating, writes `undefined`,
+	 * also when the default of the field is `null`. Its rule tests for both.
+	 *
 	 * An entry of a list can be `{ validate, row }`: a rule for the list, and a
 	 * rule for each field of its rows ({@link useFormList}).
 	 */
