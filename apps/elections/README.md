@@ -541,9 +541,14 @@ A map shows the winner of each region.
 A race that is not called shows a soft tone of the color of the leader.
 A county shows the soft tone until its vote is fully in, or until its race is fully in and called.
 A House delegation of two parties shows the stripes of both.
+
 A state with no race ignores a click.
+When the keyboard cursor reaches that state, the map announces its name and which race it lacks.
+A race with no votes still opens in the Drawer.
+
 Each national page has a bar under the header, with no fill and the line of the header.
 The bar stays in place on an office switch, and its search follows the view.
+
 On an office, its search lists the regions on the national map with a race for the office.
 A selection opens the same Drawer as a click on the region.
 On the overview, its search lists each candidate with the race.
