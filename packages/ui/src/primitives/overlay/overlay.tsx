@@ -613,13 +613,16 @@ function usePageDim({
 
 	// The backdrop of this overlay and the page dim of a second one would dim the page
 	// twice. The second overlay can open before the slide of the first one ends.
+	// The exit of a restored overlay fades its scrim, so that overlay keeps its dim.
+	const shares = picked === 'backdrop' || (picked === 'restored' && open)
+
 	useLayoutEffect(() => {
-		if (!active || !box || picked === 'page') return
+		if (!active || !box || !shares) return
 
 		return subscribeLayers(() => {
 			if (isDimmedByOverlay(box)) setPicked('page')
 		})
-	}, [active, box, picked])
+	}, [active, box, shares])
 
 	useLayoutEffect(() => {
 		handleRef.current?.set(surface)

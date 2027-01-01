@@ -89,7 +89,6 @@ describe('useScrollRegion against a real scroller', () => {
 
 		await waitFor(() => expect(scroller().getAttribute('tabindex')).toBe('-1'))
 
-		// The browser takes the focus from a node with no `tabindex` in a later frame.
 		await frames()
 
 		expect(scroller()).toHaveFocus()
