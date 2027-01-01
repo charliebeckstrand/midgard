@@ -9,6 +9,7 @@ import {
 import { getSlot, present, renderUI, screen } from '../../helpers'
 import { fieldPhoto, viewerTweens } from '../helpers/lightbox'
 import { waitForNoTween } from '../helpers/motion-frame'
+import { pause } from '../helpers/wall-clock'
 
 /**
  * The moves of the details of a `Lightbox` and of the photo: the edge comes out and goes back while
@@ -142,10 +143,29 @@ it('waits for a photo with no thumbnail, which fades in', async () => {
 	await expect.poll(() => read().hidden).toBe(0)
 })
 
-it('follows the photo of a swipe to close', async () => {
-	renderUI(viewer(0))
+/** Sends a touch to the stage, at `dy` px from the point of the press. */
+function touch(stage: Element, type: 'pointerdown' | 'pointermove' | 'pointerup', dy: number) {
+	stage.dispatchEvent(
+		new PointerEvent(type, {
+			bubbles: true,
+			cancelable: true,
+			pointerId: 1,
+			pointerType: 'touch',
+			isPrimary: true,
+			buttons: type === 'pointerup' ? 0 : 1,
+			clientX: 400,
+			clientY: 200 + dy,
+		}),
+	)
+}
 
-	const { stage, read } = getMoves()
+it.each([
+	{ name: 'closes the viewer', dy: 200, closes: true },
+	{ name: 'is too short to close it', dy: 60, closes: false },
+])('follows the photo of a swipe that $name', async ({ dy, closes }) => {
+	const { rerender } = renderUI(viewer(0))
+
+	const { stage, edge, read } = getMoves()
 
 	await waitForNoTween(viewerTweens)
 
@@ -153,24 +173,11 @@ it('follows the photo of a swipe to close', async () => {
 
 	const rest = read()
 
-	for (const [type, dy] of [
-		['pointerdown', 0],
-		['pointermove', 20],
-		['pointermove', 200],
-	] as const) {
-		stage.dispatchEvent(
-			new PointerEvent(type, {
-				bubbles: true,
-				cancelable: true,
-				pointerId: 1,
-				pointerType: 'touch',
-				isPrimary: true,
-				buttons: 1,
-				clientX: 400,
-				clientY: 200 + dy,
-			}),
-		)
-	}
+	touch(stage, 'pointerdown', 0)
+
+	touch(stage, 'pointermove', 20)
+
+	touch(stage, 'pointermove', dy)
 
 	const held = read()
 
@@ -178,6 +185,25 @@ it('follows the photo of a swipe to close', async () => {
 	expect(held.width).toBeLessThan(rest.width)
 
 	expect(held.gap).toBeNear(0, 1)
+
+	// The finger rests before it lifts, so the lift is no flick.
+	await pause(200)
+
+	touch(stage, 'pointerup', dy)
+
+	if (closes) rerender(viewer(null))
+
+	const moves = [read()]
+
+	while (edge.isConnected && (closes || read().width < rest.width - 0.1)) {
+		moves.push(read())
+
+		await nextFrame()
+	}
+
+	expect(moves.length).toBeGreaterThan(3)
+
+	for (const { gap } of moves) expect(gap).toBeNear(0, 1)
 })
 
 it('holds the move that makes room for an aside from the close on, and ends it on a reopen', async () => {
