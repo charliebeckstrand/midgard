@@ -150,6 +150,35 @@ describe('grid rows of mixed height (real browser)', () => {
 		expect(Number(inView?.dataset.index)).toBeLessThanOrEqual(150)
 	})
 
+	// The scroll event comes before the first frame, so no `ResizeObserver` has
+	// reported. The window must know the height of the first rows already.
+	it('keeps the place of a jump that comes before the first frame', async () => {
+		const { container } = renderUI(
+			renderGrid(rows.map((row, index) => ({ ...row, lines: index < 100 ? 1 : 3 }))),
+		)
+
+		const scroll = getSlot(container, 'grid-scroll')
+
+		const pitch = container.querySelector<HTMLElement>('tr[data-grid-row]')?.offsetHeight ?? 0
+
+		scroll.scrollTop = pitch * 150
+
+		scroll.dispatchEvent(new Event('scroll'))
+
+		await frames(6)
+
+		const top = scroll.getBoundingClientRect().top
+
+		const inView = [...container.querySelectorAll<HTMLElement>('tr[data-grid-row]')].find(
+			(row) => row.getBoundingClientRect().bottom > top,
+		)
+
+		// The same place as in the case above.
+		expect(Number(inView?.dataset.index)).toBeGreaterThanOrEqual(140)
+
+		expect(Number(inView?.dataset.index)).toBeLessThanOrEqual(150)
+	})
+
 	// The first leaf is taller than each row that the flat window renders first.
 	it('measures the rows after the grouping stops', async () => {
 		const data = rows.map((row, index) => ({ ...row, lines: index === 250 ? 4 : 1 }))

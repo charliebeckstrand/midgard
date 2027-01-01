@@ -173,7 +173,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 	// A windowed grid takes its estimate from a measured row (see
 	// `useGridRowHeight`). A grid with no window reads no estimate, so it
 	// measures nothing.
-	const { rowHeight, mixed, measureRef } = useGridRowHeight(
+	const { rowHeight, mixed, measureRef, readRenderedRow } = useGridRowHeight(
 		gated.windowed,
 		{
 			density: step,
@@ -276,6 +276,7 @@ export function useGridDataSetup<T>(props: GridDataProps<T>) {
 		columnView,
 		rowHeight,
 		mixed,
+		readRenderedRow,
 		tableElementRef,
 		grouping,
 		setGrouping,
