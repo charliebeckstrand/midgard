@@ -14,9 +14,16 @@ import { RaceHeading } from '../race-heading'
 function ReportingCell({ reporting }: { reporting: number }) {
 	return (
 		<Flex as="span" gap="sm">
-			<ProgressBar aria-label="Reporting" value={reporting} size="xs" className="w-16 shrink-0" />
-
-			<PercentOdometer value={reporting} digits={0} roundingMode="trunc" />
+			<ProgressBar
+				aria-hidden
+				aria-label="Reporting"
+				value={reporting}
+				size="xs"
+				className="w-16 shrink-0"
+			/>
+			<PercentOdometer value={reporting} digits={0} roundingMode="trunc" />{' '}
+			{/* The Grid hides the column headers below sm. */}
+			<span className="sr-only sm:hidden">reporting</span>
 		</Flex>
 	)
 }
