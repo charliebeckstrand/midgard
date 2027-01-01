@@ -280,7 +280,7 @@ export function Collection({
 			{failed.length > 0 && (
 				<Alert severity="warning" icon={false} className="mx-6 mb-4 w-auto shrink-0">
 					<Flex justify="between" align="center" gap="md">
-						<span>Collection refresh failed.</span>
+						<span>Couldn't refresh.</span>
 
 						<Button
 							type="button"

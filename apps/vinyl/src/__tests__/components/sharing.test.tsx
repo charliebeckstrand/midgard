@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { User } from 'auth'
+import { RequestError } from 'shared/auth'
 import { seed } from 'shared/queries'
 import { writeCookie } from 'ui/core'
 import { AppearanceProvider } from 'ui/providers/appearance'
@@ -297,6 +298,18 @@ describe('a shared page', () => {
 			'href',
 			'/collection/c1?folder=living',
 		)
+	})
+
+	it('reads the tracks again through the shared collection on Retry', async () => {
+		vi.mocked(fetchSharedTracks).mockRejectedValueOnce(new RequestError('No.', 404))
+
+		setup({ search: '?record=r1' })
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+
+		expect(await screen.findByText('15 Step')).toBeInTheDocument()
+
+		expect(fetchRelease).not.toHaveBeenCalled()
 	})
 
 	it('has no row for the rating of a record that has none', async () => {

@@ -134,7 +134,7 @@ it('keeps the records during a failed refresh and retries only that list', async
 
 	const alert = await screen.findByRole('alert')
 
-	expect(alert).toHaveTextContent('Collection refresh failed.')
+	expect(alert).toHaveTextContent("Couldn't refresh.")
 
 	const retry = within(alert).getByRole('button', { name: 'Retry' })
 
@@ -508,6 +508,34 @@ it('tells that the tracks did not load', async () => {
 	setup()
 
 	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
+})
+
+it('reads the tracks again on Retry, and keeps the focus in the record', async () => {
+	vi.mocked(fetchRelease)
+		.mockRejectedValueOnce(new RequestError('No.', 404))
+		.mockResolvedValueOnce(
+			makeRelease({ tracks: [{ position: 'A1', title: '15 Step', seconds: 237 }] }),
+		)
+
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	const dialog = await screen.findByRole('dialog')
+
+	const retry = await within(dialog).findByRole('button', { name: 'Retry' })
+
+	retry.focus()
+
+	fireEvent.click(retry)
+
+	const track = await within(dialog).findByText('15 Step')
+
+	expect(within(dialog).queryByText("Couldn't load the tracks.")).toBeNull()
+
+	expect(document.activeElement).toContainElement(track)
+
+	expect(document.activeElement).not.toBe(dialog)
 })
 
 it('has no credit of Discogs in a record, because the foot of the page has it', async () => {

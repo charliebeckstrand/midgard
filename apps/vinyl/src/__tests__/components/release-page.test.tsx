@@ -570,6 +570,20 @@ it('has the loader also after the pressing fails, while the others load', async 
 	expect(await screen.findByText('Loading pressings')).toBeInTheDocument()
 })
 
+it('reads the tracks of the pressing again on Retry', async () => {
+	vi.mocked(fetchRelease)
+		.mockRejectedValueOnce(new RequestError('No such record.', 404))
+		.mockResolvedValueOnce(makeRelease())
+
+	setup()
+
+	fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
+
+	expect(await screen.findByText('15 Step')).toBeInTheDocument()
+
+	expect(screen.queryByText("Couldn't load the tracks.")).toBeNull()
+})
+
 it('has no loader in the list after the pressing fails', async () => {
 	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('No such record.', 404))
 
