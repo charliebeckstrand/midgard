@@ -25,8 +25,7 @@ export type RaceSummaryProps = {
 	rows?: number | 'all'
 	/**
 	 * Shows each candidate in full: the mark of an incumbent, the party as a
-	 * badge in place of the swatch, and the votes. The page of a race for the
-	 * whole country sets it on RaceSummary. The Drawer sets it on CandidateList
+	 * badge in place of the swatch, and the votes. RaceResult sets it on RaceSummary. The Drawer sets it on CandidateList
 	 * for the overview of a race and for a subregion.
 	 * @defaultValue false
 	 */
@@ -107,7 +106,8 @@ export function CandidateList({
 /**
  * A race in an office card of the overview of a region, in the Drawer and on
  * the page of the region. A race for the whole country shows in a card of the
- * overview of the election, and over the map of its office. It lists the leading candidates, each with the
+ * overview of the election. The one race of a page shows over its map
+ * (`RaceResult`). It lists the leading candidates, each with the
  * share and a bar, then the percent reporting with the call dot. The place
  * around it adds its title and its link.
  */

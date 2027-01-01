@@ -170,7 +170,8 @@ export function raceName(entry: Pick<RaceEntry, 'region' | 'contest' | 'district
  * The texts that name the place of a race in a search: its name, then its
  * codes. A region-wide race has the key of its region, such as the postal code `ga`. A
  * district has its code with and without the leading zero, such as `la-05` and
- * `la-5`, and each of them holds the key.
+ * `la-5`, and each of them holds the key. An at-large seat also has the word
+ * `District`, which its name leaves out.
  */
 export function placeTexts(entry: Pick<RaceEntry, 'region' | 'district'>): string[] {
 	const { region, district } = entry
@@ -181,6 +182,7 @@ export function placeTexts(entry: Pick<RaceEntry, 'region' | 'district'>): strin
 		entryName(entry),
 		`${region.key}-${district}`,
 		`${region.key}-${district.replace(/^0/, '')}`,
+		...(district === 'al' ? ['District'] : []),
 	]
 }
 
@@ -287,6 +289,22 @@ export function closestRaces(entries: readonly RaceEntry[], count: number): Race
 		.filter((entry): entry is RaceEntry & { lead: number } => entry.lead !== null)
 		.sort((a, b) => a.lead - b.lead)
 		.slice(0, count)
+}
+
+/** The maximum number of closest races that a page shows, unless it lists each race that is not called. */
+export const CLOSEST_COUNT = 6
+
+/**
+ * The closest races of a page: of its open races, or of all its races once each
+ * of them is called. A part of a race for the whole country is no race of its own.
+ */
+export function pageClosest(entries: readonly RaceEntry[]): RaceEntry[] {
+	const open = entries.filter(isOpenRace)
+
+	return closestRaces(
+		open.length > 0 ? open : entries.filter((entry) => entry.seats > 0),
+		CLOSEST_COUNT,
+	)
 }
 
 /** Every race of a list, closest first, then each race with no lead in the order of the list. */

@@ -106,46 +106,52 @@ const MAP_PLACEHOLDER = (
 
 /**
  * A time of a race: a still line of one text height while the race loads, so
- * the row keeps its height when the time arrives, then the time. A time that
- * the race does not give reads `Unknown`, so the row stays.
+ * the row keeps its height when the time arrives, then the time.
  *
  * The server writes the text of the time, in the zone of the region (see
  * `readRace`). The browser does not format it again, so the hydration render
  * has the text of the HTML, and a reload paints the time, not a skeleton.
  */
-function FactTime({ time }: { time: DateText | null | undefined }) {
+function FactTime({ time }: { time: DateText | undefined }) {
 	if (time === undefined) {
 		return <Placeholder as="span" pulse={false} className="inline-block h-[1lh] w-40 align-top" />
 	}
 
-	return time === null ? (
-		<Text as="span" tone="muted">
-			Unknown
-		</Text>
-	) : (
-		<DateTime value={time} />
-	)
+	return <DateTime value={time} />
 }
 
-/** Keep the rows for poll and call times in place while the race loads. */
+/**
+ * The poll and call times of a race. The rows hold their place while the race
+ * loads. A time that the race does not give has no row.
+ */
 function RaceTimes({ entry, race }: Pick<RaceDetailProps, 'entry' | 'race'>) {
 	if (!COUNTRIES[entry.region.country].times) return null
 
+	const polls = race?.pollsClose
+
+	const call = isRaceCalled(entry, race) ? race?.calledAt : null
+
+	if (polls === null && call === null) return null
+
 	return (
 		<DescriptionList variant="plain">
-			<DescriptionTerm>Polls closed</DescriptionTerm>
-			<DescriptionDetails>
-				<FactTime time={race?.pollsClose} />
-			</DescriptionDetails>
+			{polls === null ? null : (
+				<>
+					<DescriptionTerm>Polls closed</DescriptionTerm>
+					<DescriptionDetails>
+						<FactTime time={polls} />
+					</DescriptionDetails>
+				</>
+			)}
 
-			{isRaceCalled(entry, race) ? (
+			{call === null ? null : (
 				<>
 					<DescriptionTerm>Called</DescriptionTerm>
 					<DescriptionDetails>
-						<FactTime time={race?.calledAt} />
+						<FactTime time={call} />
 					</DescriptionDetails>
 				</>
-			) : null}
+			)}
 		</DescriptionList>
 	)
 }

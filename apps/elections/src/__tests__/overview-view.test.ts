@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
@@ -13,7 +13,7 @@ import { US_READER } from '../countries/us/reader'
 import { findContest, findElection } from '../elections/registry'
 import { applyCountryRunoff } from '../server/runoffs'
 import type { RaceEntry } from '../utilities/results'
-import { readEntries } from '../utilities/results'
+import { CLOSEST_COUNT, isOpenRace, pageClosest, readEntries } from '../utilities/results'
 import firstRound from './fixtures/br-president.json'
 import runoff from './fixtures/br-president-runoff.json'
 import senate from './fixtures/senate.json'
@@ -119,6 +119,56 @@ describe('OverviewView', () => {
 		expect(screen.queryByRole('heading', { name: 'Latest calls' }) !== null).toBe(listed)
 	})
 
+	it('keeps the closest of the called races in a closed section after the count', () => {
+		const { election, result } = midtermSenate()
+
+		const entries = result.entries.map((entry) => ({ ...entry, reporting: 100, called: true }))
+
+		const closest = pageClosest(entries)
+
+		expect(closest).toHaveLength(CLOSEST_COUNT)
+
+		for (const view of [
+			h(OverviewView, { election, results: [{ ...result, entries }] }),
+			h(OfficeView, { election, result: { ...result, entries } }),
+		]) {
+			const page = show(view)
+
+			const trigger = screen.getByRole('button', { name: 'Closest races' })
+
+			expect(trigger).toHaveAttribute('aria-expanded', 'false')
+
+			fireEvent.click(trigger)
+
+			const cards = within(
+				document.getElementById(trigger.getAttribute('aria-controls') ?? '') as HTMLElement,
+			).getAllByRole('link')
+
+			expect(cards).toHaveLength(closest.length)
+
+			cards.forEach((card, index) => {
+				expect(card).toHaveTextContent(closest[index]?.region.name ?? 'missing')
+			})
+
+			page.unmount()
+		}
+	})
+
+	it('opens the closest open races during the count, and skips the called races', () => {
+		const { election, result } = midtermSenate()
+
+		const open = result.entries.filter(isOpenRace)
+
+		expect(pageClosest(result.entries).every((entry) => open.includes(entry))).toBe(true)
+
+		show(h(OfficeView, { election, result }))
+
+		expect(screen.getByRole('button', { name: 'Closest races' })).toHaveAttribute(
+			'aria-expanded',
+			'true',
+		)
+	})
+
 	it('hides the latest calls of a count with no call times', async () => {
 		const { election, result } = brazilPresident()
 
@@ -145,6 +195,8 @@ describe('OverviewView', () => {
 		const office = show(OfficeView({ election, result }))
 
 		expect(screen.queryByRole('button', { name: /First round/ })).toBeNull()
+
+		expect(screen.getByRole('button', { name: '1 more candidate' })).toBeTruthy()
 
 		// The votes of the whole country, over the map.
 		expect(screen.getAllByText('55,960,522').length).toBeGreaterThan(0)

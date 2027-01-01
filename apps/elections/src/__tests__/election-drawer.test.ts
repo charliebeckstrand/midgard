@@ -923,7 +923,7 @@ describe('ElectionDrawer', () => {
 		)
 	})
 
-	it('keeps the rows of a race when the race loads', () => {
+	it('keeps the rows of a race when the race loads, except a time that the race does not give', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms?region=ga&office=senate')
 
 		/** The terms of the facts, and the lines of the head: the title and the trail. */
@@ -942,11 +942,25 @@ describe('ElectionDrawer', () => {
 		// civicAPI called Georgia, but gives no time of the call.
 		expect(georgia.data.calledAt).toBeNull()
 
-		render(drawer(new QueryClient()))
+		expect(before.terms).toEqual(['Polls closed', 'Called'])
+
+		const called = {
+			...georgia,
+			data: {
+				...georgia.data,
+				calledAt: { at: '2026-11-04T02:00:00Z', locale: 'en', text: 'Nov 3' },
+			},
+		}
+
+		const timed = render(drawer(new QueryClient(), called))
 
 		expect(shape()).toEqual(before)
 
-		expect(before.terms).toEqual(['Polls closed', 'Called'])
+		timed.unmount()
+
+		render(drawer(new QueryClient()))
+
+		expect(shape()).toEqual({ ...before, terms: ['Polls closed'] })
 
 		const footer = screen
 			.getByRole('button', { name: /^Total votes / })
@@ -955,8 +969,6 @@ describe('ElectionDrawer', () => {
 		expect(footer).toHaveTextContent('reporting')
 
 		expect(footer).toBe(document.querySelector('[data-slot="dialog-body"]')?.nextElementSibling)
-
-		expect(screen.getByText('Unknown')).toBeInTheDocument()
 
 		// A general election has no line of its kind.
 		expect(screen.queryByText('General election')).toBeNull()
@@ -1013,7 +1025,7 @@ describe('ElectionDrawer', () => {
 
 		expect(alert.querySelector('time')).toHaveAttribute('datetime', georgia.data.updated)
 
-		expect(screen.getByText('Unknown')).toBeInTheDocument()
+		expect(screen.getByText('Polls closed')).toBeInTheDocument()
 
 		fireEvent.click(screen.getByRole('radio', { name: 'By county' }))
 
@@ -1083,7 +1095,9 @@ describe('ElectionDrawer', () => {
 		await waitFor(() => expect(screen.queryByRole('alert')).toBeNull())
 
 		// The time of the race came, so the facts show the race.
-		expect(screen.getByText('Unknown')).toBeInTheDocument()
+		expect(
+			screen.getByText('Polls closed').nextElementSibling?.querySelector('time'),
+		).not.toBeNull()
 
 		expect(fetchRace).toHaveBeenCalledTimes(2)
 	})

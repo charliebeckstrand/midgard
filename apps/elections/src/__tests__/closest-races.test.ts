@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { fetchSubregionShapes } from '../api/region-api'
@@ -41,13 +41,30 @@ if (georgia === undefined) throw new Error('The fixture has no Georgia race.')
 const address = '/2026/us/midterms?region=ga&office=senate'
 
 describe('ClosestRaces', () => {
+	it('opens a closed section on a click of its heading', () => {
+		render(
+			h(QueryClientProvider, {
+				client: new QueryClient(),
+				children: h(ClosestRaces, { election, entries: [georgia], defaultOpen: false }),
+			}),
+		)
+
+		expect(screen.queryByRole('link')).toBeNull()
+
+		fireEvent.click(
+			within(screen.getByRole('heading', { name: 'Closest races' })).getByRole('button'),
+		)
+
+		expect(screen.getByRole('link', { name: /Georgia/ })).toBeInTheDocument()
+	})
+
 	it('opens the linked race in place even when the map preload fails', () => {
 		window.history.replaceState(null, '', '/2026/us/midterms')
 
 		render(
 			h(QueryClientProvider, {
 				client: new QueryClient(),
-				children: h(ClosestRaces, { election, entries: [georgia] }),
+				children: h(ClosestRaces, { election, entries: [georgia], defaultOpen: true }),
 			}),
 		)
 

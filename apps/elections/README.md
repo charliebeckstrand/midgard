@@ -278,9 +278,9 @@ The map leaves out the Chatham Islands and each island under 8 km².
 | `/2026` | The elections of a year |
 | `/2026/us` | The elections of a country in a year |
 | `/2026/us/midterms` | The overview: the balance of power, the closest races, and the latest calls during the count |
-| `/2026/us/midterms/senate` | The national map of an office |
+| `/2026/us/midterms/senate` | The national map of an office, and its closest races |
 | `/2026/us/midterms/georgia` | The overview of a state: a card of each office with a race in the state. An electorate has no page |
-| `/2026/us/midterms/georgia/senate` | An office in a state: the county map, the closest races, and the called races |
+| `/2026/us/midterms/georgia/senate` | An office in a state: the county map, with the result of its one race or the cards of its districts |
 
 A segment under an election is an office or a state, so the route folder is `[section]`.
 A state takes its name in lower case with no accents, with a hyphen for each space, such as `new-york` or `sao-paulo`.
@@ -558,8 +558,19 @@ The margin of a race is the lead for its last seat, of any party.
 In a race for one seat, it is the lead of the leader over the runner-up.
 A candidate with no votes does not lead.
 Thus a race with no votes has no margin, and it is not a closest race.
-The page of an office in a state still lists it, after the closest races.
+The page of the House in a state still lists it, after the closest races.
 It has no color on a map until its call.
+
+The overview and the page of each office with a race in each region or district have the closest races in a section that the reader can close.
+It is open while the votes are counted, and closed after the count.
+It holds the closest races that are not called, or the closest results once each race is called.
+The page of the House in a state has the section for its races that are not called.
+After the count, it has the section only if it lists more races than the section holds.
+
+An office with one race in a state shows its result over the county map, and no card.
+It shows each candidate who takes a seat and the next one, and a closed section has the others.
+The page of a race for the whole country does the same.
+A race card shows the same candidates, so a race for two seats shows who missed the second seat.
 
 A map shows the winner of each region.
 A race that is not called shows a soft tone of the color of the leader.

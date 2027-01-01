@@ -49,7 +49,7 @@ it('keeps the previous map until the next country can render its map', async () 
 						h(Activity, {
 							key: 'map',
 							mode: 'visible',
-							children: h(NationalMap, { election, contest, rows: [], closest: [] }),
+							children: h(NationalMap, { election, contest, rows: [] }),
 						}),
 					],
 				}),

@@ -188,9 +188,9 @@ function ordinal(value: number): string {
 	return ['th', 'st', 'nd', 'rd'][value % 10] ?? 'th'
 }
 
-/** The name of a district, such as `6th District`, or `At-large District` for `al`. */
+/** The name of a district, such as `6th District`, or `At-large` for `al`. */
 export function districtName(district: string): string {
-	if (district === 'al') return 'At-large District'
+	if (district === 'al') return 'At-large'
 
 	const value = Number(district)
 

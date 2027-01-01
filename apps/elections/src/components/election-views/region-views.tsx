@@ -6,9 +6,11 @@ import type { Election } from '../../elections/registry'
 import type { OfficeMapRead, OfficeMapSeed, RegionOffice } from '../../server/region'
 import { regionPath } from '../../utilities/elections-url'
 import { isCounting } from '../../utilities/race-math'
-import { closestFirst, newestUpdate } from '../../utilities/results'
-import { ClosestRaces } from '../closest-races'
+import type { RaceEntry } from '../../utilities/results'
+import { CLOSEST_COUNT, closestFirst, closestRaces, newestUpdate } from '../../utilities/results'
+import { CalledRaces, ClosestRaces } from '../closest-races'
 import { PageBody } from '../page-frame'
+import { RaceResult } from '../race-summary'
 import type { RegionMapProps } from '../region-map'
 import { RegionMap } from '../region-map'
 import { RegionOfficeCard } from './region-office-card'
@@ -63,10 +65,24 @@ async function DistrictMap({
 }
 
 /**
- * An office of an election in a region: the map of its subregions, then its
- * races that are not called, closest first, and its called races. A race with
- * no lead, such as a race with no votes, comes after the closest races. Each
- * group shows only when it holds a race. A card opens its race in the Drawer.
+ * The closest races of an office in a region: each race that is not called, and a
+ * race with no lead, such as a race with no votes, is last. Once each race is
+ * called and the count ends, they are the closest of the called races, if the page
+ * lists more races than that.
+ */
+function regionClosest(entries: readonly RaceEntry[], counting: boolean): RaceEntry[] {
+	const uncalled = entries.filter((entry) => !entry.called)
+
+	if (uncalled.length > 0) return closestFirst(uncalled)
+
+	return !counting && entries.length > CLOSEST_COUNT ? closestRaces(entries, CLOSEST_COUNT) : []
+}
+
+/**
+ * An office of an election in a region. An office with one race has its result
+ * over the map of the subregions. An office with more races has its closest
+ * races (`regionClosest`) and its called races under the map. Each group shows only
+ * when it holds a race. A card opens its race in the Drawer.
  */
 export function RegionOfficeView({
 	election,
@@ -86,10 +102,16 @@ export function RegionOfficeView({
 
 	const map = { election, contest, region, entries, aspect }
 
-	const uncalled = entries.filter((entry) => !entry.called)
+	const counting = isCounting(entries)
+
+	const [first] = entries
+
+	const only = entries.length === 1 ? first : undefined
 
 	return (
-		<PageBody status={{ country: election.country, counting: isCounting(entries), updated }}>
+		<PageBody status={{ country: election.country, counting, updated }}>
+			{only === undefined ? null : <RaceResult race={only} called={only.called} />}
+
 			<div className="mx-auto w-full" style={{ maxWidth: MAX_HEIGHT * aspect }}>
 				{seed && 'pending' in seed ? (
 					<Suspense
@@ -106,15 +128,22 @@ export function RegionOfficeView({
 				)}
 			</div>
 
-			<ClosestRaces election={election} entries={closestFirst(uncalled)} />
+			{only === undefined ? (
+				<>
+					<ClosestRaces
+						election={election}
+						entries={regionClosest(entries, counting)}
+						defaultOpen={counting}
+					/>
 
-			<ClosestRaces
-				election={election}
-				entries={entries
-					.filter((entry) => entry.called)
-					.sort((a, b) => (a.district ?? '').localeCompare(b.district ?? ''))}
-				heading="Called races"
-			/>
+					<CalledRaces
+						election={election}
+						entries={entries
+							.filter((entry) => entry.called)
+							.sort((a, b) => (a.district ?? '').localeCompare(b.district ?? ''))}
+					/>
+				</>
+			) : null}
 		</PageBody>
 	)
 }

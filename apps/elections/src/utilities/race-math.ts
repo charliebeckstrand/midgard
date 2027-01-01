@@ -102,6 +102,14 @@ function lastSeat({ candidates, seats }: ContestedRace): {
 }
 
 /**
+ * The candidates whose order decides a race: each one in a place that takes a
+ * seat, and the next one, who takes none.
+ */
+export function contenders({ candidates, seats }: ContestedRace): Candidate[] {
+	return candidates.slice(0, Math.max(seats, 1) + 1)
+}
+
+/**
  * The lead for the last seat of a race, in points: of the leader over the
  * runner-up in a race for one seat. It is `null` for a race with no votes, and
  * for a race with no more candidates than seats, which is unopposed.

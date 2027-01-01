@@ -51,7 +51,7 @@ it('loads only the atlas that a map or a search result needs', async () => {
 				children: h(NationalAtlasProvider, {
 					children: [
 						h(NationalMapSearch, { key: 'search', election, contest }),
-						h(NationalMap, { key: 'map', election, contest, rows: [], closest: [] }),
+						h(NationalMap, { key: 'map', election, contest, rows: [] }),
 					],
 				}),
 			}),
