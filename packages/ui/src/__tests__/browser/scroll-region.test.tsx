@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import type { CodeBlockProps } from '../../components/code'
 import { CodeBlock, primeCodeBlock } from '../../components/code'
 import { Dialog, DialogBody, DialogPanel } from '../../components/dialog'
@@ -71,6 +72,30 @@ describe('useScrollRegion against a real scroller', () => {
 		screen.getByTestId('toggle').click()
 
 		await waitFor(() => expect(scroller()).not.toHaveAttribute('tabindex'))
+	})
+
+	it('keeps the focus when the content fits again, until the focus leaves', async () => {
+		renderUI(<Probe />)
+
+		const toggle = screen.getByTestId('toggle')
+
+		toggle.click()
+
+		await waitFor(() => expect(scroller().tabIndex).toBe(0))
+
+		scroller().focus()
+
+		toggle.click()
+
+		await waitFor(() => expect(scroller().getAttribute('tabindex')).toBe('-1'))
+
+		await frames()
+
+		expect(scroller()).toHaveFocus()
+
+		toggle.focus()
+
+		expect(scroller()).not.toHaveAttribute('tabindex')
 	})
 
 	it('names the region only while it overflows', async () => {
@@ -355,6 +380,8 @@ describe('panel body', () => {
 
 		await waitFor(() => expect(body().tabIndex).toBe(-1))
 
+		await frames()
+
 		expect(body()).toHaveFocus()
 	})
 
@@ -371,7 +398,27 @@ describe('panel body', () => {
 
 		await frames()
 
-		expect(body().tabIndex).toBe(-1)
+		expect(body()).not.toHaveAttribute('tabindex')
+	})
+
+	// A `tabindex` of -1 would let the press move the focus to the body, and the
+	// next key would then show a focus ring around text that does not scroll.
+	it('takes no focus from a press on its text while its content fits', async () => {
+		renderUI(
+			<Dialog open onOpenChange={() => {}}>
+				<DialogPanel aria-label="Terms">
+					<DialogBody>Short text</DialogBody>
+				</DialogPanel>
+			</Dialog>,
+		)
+
+		await frames()
+
+		await userEvent.click(screen.getByText('Short text'))
+
+		await userEvent.keyboard('{ArrowDown}')
+
+		expect(body()).not.toHaveFocus()
 	})
 })
 

@@ -1,10 +1,11 @@
 import { Activity } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Dialog, DialogPanel } from '../../../components/dialog'
 import { Drawer, DrawerPanel, DrawerTitle } from '../../../components/drawer'
 import { act, attach, bySlot, present, renderUI, waitFor } from '../../helpers'
 import { frames, nextPaint } from '../../helpers/frames'
 import { hydrateServerRender, serverMarkup } from '../../helpers/hydrate'
-import { pull } from '../helpers/drawer-swipe'
+import { pull, readDim } from '../helpers/drawer-swipe'
 import { sampleMotionFrames, waitForOverlayRest } from '../helpers/motion-frame'
 import { budget } from '../helpers/wall-clock'
 
@@ -63,6 +64,16 @@ const drawer = (open: boolean, onOpenComplete?: () => void) => (
 			<button type="button">inside</button>
 		</DrawerPanel>
 	</Drawer>
+)
+
+/** The drawer, with a dialog that opens over it. */
+const stack = (open: boolean, dialog: boolean) => (
+	<>
+		{drawer(open)}
+		<Dialog open={dialog} onOpenChange={() => {}}>
+			<DialogPanel aria-label="Upper">Upper</DialogPanel>
+		</Dialog>
+	</>
 )
 
 /** Puts the server HTML of `ui` in the document, as a load paints it before hydration. */
@@ -125,6 +136,45 @@ describe('Overlay open in the server render (real Motion)', () => {
 		expect(enter).toBeGreaterThan(0)
 
 		await waitFor(() => expect(onOpenComplete).toHaveBeenCalledOnce())
+	})
+
+	it('gives its dim to the page when a dialog opens over it', async () => {
+		const page = attach(document.createElement('main'))
+
+		const { root } = hydrateServerRender(stack(true, false))
+
+		await nextPaint()
+
+		const scrim = backdrop()
+
+		expect(getComputedStyle(scrim).backdropFilter).not.toBe('none')
+
+		act(() => root.render(stack(true, true)))
+
+		const upper = present(bySlot(document.body, 'dialog'), '[data-slot="dialog"]')
+
+		await waitForOverlayRest(upper)
+
+		// The page is dim once: the scrim of the drawer paints nothing.
+		expect(readDim(page)).toBe(0.5)
+
+		expect(getComputedStyle(scrim).backdropFilter).toBe('none')
+
+		expect(getComputedStyle(scrim).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+
+		expect(upper).not.toHaveAttribute('data-page-dim')
+	})
+
+	it('fades its scrim when a dialog opens as it closes', async () => {
+		const { root } = hydrateServerRender(stack(true, false))
+
+		await nextPaint()
+
+		const scrim = backdrop()
+
+		act(() => root.render(stack(false, true)))
+
+		await waitFor(() => expect(scrim.getAnimations()).not.toHaveLength(0))
 	})
 
 	it('stays at rest, and reports no arrival, when an Activity shows it again', async () => {

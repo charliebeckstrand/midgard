@@ -291,6 +291,9 @@ describe('Drawer swipe and the dim of the page', () => {
 
 		expect(readDim(panel)).toBe(0.5)
 
+		// The dim of the drawer moves to the page while the dialog is open over it.
+		expect(getSlot(document, 'dialog')).not.toHaveAttribute('data-page-dim')
+
 		rerender(stack(false))
 		await waitFor(() => expect(screen.queryByText('Upper')).toBeNull())
 		expect(readDim(page)).toBe(0.5)

@@ -212,8 +212,8 @@ export type OverlayProps = {
  * can use its backdrop instead. On iOS Chrome, a fixed scrim did not cover
  * the band that the on-screen keyboard uncovers as it moves, for one or two frames. The
  * filter is a part of the page, so the band shows dim too. An overlay that the server
- * painted open keeps its scrim until its exit completes, so the server paint
- * does not change at hydration. An overlay in a container paints its scrim
+ * painted open keeps its scrim until its exit completes or a second overlay dims
+ * the page, so the server paint does not change at hydration. An overlay in a container paints its scrim
  * over the container.
  *
  * The panel moves the dim (`dimRef`), so the two show one motion. Until the dim is
@@ -527,7 +527,8 @@ export function Overlay({
  *
  * @remarks An overlay that the server painted open keeps its scrim until its
  * exit completes, so the page that the server painted does not change at
- * hydration. `settle` ends this, at the end of the exit.
+ * hydration. `settle` ends this, at the end of the exit. A second overlay that
+ * dims the page ends it sooner.
  *
  * A filter on a large page can take a full paint before the first step of
  * the slide. With the `backdrop` strategy, the backdrop paints the dim
@@ -583,6 +584,15 @@ function usePageDim({
 
 	const handleRef = useRef<PageDimHandle | null>(null)
 
+	// The page as the box mounts. When a second overlay moves the dim from the
+	// backdrop to the page, that overlay is in the document, and it is not under
+	// this one.
+	const pageRef = useRef<Element[]>([])
+
+	useLayoutEffect(() => {
+		pageRef.current = box ? outside(box) : []
+	}, [box])
+
 	useLayoutEffect(() => {
 		if (!painter || !box) return
 
@@ -590,25 +600,29 @@ function usePageDim({
 
 		const handle = backdrop
 			? createBackdropDim(backdrop, currentSurface())
-			: createPageDim(outside(box), box, currentSurface())
+			: createPageDim(pageRef.current, box, currentSurface())
 
 		handleRef.current = handle
 
-		// The second overlay can open before the slide of the first one ends.
-		const unsubscribe =
-			backdrop &&
-			subscribeLayers(() => {
-				if (isDimmedByOverlay(box)) setPicked('page')
-			})
-
 		return () => {
-			unsubscribe?.()
-
 			handle.release()
 
 			handleRef.current = null
 		}
 	}, [painter, box, backdropRef])
+
+	// The backdrop of this overlay and the page dim of a second one would dim the page
+	// twice. The second overlay can open before the slide of the first one ends.
+	// The exit of a restored overlay fades its scrim, so that overlay keeps its dim.
+	const shares = picked === 'backdrop' || (picked === 'restored' && open)
+
+	useLayoutEffect(() => {
+		if (!active || !box || !shares) return
+
+		return subscribeLayers(() => {
+			if (isDimmedByOverlay(box)) setPicked('page')
+		})
+	}, [active, box, shares])
 
 	useLayoutEffect(() => {
 		handleRef.current?.set(surface)

@@ -491,7 +491,7 @@ it('has its full height on a phone while the tracks load, so they do not move th
 	// The tracks give the box its height, so the body sees when they make it scroll, and is a tab stop only then.
 	expect(box).not.toHaveClass('max-md:contain-size')
 
-	expect(body).toHaveAttribute('tabindex', '-1')
+	expect(body).not.toHaveAttribute('tabindex')
 
 	load()
 

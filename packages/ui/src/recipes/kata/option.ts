@@ -17,9 +17,14 @@ export const k = defineKata({
 		dan.space.option.x,
 		dan.space.option.y,
 		dan.text.body,
+		// Enter picks the one option of a filtered Combobox with no highlight, so that
+		// option takes the wash. `VirtualOptions` puts each option in a row of its own
+		// and gives it the size of the list, so that size must be 1 too. The condition
+		// is on the option: one on a parent restyles the page below each element that
+		// becomes the first or the last child.
 		...mode(
-			'group-data-editing/combobox:only-of-type:bg-zinc-950/5',
-			'dark:group-data-editing/combobox:only-of-type:bg-white/5',
+			'group-data-editing/combobox:only-of-type:[&:not([aria-setsize]:not([aria-setsize="1"]))]:bg-zinc-950/5',
+			'dark:group-data-editing/combobox:only-of-type:[&:not([aria-setsize]:not([aria-setsize="1"]))]:bg-white/5',
 		),
 	],
 	slots: {
