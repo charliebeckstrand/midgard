@@ -1,9 +1,10 @@
 'use client'
 
-import type { AnimationPlaybackControls, ValueAnimationTransition } from 'motion'
+import type { ValueAnimationTransition } from 'motion'
 import type { RefCallback } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import type { MotionHeightHost } from '../primitives/motion/context'
+import type { NumberAnimation } from '../utilities/animate-number'
 import type { BorderBox } from '../utilities/measure-box'
 import { measureBox } from '../utilities/measure-box'
 import { travelHeight } from './travel-height'
@@ -130,6 +131,11 @@ export type PanelFitOptions = {
  * box is the measurement instead: capped, it stops moving exactly where it
  * must.
  *
+ * Content can also change during a travel, as the results of a search do while
+ * the reader types. The pin hides that from the observer of the box, so the
+ * panel watches the content itself for the length of the travel. When the
+ * content asks for another height, the panel turns to it from where it is.
+ *
  * Content that moves its own height, such as a Collapse that opens, tells the
  * panel through the returned host. The panel then follows that motion frame by
  * frame and starts no travel of its own. A travel would chase the motion. It
@@ -224,7 +230,7 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 		// panel below its ceiling.
 		let stood: number | null = null
 
-		let travel: AnimationPlaybackControls | null = null
+		let travel: NumberAnimation | null = null
 
 		// Whether the next delivery is the re-read on the arrival of a travel.
 		let arriving = false
@@ -272,22 +278,71 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			// writes is the loop the browser reports as undelivered notifications.
 			observer.unobserve(panel)
 
-			travel = travelHeight(panel, from, next.block, transition, () => {
+			content.observe(panel, {
+				attributes: true,
+				characterData: true,
+				childList: true,
+				subtree: true,
+			})
+
+			start(from, next.block)
+		})
+
+		/** Starts a travel of the panel from `from` to `to`, at `velocity` pixels per second. */
+		const start = (from: number, to: number, velocity = 0) => {
+			travel = travelHeight(panel, from, to, { ...transition, velocity }, () => {
 				// Dropped on arrival, so an arrived travel holds neither its own frames
 				// nor the closures that captured this panel and observer.
 				travel = null
+
+				content.disconnect()
 
 				// The ceiling can go up under the pin, which held the panel, so the panel
 				// travels to it from here.
 				stood = null
 
 				// Delivers the box once by itself, which is the re-read a travel needs:
-				// content swapped while the panel was pinned moved nothing observable,
-				// so the height it now asks for is only knowable from here.
+				// a height can change with no change of the document, as when a picture
+				// loads, so that height is only knowable from here.
 				arriving = true
 
 				observer.observe(panel)
 			})
+		}
+
+		/** Turns the travel that runs to the height that the content asks for now. */
+		const turn = () => {
+			// The content moves its own height on each frame, and a turn would chase it.
+			if (travel === null || rested === null || moves.current > 0) return
+
+			const at = Number.parseFloat(panel.style.height)
+
+			// Only a box without its pin has the height of its content. The pin goes
+			// back before the paint.
+			panel.style.height = ''
+
+			const next = measureBox(panel)
+
+			panel.style.height = `${at}px`
+
+			const more = next.block - rested.block
+
+			if (Math.abs(more) < SUBPIXEL) return
+
+			const velocity = travel.getGeneratorVelocity()
+
+			travel.stop()
+
+			rest(next, readCeiling())
+
+			// The speed of the travel would take the panel past a height that is nearer,
+			// or on in the wrong direction. Only a height further on keeps it.
+			start(at, next.block, more * velocity > 0 ? velocity : 0)
+		}
+
+		const content = new MutationObserver((records) => {
+			// The pin of each frame is a change of the panel, and not of its content.
+			if (records.some(({ target, type }) => target !== panel || type === 'childList')) turn()
 		})
 
 		observer.observe(panel)
@@ -306,6 +361,8 @@ export function usePanelFit({ enabled, dragged, getCeiling, transition }: PanelF
 			// gesture has already written its own by now, and clearing here would drop
 			// the panel to its content mid-gesture.
 			travel?.stop()
+
+			content.disconnect()
 
 			observer.disconnect()
 

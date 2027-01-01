@@ -1,6 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 import { useImperativeHandle } from 'react'
 import { describe, expect, it } from 'vitest'
+import type { PanelFitOptions } from '../../hooks/use-panel-fit'
 import { usePanelFit } from '../../hooks/use-panel-fit'
 import type { PanelCeiling } from '../../hooks/use-panel-resize'
 import type { MotionHeightHost } from '../../primitives/motion/context'
@@ -31,6 +32,7 @@ type ProbeProps = {
 	enabled?: boolean
 	dragged?: boolean
 	getCeiling?: PanelCeiling
+	transition?: PanelFitOptions['transition']
 	/** Gets the host that the content of the panel tells of its motions. */
 	ref?: Ref<MotionHeightHost>
 	children?: ReactNode
@@ -40,10 +42,11 @@ function Probe({
 	enabled = true,
 	dragged = false,
 	getCeiling = CEILING,
+	transition = TRAVEL,
 	ref,
 	children,
 }: ProbeProps) {
-	const fit = usePanelFit({ enabled, dragged, getCeiling, transition: TRAVEL })
+	const fit = usePanelFit({ enabled, dragged, getCeiling, transition })
 
 	useImperativeHandle(ref, () => fit.host, [fit.host])
 
@@ -259,6 +262,94 @@ describe('usePanelFit (real browser)', () => {
 		)
 
 		expect(panel()).toHaveAttribute('data-full')
+	})
+
+	describe('content that changes during a travel', () => {
+		const readHeight = () => panel().getBoundingClientRect().height
+
+		/** The height that the travel gives the panel, and `NaN` while no travel runs. */
+		const readPin = () => Number.parseFloat(panel().style.height)
+
+		it('turns the panel around at once, and leaves no pin', async () => {
+			await renderRested()
+
+			content().style.height = '500px'
+
+			const turn = await sampleUntil(readPin, (height) => height > 150)
+
+			content().style.height = '50px'
+
+			const heights: number[] = []
+
+			await sampleUntil(
+				() => {
+					heights.push(readHeight())
+
+					return panel().style.height
+				},
+				(pin) => pin === '',
+			)
+
+			// One frame can pass between the last read and the change.
+			expect(Math.max(...heights)).toBeLessThan(turn + 100)
+
+			expect(hasIntermediate(heights, 50, turn)).toBe(true)
+
+			expect(heights.at(-1)).toBe(50)
+		})
+
+		it('goes on to the height of rows that came during the travel', async () => {
+			await renderRested({ children: <div data-testid="content" /> })
+
+			const addRow = () => {
+				const row = document.createElement('div')
+
+				row.style.height = '100px'
+
+				content().append(row)
+			}
+
+			addRow()
+
+			await sampleUntil(readPin, (height) => height > 20)
+
+			addRow()
+
+			// The travel passes the height of one row with no stop, so the pin stays.
+			await sampleUntil(readHeight, (height) => {
+				expect(panel().style.height).not.toBe('')
+
+				return height > 110
+			})
+
+			await waitFor(() => expect(panel().style.height).toBe(''))
+
+			expect(readHeight()).toBe(200)
+		})
+
+		it('keeps its speed to a height that is further the same way', async () => {
+			// Slow, so the speed of a start from rest is far from that of the travel.
+			await renderRested({ transition: { type: 'spring', stiffness: 4, damping: 4 } })
+
+			/** The mean speed over a few frames, in pixels per second. */
+			const readSpeed = async () => {
+				const from = { height: readHeight(), time: performance.now() }
+
+				await frames(4)
+
+				return ((readHeight() - from.height) * 1000) / (performance.now() - from.time)
+			}
+
+			content().style.height = '1100px'
+
+			await sampleUntil(readPin, (height) => height > 400)
+
+			const speed = await readSpeed()
+
+			content().style.height = '2100px'
+
+			expect(await readSpeed()).toBeGreaterThan(speed * 0.7)
+		})
 	})
 
 	describe('content that moves its own height', () => {

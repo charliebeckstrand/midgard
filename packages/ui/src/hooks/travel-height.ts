@@ -1,6 +1,7 @@
 'use client'
 
-import type { AnimationPlaybackControls, ValueAnimationTransition } from 'motion'
+import type { ValueAnimationTransition } from 'motion'
+import type { NumberAnimation } from '../utilities/animate-number'
 import { animateNumber } from '../utilities/animate-number'
 
 /**
@@ -38,7 +39,7 @@ export function travelHeight(
 	to: number,
 	transition: ValueAnimationTransition<number>,
 	onSettle?: () => void,
-): AnimationPlaybackControls {
+): NumberAnimation {
 	element.style.height = `${from}px`
 
 	return animateNumber(from, to, {
