@@ -105,6 +105,49 @@ describe('a category tone and stripes', () => {
 	})
 })
 
+describe('a raw CSS color', () => {
+	const resolvePaint = (category: Omit<MapCategory, 'value'>) =>
+		resolveCategories(FIXTURE_ROWS, 'zone', [{ value: 'East', ...category } as MapCategory])[0]
+			?.paint
+
+	it('paints the region and its swatch in the color', () => {
+		const paint = resolvePaint({ color: '#ffcc00' })
+
+		if (!paint) throw new Error('expected a paint')
+
+		expect(paint).toEqual({ kind: 'value', color: '#ffcc00' })
+
+		expect(paintFill(paint)).toBeUndefined()
+
+		expect(paintSwatch(paint)).toEqual({ shape: 'rect', color: '#ffcc00' })
+	})
+
+	it('mixes the soft tone with white and the tint with transparent', () => {
+		expect(resolvePaint({ color: '#ffcc00', tone: 'soft' })).toEqual({
+			kind: 'value',
+			color: 'color-mix(in oklab, #ffcc00 45%, white)',
+			label: k.soft.blue.label,
+		})
+
+		expect(resolvePaint({ color: '#ffcc00', tone: 'tint' })).toEqual({
+			kind: 'value',
+			color: 'color-mix(in oklab, #ffcc00 35%, transparent)',
+			label: k.tint.blue.label,
+		})
+	})
+
+	it('reads a name of Object.prototype as a color, not as a slot', () => {
+		expect(resolvePaint({ color: 'toString' })).toEqual({ kind: 'value', color: 'toString' })
+	})
+
+	it('takes no raw color in stripes', () => {
+		// @ts-expect-error The stripes are two palette slots.
+		const striped: MapCategory = { value: 'East', color: '#ffcc00', stripes: 'red' }
+
+		expect(striped.stripes).toBe('red')
+	})
+})
+
 describe('paletteSlot', () => {
 	it('walks the fixed order and wraps past the eighth slot', () => {
 		expect(paletteSlot(0)).toBe('blue')

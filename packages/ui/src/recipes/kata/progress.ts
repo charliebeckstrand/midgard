@@ -5,8 +5,8 @@
  * `bar.layered`, holds its fills in `bar.fills`, and draws each mark with
  * `bar.mark`. The `gauge` slot holds `base`, `label`,
  * and `track`, the parts of the gauge. Its colors are the `zu.meter` shades,
- * which Sparkline also reads. The bar fill reads the `bg` row, and the gauge
- * ring reads the `stroke` row. The track and the label of the gauge use fixed
+ * which Sparkline also reads. The bar fill reads the `bg` row, or a raw CSS
+ * color of the consumer, and the gauge ring reads the `stroke` row. The track and the label of the gauge use fixed
  * tokens.
  */
 
@@ -36,6 +36,8 @@ const fill = {
 		violet: meter.violet.bg,
 		sky: meter.sky.bg,
 		orange: meter.orange.bg,
+		/** A raw CSS color, which the component sets inline. The fill reads it in a class, so the forced-colors fill still wins. */
+		raw: 'bg-(--progress-fill)',
 	},
 }
 

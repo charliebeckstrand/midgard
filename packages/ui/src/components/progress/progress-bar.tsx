@@ -1,6 +1,6 @@
 'use client'
 
-import type { ComponentProps } from 'react'
+import type { CSSProperties, ComponentProps } from 'react'
 import { useId } from 'react'
 import { cn } from '../../core/cn'
 import { useAriaIds } from '../../hooks/use-aria-ids'
@@ -19,14 +19,32 @@ import { resolveSteps, stepLevel, stepShare, stepTransition } from './progress-s
 import { useProgressStepStart } from './use-progress-step-start'
 
 /** The palette color of a fill or a segment. */
-export type ProgressColor = NonNullable<ProgressBarFillVariants['color']>
+export type ProgressColor = keyof typeof k.color
+
+/**
+ * The color of a fill: a palette color through its class, and each other string
+ * as a raw CSS color through the custom property that the `raw` class reads.
+ */
+function fillColor(color: ProgressBarProps['color']): {
+	color: ProgressBarFillVariants['color']
+	style: CSSProperties | undefined
+} {
+	return color === undefined || isProgressColor(color)
+		? { color, style: undefined }
+		: { color: 'raw', style: { '--progress-fill': color } as CSSProperties }
+}
+
+/** Whether a color names a color of the palette, not a raw CSS color. */
+function isProgressColor(color: string): color is ProgressColor {
+	return Object.hasOwn(k.color, color)
+}
 
 /** One part of a {@link ProgressBar} with `segments`. */
 export type ProgressSegment = {
 	/** The size of the segment, in the units of `max`. */
 	value: number
-	/** The palette color of the segment. */
-	color: ProgressColor
+	/** The color of the segment: a palette color, or a raw CSS color such as the hex of a party. */
+	color: ProgressColor | (string & {})
 	/**
 	 * The name of the segment, unique in its bar. The description of the bar
 	 * reads it with its value.
@@ -90,11 +108,12 @@ export type ProgressBarProps = AccessibleName &
 		/** The density step of the track height. Omit it to take the step of the nearest density scope. */
 		size?: ProgressTrackVariants['size']
 		/**
-		 * The palette color of the fill.
+		 * The color of the fill: a palette color, or a raw CSS color such as the
+		 * hex of a party.
 		 *
 		 * @defaultValue 'zinc'
 		 */
-		color?: ProgressColor
+		color?: ProgressColor | (string & {})
 		/** Lines across the bar at given values, such as a majority. */
 		marks?: ProgressMark[]
 	} & (
@@ -187,6 +206,8 @@ export function ProgressBar({
 
 	const percent = determinate ? clamp(pct(value, 0, max), 0, 100) : 0
 
+	const fill = fillColor(color)
+
 	return (
 		<div
 			data-slot="progress-bar"
@@ -202,7 +223,8 @@ export function ProgressBar({
 				// The `m` fill animates with the features that a `MotionRoot` loads.
 				<MotionRoot>
 					<m.div
-						className={k({ color }).bar.fill}
+						className={k({ color: fill.color }).bar.fill}
+						style={fill.style}
 						initial={false}
 						animate={{ width: `${percent}%` }}
 						transition={still ? k.still : k.spring}
@@ -210,7 +232,10 @@ export function ProgressBar({
 				</MotionRoot>
 			) : (
 				// A CSS animation runs the sweep, from the inline start to the inline end.
-				<div className={cn(k({ color }).bar.fill, k().bar.indeterminate)} />
+				<div
+					className={cn(k({ color: fill.color }).bar.fill, k().bar.indeterminate)}
+					style={fill.style}
+				/>
 			)}
 		</div>
 	)
@@ -325,9 +350,11 @@ function Fills({
 	parts: ProgressSegment[]
 	indeterminate: boolean
 	max: number
-	color: ProgressColor | undefined
+	color: ProgressBarProps['color']
 	still: boolean
 }) {
+	const fill = fillColor(color)
+
 	// A bar with steps has one part: its value.
 	if (steps && parts[0]) {
 		return (
@@ -345,7 +372,10 @@ function Fills({
 	return (
 		<div className={k().bar.fills}>
 			{indeterminate ? (
-				<div className={cn(k({ color }).bar.fill, k().bar.indeterminate)} />
+				<div
+					className={cn(k({ color: fill.color }).bar.fill, k().bar.indeterminate)}
+					style={fill.style}
+				/>
 			) : (
 				<Segments parts={parts} max={max} still={still} />
 			)}
@@ -368,10 +398,12 @@ function Steps({
 	level: number
 	count: number
 	rounded: boolean
-	color: ProgressColor | undefined
+	color: ProgressBarProps['color']
 	still: boolean
 }) {
 	const from = useProgressStepStart(level)
+
+	const fill = fillColor(color)
 
 	return (
 		// The `m` fills animate with the features that a `MotionRoot` loads.
@@ -381,7 +413,8 @@ function Steps({
 				// biome-ignore lint/suspicious/noArrayIndexKey: the index is the step.
 				<div key={index} className={cn(k().bar.step, rounded && k().bar.stepRounded)}>
 					<m.div
-						className={cn(k({ color }).bar.fill, k().bar.segment)}
+						className={cn(k({ color: fill.color }).bar.fill, k().bar.segment)}
+						style={fill.style}
 						initial={false}
 						animate={{ width: `${stepShare(index, level) * 100}%` }}
 						transition={stepTransition(index, from, level, still)}
@@ -445,17 +478,22 @@ function Segments({
 	// With no free track, the spacer would add one more gap between the two stacks.
 	const full = parts.reduce((sum, part) => sum + share(part), 0) >= 100
 
-	const segment = (part: ProgressSegment) => (
-		<m.div
-			// The label names the segment, so a segment that changes value keeps its node.
-			key={`${part.from ?? 'start'}:${part.label}`}
-			data-from={part.from ?? 'start'}
-			className={cn(k({ color: part.color }).bar.fill, k().bar.segment)}
-			initial={false}
-			animate={{ flexBasis: `${share(part)}%` }}
-			transition={still ? k.still : k.spring}
-		/>
-	)
+	const segment = (part: ProgressSegment) => {
+		const fill = fillColor(part.color)
+
+		return (
+			<m.div
+				// The label names the segment, so a segment that changes value keeps its node.
+				key={`${part.from ?? 'start'}:${part.label}`}
+				data-from={part.from ?? 'start'}
+				className={cn(k({ color: fill.color }).bar.fill, k().bar.segment)}
+				style={fill.style}
+				initial={false}
+				animate={{ flexBasis: `${share(part)}%` }}
+				transition={still ? k.still : k.spring}
+			/>
+		)
+	}
 
 	return (
 		// The `m` segments animate with the features that a `MotionRoot` loads.

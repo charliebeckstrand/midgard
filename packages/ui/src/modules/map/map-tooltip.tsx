@@ -11,7 +11,7 @@ import type { MapNumberFormat } from './engine/map-overlay/readout'
 import { markReadout } from './engine/map-overlay/readout'
 import { targetParts } from './engine/map-overlay/selection'
 import type { MapCategoryMeta } from './engine/map-region/category'
-import { activeCategory, paintSwatch } from './engine/map-region/category'
+import { activeCategory, colorPaint, paintSwatch } from './engine/map-region/category'
 import type { MapRegionDetail } from './engine/map-region/data'
 import type { MapSwatchKey } from './engine/types'
 import { MapSwatch } from './map-swatch'
@@ -295,8 +295,10 @@ export function MapTooltip(props: MapTooltipProps) {
 									// the values align.
 									swatch={
 										<MapSwatch
+											{...(line.color
+												? paintSwatch(colorPaint(line.color))
+												: { className: 'invisible' })}
 											shape="dot"
-											className={line.color ? seriesSwatchClass(line.color) : 'invisible'}
 											size="sm"
 										/>
 									}

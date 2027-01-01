@@ -16,7 +16,12 @@ const INK: Record<PartySlot, string> = {
 	zinc: 'text-zinc-500',
 }
 
-/** The text color of the slot of a party. */
-export function partyInk(slot: PartySlot): string {
-	return INK[slot]
+/** The light step of a `light-dark(…)` color. */
+const LIGHT_STEP = /^light-dark\((#[0-9a-f]+),/i
+
+/** The text color of a party: the light step of its slot, or of its raw color. */
+export function partyInk(color: string): string {
+	return Object.hasOwn(INK, color)
+		? INK[color as PartySlot]
+		: `text-[${LIGHT_STEP.exec(color)?.[1] ?? color}]`
 }

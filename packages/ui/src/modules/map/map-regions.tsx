@@ -294,7 +294,7 @@ const MapRegionsBase = memo(function MapRegionsBase({
 })
 
 /**
- * The region paths, every feature filled by its category's slot color. The
+ * The region paths, every feature filled by the color of its category. The
  * neutral no-data fill stands where nothing matches, or the category is toggled
  * off. A hole in a map reads broken, unlike a missing bar. Regions are their own
  * hit targets: browser SVG hit testing is the point-in-polygon test, so pointing
