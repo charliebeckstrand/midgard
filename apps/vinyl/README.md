@@ -41,6 +41,7 @@ It then has the name of the folder or of the artist in the title (`src/hooks/use
 The server keeps the lists for its owner in memory for three hours, so the page does not wait for Discogs (`src/server/collection.ts`).
 The browser then reads them again when the page opens, and a change on Discogs then shows a moment after the page.
 If two tabs refresh the same list at the same time, one server process can use one Discogs read for both.
+While the server has a list, a page that loads during that read, or after one that failed, gets that list and does not wait.
 Each edit makes the server drop the lists, so the next page after it waits for Discogs.
 The browser reads the lists again each 30 minutes, because the terms of Discogs let no page show data that is older than six hours.
 

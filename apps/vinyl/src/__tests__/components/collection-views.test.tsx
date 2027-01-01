@@ -8,6 +8,7 @@ import { readCookie, writeCookie } from 'ui/core'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { Collection } from '../../components/collection'
+import { PhoneList } from '../../components/collection/phone-list'
 import {
 	CollectionSettingsProvider,
 	CoverSizeField,
@@ -795,6 +796,31 @@ it('keeps a distant phone record reachable and draws its cover only near the scr
 	expect(last.querySelector('img')).toBeNull()
 
 	expect(last).toHaveFocus()
+})
+
+it('keeps the phone rows in view and their covers when a record before them goes', () => {
+	const visit = onPhone()
+	const records = Array.from({ length: 48 }, (_, index) => ({
+		...rainbows,
+		id: String(index),
+		title: `Album ${index}`,
+	}))
+	const list = (shown: typeof records) => (
+		<CollectionSettingsProvider cookie={undefined}>
+			<PhoneList records={shown} onOpen={vi.fn()} />
+		</CollectionSettingsProvider>
+	)
+	const { rerender } = render(list(records))
+	const row = screen.getByRole('button', { name: /Album 20,/ })
+	visit(row, true)
+	const cover = row.querySelector('img')
+
+	expect(cover).not.toBeNull()
+	rerender(list(records.slice(1)))
+
+	expect(screen.getByRole('button', { name: /Album 20,/ })).toBe(row)
+
+	expect(row.querySelector('img')).toBe(cover)
 })
 
 it.each([true, false])(

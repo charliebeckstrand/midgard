@@ -144,31 +144,41 @@ it('reads again after a read that fails', async () => {
 	expect(await get('a')).toBe('up')
 })
 
-it('shares a refresh with a read of the same key and keeps the other keys', async () => {
-	const read = vi.fn(async (key: string) => key)
+it('gives the last answer to a reader while a refresh runs, and then the new one', async () => {
+	const read = vi.fn<() => Promise<string>>().mockResolvedValueOnce('old')
 
 	const get = remember(1000, read)
-
-	await get('b')
 
 	const first = get('a')
 
 	expect(get('a', 'refresh')).toBe(first)
 
+	let finish = (_answer: string) => {}
+
+	read.mockReturnValueOnce(
+		new Promise((resolve) => {
+			finish = resolve
+		}),
+	)
+
 	await first
 
-	const next = get('a', 'refresh')
+	const refresh = get('a', 'refresh')
 
-	expect(next).not.toBe(first)
+	expect(await get('a')).toBe('old')
 
-	expect(get('a')).toBe(next)
+	expect(get('a', 'refresh')).toBe(refresh)
 
-	await get('b')
+	finish('new')
 
-	expect(read.mock.calls.map(([key]) => key)).toEqual(['b', 'a', 'a'])
+	expect(await refresh).toBe('new')
+
+	expect(get('a')).toBe(refresh)
+
+	expect(read).toHaveBeenCalledTimes(2)
 })
 
-it('lets the next reader try again after a shared refresh fails', async () => {
+it('keeps the last answer after a refresh that fails, and refreshes again', async () => {
 	const read = vi.fn<() => Promise<string>>().mockResolvedValue('up')
 
 	const get = remember(1000, read)
@@ -185,5 +195,55 @@ it('lets the next reader try again after a shared refresh fails', async () => {
 
 	expect(await get('a')).toBe('up')
 
+	expect(read).toHaveBeenCalledTimes(2)
+
+	await get('a', 'refresh')
+
 	expect(read).toHaveBeenCalledTimes(3)
+})
+
+it('keeps the last answer when the last reader of a refresh leaves', async () => {
+	const read = vi.fn(async () => 'answer')
+
+	const get = remember(1000, read)
+
+	const first = get('a')
+
+	await first
+
+	const reader = new AbortController()
+
+	const refresh = get('a', 'refresh', reader.signal)
+
+	reader.abort()
+
+	await expect(refresh).rejects.toBe(reader.signal.reason)
+
+	expect(get('a')).toBe(first)
+
+	expect(read).toHaveBeenCalledTimes(2)
+})
+
+it('drops the last answer and the refresh in progress when it forgets', async () => {
+	const read = vi
+		.fn<() => Promise<string>>()
+		.mockResolvedValueOnce('old')
+		.mockResolvedValueOnce('before')
+		.mockResolvedValue('after')
+
+	const get = remember(1000, read)
+
+	await get('a')
+
+	const refresh = get('a', 'refresh')
+
+	get.forget()
+
+	const next = get('a')
+
+	expect(await refresh).toBe('before')
+
+	expect(await next).toBe('after')
+
+	expect(get('a')).toBe(next)
 })

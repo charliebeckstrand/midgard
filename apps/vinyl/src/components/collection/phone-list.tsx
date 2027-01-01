@@ -32,7 +32,9 @@ export function PhoneList(props: PhoneListProps) {
 				const start = group * GROUP
 				return (
 					<Rows
-						key={props.records[start]?.id}
+						// A record that comes or goes moves the others between the groups. With the id of a record
+						// as the key, each later group would mount again and be empty until it is seen near the screen.
+						key={start}
 						{...props}
 						isEager={isEager}
 						settings={settings}

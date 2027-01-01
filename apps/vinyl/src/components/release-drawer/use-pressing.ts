@@ -24,26 +24,9 @@ function joinPressings(full: Album, album: Album, chosen: Pressing | undefined):
 
 /** The first owned pressing in match order, or the first match when the reader owns none. */
 function preferredPressing(matches: readonly Pressing[], held: readonly VinylRecord[] | undefined) {
-	const first = matches[0]
+	const owned = new Set(held?.map(({ releaseId }) => releaseId))
 
-	if (matches.length < 2 || !held?.length) return first
-
-	// Build the set from the shorter list. An album can have more pressings than a small collection.
-	if (held.length < matches.length) {
-		const owned = new Set(held.map((record) => record.releaseId))
-
-		return matches.find(({ id }) => owned.has(id)) ?? first
-	}
-
-	const missing = new Set(matches.map(({ id }) => id))
-
-	for (const { releaseId } of held) {
-		if (releaseId === first?.id) return first
-
-		missing.delete(releaseId)
-	}
-
-	return matches.find(({ id }) => !missing.has(id)) ?? first
+	return matches.find(({ id }) => owned.has(id)) ?? matches[0]
 }
 
 /**

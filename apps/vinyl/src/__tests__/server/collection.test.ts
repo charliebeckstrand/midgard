@@ -178,6 +178,32 @@ describe('the lists that the server keeps for the owner', () => {
 		expect(readRecords).toHaveBeenCalledTimes(2)
 	})
 
+	it('open a page while a refresh waits for Discogs, and after one that fails', async () => {
+		await collection.readOwnCollection('ada')
+
+		let fail = (_error: Error) => {}
+
+		vi.mocked(readRecords).mockReturnValueOnce(
+			new Promise((_, reject) => {
+				fail = reject
+			}),
+		)
+
+		const refresh = collection.refreshRecords()
+
+		const lists = { records: { data: [record] }, folders: { data: FOLDERS } }
+
+		expect(await collection.readOwnCollection('ada')).toMatchObject(lists)
+
+		fail(new Error('down'))
+
+		await expect(refresh).rejects.toThrow('down')
+
+		expect(await collection.readOwnCollection('ada')).toMatchObject(lists)
+
+		expect(readRecords).toHaveBeenCalledTimes(2)
+	})
+
 	it('are those of the last read of the browser, after which no page reads them again', async () => {
 		await collection.readOwnCollection('ada')
 
