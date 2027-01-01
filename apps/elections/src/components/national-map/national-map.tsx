@@ -100,6 +100,14 @@ function AtlasMap({
 
 	// A region with no race of the office has no row, so the map disables it.
 	const raced = new Set(rows.map((row) => row.id))
+	const isRegionDisabled = (id: string) => !raced.has(id)
+
+	// The keyboard cursor can reach a region even when it cannot open the Drawer.
+	const regionLabel = (feature: MapFeature) => {
+		const name = String(feature.properties?.name ?? feature.id ?? '')
+
+		return isRegionDisabled(String(feature.id)) ? `${name}, no ${contest.label} race` : name
+	}
 
 	const { region: level, codes } = COUNTRIES[election.country]
 
@@ -122,7 +130,8 @@ function AtlasMap({
 					regionKey="id"
 					selectedRegions={step ? [step.region.id] : []}
 					onRegionClick={openRegion}
-					isRegionDisabled={(id: string) => !raced.has(id)}
+					isRegionDisabled={isRegionDisabled}
+					regionLabel={regionLabel}
 					data={rows}
 					categoryKey="winner"
 					colorName="Winner"

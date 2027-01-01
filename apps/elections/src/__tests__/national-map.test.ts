@@ -182,6 +182,40 @@ describe('NationalMap', () => {
 		expect(frame?.style.maxWidth).toMatch(/^calc\((13rem \+ )?646\.\d+px( \+ 13rem)?\)$/)
 	})
 
+	it('announces a state with no Senate race and opens a race with no votes', async () => {
+		stubBox(1000, 625)
+		window.history.replaceState(null, '', '/2026/us/midterms/senate')
+
+		const entries = readEntries('us', contest, US_READER.readNationalRace(87528, senate, []))
+		const rows = [{ id: '44', winner: null, detail: [{ value: '0%', label: 'reporting' }] }]
+
+		render(nationalMap({ election, contest, rows, closest: [] }, [{ contest, entries }]))
+
+		const plot = await screen.findByRole('img', { name: '2026 Senate results by state' })
+
+		// End moves to Rhode Island. Connecticut is the next state to its left.
+		fireEvent.keyDown(plot, { key: 'End' })
+
+		await waitFor(() =>
+			expect(screen.getByRole('status')).toHaveTextContent('Rhode Island, 0% reporting'),
+		)
+
+		fireEvent.keyDown(plot, { key: 'ArrowLeft' })
+
+		await waitFor(() =>
+			expect(screen.getByRole('status')).toHaveTextContent('Connecticut, no Senate race'),
+		)
+
+		fireEvent.keyDown(plot, { key: 'Enter' })
+
+		expect(window.location.search).toBe('')
+
+		fireEvent.keyDown(plot, { key: 'End' })
+		fireEvent.keyDown(plot, { key: 'Enter' })
+
+		expect(window.location.search).toBe('?region=ri&office=senate')
+	})
+
 	it('shows no zoom buttons, and the keys still zoom', async () => {
 		render(
 			nationalMap({
