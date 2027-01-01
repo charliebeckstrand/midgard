@@ -194,6 +194,7 @@ The limit of Discogs holds, so an edit of more than about 40 records takes longe
 
 The collection has no tracks.
 The drawer of a record reads its pressing from the catalog, and the server keeps the answer for an hour.
+If the read fails, a message takes the place of the tracks, and Retry reads them again.
 When a pressing lists no tracks, the drawer shows the tracks of its master on Discogs, if it has one.
 The server keeps these tracks for an hour from the start of the master read.
 Other pressings of the same master can use that read, but they do not extend the hour.
@@ -248,6 +249,7 @@ A request in the background starts only when no reader waits.
 It leaves 10 requests of each minute free, so a record or a page still opens during an edit of many records.
 A second instance of the app would have a limit of its own, so the app must run as one instance.
 When Discogs is busy, the browser asks again every few seconds, and the search says so.
+After the last try, the search has a row that asks again.
 
 A person writes each field of Discogs, so `discogs-reader.ts` checks each one and leaves out a field that does not match.
 It also takes the number out of a name such as `Harbor (2)`.

@@ -56,7 +56,9 @@ const makeTracks = (count: number): Track[] =>
 	}))
 
 const setup = (count: number) =>
-	render(<ReadTracks tracks={makeTracks(count)} isError={false} failureCount={0} />)
+	render(
+		<ReadTracks tracks={makeTracks(count)} isError={false} failureCount={0} retry={() => {}} />,
+	)
 
 /** The names of the tracks that show, in their order. */
 const shown = () =>
@@ -136,7 +138,7 @@ it('leaves one full line for the button', () => {
 it('fits other tracks in a cover of the same size', () => {
 	const { rerender } = setup(12)
 
-	rerender(<ReadTracks tracks={makeTracks(10)} isError={false} failureCount={0} />)
+	rerender(<ReadTracks tracks={makeTracks(10)} isError={false} failureCount={0} retry={() => {}} />)
 
 	expect(shown()).toEqual(names(10))
 })
@@ -192,7 +194,7 @@ it('has the height of the cover, with and without the button', () => {
 
 	expect(readClasses()).toEqual(expect.arrayContaining([height, '-mb-1']))
 
-	rerender(<ReadTracks tracks={makeTracks(12)} isError={false} failureCount={0} />)
+	rerender(<ReadTracks tracks={makeTracks(12)} isError={false} failureCount={0} retry={() => {}} />)
 
 	expect(readClasses()).toEqual(expect.arrayContaining([height, 'pb-8', '-mb-8']))
 })
@@ -217,7 +219,7 @@ it.each(['a wide screen', 'a phone'])('gives each length one column on %s', (dev
 
 	const tracks = makeTracks(12).map((track, index) => ({ ...track, seconds: lengths.get(index) }))
 
-	render(<ReadTracks tracks={tracks} isError={false} failureCount={0} />)
+	render(<ReadTracks tracks={tracks} isError={false} failureCount={0} retry={() => {}} />)
 
 	if (device === 'a wide screen') fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
 

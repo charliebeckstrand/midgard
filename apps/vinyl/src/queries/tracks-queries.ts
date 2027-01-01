@@ -11,6 +11,8 @@ export type TracksRead = {
 	tracks: readonly Track[] | undefined
 	isError: boolean
 	failureCount: number
+	/** Reads the tracks again after a failure. */
+	retry: () => void
 }
 
 /** The tracks of a record of the page. A visitor reads them through the shared collection, because the catalog answers only its owner. */
@@ -26,7 +28,12 @@ export function useRecordTracks({ id, releaseId }: VinylRecord): TracksRead {
 		enabled: sharedId !== undefined,
 	})
 
-	const { isError, failureCount } = sharedId === undefined ? release : shared
+	const { isError, failureCount, refetch } = sharedId === undefined ? release : shared
 
-	return { tracks: shared.data ?? release.data?.tracks, isError, failureCount }
+	return {
+		tracks: shared.data ?? release.data?.tracks,
+		isError,
+		failureCount,
+		retry: () => void refetch(),
+	}
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import { Library, ScanBarcode } from 'lucide-react'
+import { Library, RotateCw, ScanBarcode } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { CommandPaletteItem, CommandPaletteLabel, CommandPaletteNote } from 'ui/command-palette'
 import { Icon } from 'ui/icon'
@@ -48,13 +48,26 @@ function AlbumRows({ query, asked, onPick, onScan }: CatalogRowsProps) {
 	// word. They take no press, because Enter would act on the last text.
 	const stale = query.trim() !== asked || search.isPlaceholderData
 
-	if (search.failureCount > 0) {
+	if (search.isError) {
 		return (
-			<SearchNote
-				title="Discogs is busy."
-				detail={search.isError ? 'Try again later.' : 'Trying again in a few seconds.'}
-			/>
+			<>
+				<SearchNote title="Couldn't search Discogs." />
+
+				<CommandPaletteItem
+					disabled={stale}
+					closeOnAction={false}
+					onAction={() => void search.refetch()}
+				>
+					<Icon icon={<RotateCw />} />
+
+					<CommandPaletteLabel>Retry</CommandPaletteLabel>
+				</CommandPaletteItem>
+			</>
 		)
+	}
+
+	if (search.failureCount > 0) {
+		return <SearchNote title="Discogs is busy." detail="Trying again in a few seconds." />
 	}
 
 	if (search.data === undefined) {

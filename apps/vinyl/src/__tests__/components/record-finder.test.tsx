@@ -352,10 +352,13 @@ describe('the search', () => {
 		expect(row).toHaveAttribute('aria-disabled', 'true')
 	})
 
-	it('announces a catalog failure after a search that found albums', async ({ signal }) => {
+	it('announces a catalog failure after a search that found albums, and searches again on Retry', async ({
+		signal,
+	}) => {
 		vi.mocked(searchCatalog)
 			.mockResolvedValueOnce([makeAlbum()])
 			.mockRejectedValueOnce(new RequestError('Refused.', 422))
+			.mockResolvedValueOnce([makeAlbum({ title: 'Rumours' })])
 
 		setup()
 
@@ -365,10 +368,10 @@ describe('the search', () => {
 
 		typeAndSettle(field, 'rumours', signal)
 
-		await screen.findByRole('option', { name: /Discogs is busy/ })
+		const retry = await screen.findByRole('option', { name: 'Retry' })
 
 		expect(
-			await screen.findByText('Discogs is busy. Try again later.', {
+			await screen.findByText("Couldn't search Discogs.", {
 				selector: '[aria-live="polite"]',
 			}),
 		).toBeInTheDocument()
@@ -376,6 +379,12 @@ describe('the search', () => {
 		expect(field).toHaveValue('rumours')
 
 		expect(field).not.toBeInvalid()
+
+		fireEvent.click(retry)
+
+		expect(await screen.findByRole('option', { name: /Rumours/ })).toBeInTheDocument()
+
+		expect(searchCatalog).toHaveBeenCalledTimes(3)
 	})
 
 	it('announces a busy catalog and leaves the next search to the loading indicator', async ({
