@@ -5,17 +5,17 @@ export type Remembered<T> = {
 }
 
 /**
- * Gives a read that keeps each answer for `span` milliseconds, by its key. The
- * readers of one key at the same time wait for one read. A refresh replaces a
- * completed answer but joins a read in progress. A failed read does not stay.
+ * Readers of one key share a read until it ends, even after `span` milliseconds.
+ * The answer expires `span` milliseconds after the start of the read.
+ * A refresh replaces a completed answer. A failed read does not stay.
  * `forget` drops each answer, also that of a read that did not end.
  */
 export function remember<T>(span: number, read: (key: string) => Promise<T>): Remembered<T> {
 	const held = new Map<string, { since: number; answer: Promise<T>; pending: boolean }>()
 
 	const get = (key: string, mode?: 'refresh') => {
-		for (const [old, { since }] of held) {
-			if (Date.now() - since >= span) held.delete(old)
+		for (const [old, { since, pending }] of held) {
+			if (!pending && Date.now() - since >= span) held.delete(old)
 		}
 
 		const found = held.get(key)

@@ -112,6 +112,38 @@ it('shares a search in progress but reads the full text again after it ends', as
 	expect(ask).toHaveBeenCalledTimes(4)
 })
 
+it('shares a search that still waits for Discogs after ten seconds', async () => {
+	vi.useFakeTimers()
+
+	onTestFinished(() => void vi.useRealTimers())
+
+	const results = [result(1, 'Muse - Drones')]
+
+	ask.mockImplementationOnce(
+		() => new Promise((resolve) => setTimeout(() => resolve({ results }), 11_000)),
+	)
+
+	const first = catalog.searchAlbums('muse')
+
+	await vi.advanceTimersByTimeAsync(10_000)
+
+	const same = catalog.searchAlbums('muse')
+
+	const partial = catalog.searchAlbums('muse dron')
+
+	await vi.advanceTimersByTimeAsync(1000)
+
+	expect(searches().filter(({ q }) => q === 'muse')).toHaveLength(2)
+
+	const albums = await first
+
+	expect(albums.map(({ id }) => id)).toEqual(['10'])
+
+	expect(await same).toEqual(albums)
+
+	expect(await partial).toEqual(albums)
+})
+
 it('tries a failed shorter search again and keeps the answer as the reader types', async () => {
 	ask
 		.mockResolvedValueOnce({ results: [] })
