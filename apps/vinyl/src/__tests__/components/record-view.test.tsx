@@ -177,6 +177,22 @@ it('goes to the tracks of a record on a press, and lights it until the reader sc
 	expect(getLit()).toEqual([true, false])
 })
 
+it('lights the record at the top when the focus scrolls the list', () => {
+	render(view(['A1', 'C1']))
+
+	const scrollTo = layOut(950, 300)
+
+	press('Tracks of record 2')
+
+	scrollTo(700)
+
+	fireEvent.focusIn(screen.getByText('Song A1'))
+
+	scrollTo(0)
+
+	expect(getLit()).toEqual([true, false])
+})
+
 it('lights the record at the top when the reader stops the scroll to another one', () => {
 	render(view(['A1', 'C1']))
 
@@ -244,7 +260,8 @@ it('starts again at the first record with the tracks of another pressing', () =>
 	expect(getLit()).toEqual([true, false])
 })
 
-it('reads the record again when the list changes its height', () => {
+/** Reports a new size of each box that the page observes. */
+function stubResize() {
 	const resize: (() => void)[] = []
 
 	vi.stubGlobal(
@@ -262,6 +279,32 @@ it('reads the record again when the list changes its height', () => {
 		},
 	)
 
+	return () =>
+		act(() => {
+			for (const report of resize) report()
+		})
+}
+
+it('reads the record again when the list changes its height', () => {
+	const reportResize = stubResize()
+
+	render(view(['A1', 'C1']))
+
+	layOut(700, 800)(200)
+
+	expect(getLit()).toEqual([false, true])
+
+	// The scroll stays where it is, and the end of the list is no longer on the screen.
+	layOut(700, 300)
+
+	reportResize()
+
+	expect(getLit()).toEqual([true, false])
+})
+
+it('reads the record again when the tracks of the pressed one leave the screen', () => {
+	const reportResize = stubResize()
+
 	render(view(['A1', 'C1']))
 
 	const scrollTo = layOut(700, 1000)
@@ -276,9 +319,7 @@ it('reads the record again when the list changes its height', () => {
 	// The tracks of record 2 are no longer on the screen.
 	layOut(700, 300)
 
-	act(() => {
-		for (const report of resize) report()
-	})
+	reportResize()
 
 	expect(getLit()).toEqual([true, false])
 })

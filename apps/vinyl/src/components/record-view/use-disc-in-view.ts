@@ -11,8 +11,8 @@ const PASSED = 96
 const getStarts = (list: HTMLElement) =>
 	[...list.querySelectorAll<HTMLElement>('[data-disc]')].map(({ offsetTop }) => offsetTop)
 
-/** The input on the list that can scroll it. */
-const READER_INPUT = ['wheel', 'pointerdown', 'keydown'] as const
+/** The events of the reader on the list that can scroll it. A focus from outside the list scrolls it too. */
+const READER_INPUT = ['wheel', 'pointerdown', 'keydown', 'focusin'] as const
 
 /**
  * The index of the record that the reader has reached.
