@@ -177,9 +177,9 @@ describe('a shared page', () => {
 
 		fireEvent.click(cover)
 
-		vi.useRealTimers()
-
-		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+		await vi.waitFor(() =>
+			expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument(),
+		)
 
 		expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
 	})

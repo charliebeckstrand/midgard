@@ -5,7 +5,7 @@ import { startTransition } from 'react'
 import { RequestError } from 'shared/auth'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
 import { fetchFolders } from '../../api/folders-api'
 import { fetchRecords, removeRecords, saveRecord } from '../../api/records-api'
@@ -956,4 +956,89 @@ it('loads the first covers before the others', () => {
 		['lazy', null],
 		['lazy', null],
 	])
+})
+
+describe('before the cover lands', () => {
+	/** Opens the first record, and holds its cover. The result lands the cover. */
+	async function raise() {
+		const land = holdAnimations()
+
+		fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+
+		await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+		return land
+	}
+
+	it('puts the record in the address before its form', async () => {
+		setup()
+
+		const push = vi.spyOn(window.history, 'pushState')
+
+		await raise()
+
+		await pressMenu('Edit')
+
+		expect(push.mock.calls.map(([, , href]) => href)).toEqual([
+			'/?record=r1',
+			'/?record=r1&edit=true',
+		])
+	})
+
+	it('closes the record with a link to the page behind it', async () => {
+		window.history.replaceState(null, '', '/?artist=radiohead')
+
+		setup()
+
+		const land = await raise()
+
+		const viewer = screen.getByRole('dialog', { name: 'In Rainbows' })
+
+		fireEvent.click(within(viewer).getByRole('link', { name: 'Radiohead' }))
+
+		land()
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		expect(window.location.search).toBe('?artist=radiohead')
+	})
+})
+
+it('takes the last record out of the address when the user removes it', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup([rainbows])
+
+	await pressMenu('Remove')
+
+	const question = within(await screen.findByRole('alertdialog'))
+
+	fireEvent.click(question.getByRole('button', { name: 'Remove' }))
+
+	await waitFor(() => expect(window.location.search).toBe(''))
+})
+
+it('takes no step when the cover returns after Back', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	const { update } = setup()
+
+	await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	const push = vi.spyOn(window.history, 'pushState')
+
+	const land = holdAnimations()
+
+	window.history.replaceState(null, '', '/')
+
+	update()
+
+	// Forward, which the page does not render yet.
+	window.history.replaceState(null, '', '/?record=r1')
+
+	land()
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+	expect(push).not.toHaveBeenCalled()
 })

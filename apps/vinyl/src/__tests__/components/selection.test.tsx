@@ -277,9 +277,9 @@ describe.each([
 
 		hold(item('Kid A'), 50)
 
-		vi.useRealTimers()
-
-		expect(await screen.findByRole('dialog', { name: 'Kid A' })).toBeInTheDocument()
+		await vi.waitFor(() =>
+			expect(screen.getByRole('dialog', { name: 'Kid A' })).toBeInTheDocument(),
+		)
 	})
 
 	it.each([

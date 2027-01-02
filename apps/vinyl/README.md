@@ -72,6 +72,7 @@ A change of the open record alone leaves the wall or list in place, so the page 
 The address names a record that opens from the page, as `?record={id}`, so Back closes it (`src/components/collection/collection.tsx`).
 A step in the history stops the browser of a phone for some frames, so the address changes only after the cover lands and the record is out.
 On a close, it changes after the cover is back in its place.
+Edit is the exception: the form that it opens is in the address at once.
 With `&edit=true`, the form that edits the record is open over it, and Back closes the form first.
 A visitor of a shared collection gets the record alone.
 It can also name an artist, as `?artist={id}` with the id of Discogs, and then the page shows the records of that artist.

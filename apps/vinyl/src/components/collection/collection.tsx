@@ -111,6 +111,11 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 		address.openRecord(openId)
 	}
 
+	/** Takes the record out of the address, only when the viewer closed it. Back took its own step. */
+	const storeClose = () => {
+		if (ahead?.id === null) address.closeRecord()
+	}
+
 	const page = useRef<HTMLDivElement>(null)
 
 	const warning = failed.length > 0 && <RefreshWarning failed={failed} page={page} />
@@ -125,7 +130,8 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 					record={openId === null ? undefined : records.data.find((record) => record.id === openId)}
 					onClose={() => showAhead(null)}
 					onOpenComplete={storeOpen}
-					onCloseComplete={address.closeRecord}
+					onCloseComplete={storeClose}
+					onLoadError={address.closeRecord}
 					// A link in the viewer can name the page behind it, and is then no step while the cover flies.
 					onLeave={() => setAhead(undefined)}
 					editing={canEdit && params.has('edit')}
