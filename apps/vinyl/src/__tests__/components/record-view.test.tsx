@@ -137,7 +137,7 @@ it('lights the last record at the end of a list that cannot bring its tracks to 
 	expect(getLit()).toEqual([false, true])
 })
 
-it('goes to the tracks of a record on a press, and lights it until the list moves away', () => {
+it('goes to the tracks of a record on a press, and lights it until the reader scrolls', () => {
 	render(view(['A1', 'C1']))
 
 	// The list ends before the tracks of record 2 come to the top.
@@ -149,7 +149,7 @@ it('goes to the tracks of a record on a press, and lights it until the list move
 
 	press('Tracks of record 2')
 
-	expect(list?.scrollTop).toBe(700)
+	expect(list?.scrollTop).toBe(874)
 
 	expect(getLit()).toEqual([false, true])
 
@@ -167,9 +167,39 @@ it('goes to the tracks of a record on a press, and lights it until the list move
 
 	expect(getLit()).toEqual([false, true])
 
+	// A slow drag, 1 px in each event.
+	scrollTo(699)
+
+	expect(getLit()).toEqual([false, true])
+
 	scrollTo(600)
 
 	expect(getLit()).toEqual([true, false])
+})
+
+it('lights the record at the top when the reader stops the scroll to another one', () => {
+	render(view(['A1', 'C1']))
+
+	const scrollTo = layOut(950, 300)
+
+	const list = screen.getByRole('heading', { name: 'Record 1 of 2' }).parentElement?.parentElement
+
+	press('Tracks of record 2')
+
+	scrollTo(100)
+
+	fireEvent.wheel(list as HTMLElement)
+
+	scrollTo(101)
+
+	expect(getLit()).toEqual([true, false])
+
+	// The press starts a scroll again, and the last wheel does not count for it.
+	press('Tracks of record 2')
+
+	scrollTo(200)
+
+	expect(getLit()).toEqual([false, true])
 })
 
 it('keeps the space of the fade above the tracks that it goes to', () => {
@@ -234,13 +264,16 @@ it('reads the record again when the list changes its height', () => {
 
 	render(view(['A1', 'C1']))
 
-	const scrollTo = layOut(700, 800)
+	const scrollTo = layOut(700, 1000)
 
-	scrollTo(200)
+	press('Tracks of record 2')
+
+	// The list has nowhere to scroll, so the browser keeps it at the top.
+	scrollTo(0)
 
 	expect(getLit()).toEqual([false, true])
 
-	// The scroll stays where it is, and the end of the list is no longer on the screen.
+	// The tracks of record 2 are no longer on the screen.
 	layOut(700, 300)
 
 	act(() => {

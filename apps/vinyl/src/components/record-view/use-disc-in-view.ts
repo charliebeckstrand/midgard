@@ -11,6 +11,9 @@ const PASSED = 96
 const getStarts = (list: HTMLElement) =>
 	[...list.querySelectorAll<HTMLElement>('[data-disc]')].map(({ offsetTop }) => offsetTop)
 
+/** The input on the list that can scroll it. */
+const READER_INPUT = ['wheel', 'pointerdown', 'keydown'] as const
+
 /**
  * The index of the record that the reader has reached.
  *
@@ -36,8 +39,9 @@ function readReached(list: HTMLElement): number {
 
 /**
  * The record whose tracks the reader has in a list with the tracks of each record, and the way to
- * go to those of another one. A record that the reader goes to counts until the list moves away
- * from its tracks, because a list that ends, or that does not scroll, cannot bring them to the top.
+ * go to those of another one. A record that the reader goes to counts until the reader scrolls the
+ * list or the list changes its size, because a list that ends, or that does not scroll, cannot bring
+ * its tracks to the top.
  *
  * @param list - The scroll area, or `null` before it mounts. Each record in it is a `data-disc` with its index.
  * @param count - How many records the list has.
@@ -52,8 +56,8 @@ export function useDiscInView(
 
 	const [picked, setPicked] = useState<number | null>(null)
 
-	/** Where the scroll to the picked record ends, and how far the list is from there. */
-	const goal = useRef({ top: 0, distance: 0 })
+	/** Whether the next scroll is from the reader, and not from `goTo`. */
+	const readerScrolls = useRef(false)
 
 	const [shown, setShown] = useState(tracks)
 
@@ -67,22 +71,23 @@ export function useDiscInView(
 	useEffect(() => {
 		if (!list || count < 2) return
 
-		const read = () => setReached(readReached(list))
-
-		const handleScroll = () => {
-			read()
-
-			const { top, distance } = goal.current
-
-			const next = Math.abs(list.scrollTop - top)
-
-			// The scroll to the record comes nearer in each frame. Less than 1 px is a rounding.
-			if (next > distance + 1) setPicked(null)
-
-			goal.current.distance = next
+		const handleInput = () => {
+			readerScrolls.current = true
 		}
 
-		const observer = new ResizeObserver(read)
+		const handleScroll = () => {
+			setReached(readReached(list))
+
+			if (readerScrolls.current) setPicked(null)
+		}
+
+		const handleResize = () => {
+			setReached(readReached(list))
+
+			setPicked(null)
+		}
+
+		const observer = new ResizeObserver(handleResize)
 
 		observer.observe(list)
 
@@ -90,10 +95,14 @@ export function useDiscInView(
 
 		list.addEventListener('scroll', handleScroll, { passive: true })
 
+		for (const type of READER_INPUT) list.addEventListener(type, handleInput, { passive: true })
+
 		return () => {
 			observer.disconnect()
 
 			list.removeEventListener('scroll', handleScroll)
+
+			for (const type of READER_INPUT) list.removeEventListener(type, handleInput)
 		}
 	}, [list, count, tracks])
 
@@ -103,15 +112,12 @@ export function useDiscInView(
 		goTo: (index: number) => {
 			if (!list) return
 
-			const start = (getStarts(list)[index] ?? 0) - FADED
-
-			const top = Math.max(0, Math.min(start, list.scrollHeight - list.clientHeight))
-
-			goal.current = { top, distance: Math.abs(list.scrollTop - top) }
+			readerScrolls.current = false
 
 			setPicked(index)
 
-			list.scrollTop = top
+			// The browser stops at each end of the list.
+			list.scrollTop = (getStarts(list)[index] ?? 0) - FADED
 		},
 	}
 }
