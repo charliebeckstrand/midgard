@@ -296,7 +296,12 @@ it.each([
 		expect(under).toBeNear(0, 1)
 	}
 
-	if (!closes) await expect.poll(() => [read().hidden, read().text]).toEqual([0, 1])
+	if (!closes) {
+		// The edge comes out while the photo goes back, and does not wait for its end.
+		expect(moves.at(-1)?.hidden).toBeLessThan(held.hidden / 2)
+
+		await expect.poll(() => [read().hidden, read().text]).toEqual([0, 1])
+	}
 })
 
 it('holds the move that makes room for an aside from the close on, and ends it on a reopen', async () => {
