@@ -99,7 +99,7 @@ A narrow trail gives way from the left, as the trails of Places and Elections do
 
 The menu has Standard (a new solo seed) and Vs CPU (a new seed against the CPU).
 Under a divider, the menu has Sign in.
-For a signed-in reader, it has Verify email until the email is verified, then Stats, Account, and Sign out.
+For a signed-in reader, it has Verify email until the email is verified, then Account, Stats, and Sign out.
 Account opens `/account`, the account page of [`shared`](../../packages/shared/README.md).
 The item of the route of the page is extra bold (`aria-current`): Vs CPU on a run against the CPU, and Standard else.
 
@@ -217,7 +217,7 @@ The contract with the gateway is in [asgard `.claude/docs/midgard.md`](https://g
 
 ## Stats
 
-Stats in the header menu, above Account, opens a dialog with the stats of a signed-in reader, one tab for each mode (Standard and Vs CPU): the runs played, the best and the average score, and a bar chart of the runs on each score from 1 to 20.
+Stats in the header menu, under Account, opens a dialog with the stats of a signed-in reader, one tab for each mode (Standard and Vs CPU): the runs played, the best and the average score, and a bar chart of the runs on each score from 1 to 20.
 The first number always has an empty slot, so no run scores 0.
 The dialog opens on the tab of the mode of the page, so a run against the CPU opens it on Vs CPU.
 A switch of tab slides to the next mode.

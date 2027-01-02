@@ -37,10 +37,9 @@ export type NumbersMenuProps = {
  * The menu at the right of the header. Standard starts the solo run of a new
  * seed, and Vs CPU starts the run of a new seed against the CPU. Under a
  * divider are the items of the account: a reader with no session gets Sign in,
- * and a
- * signed-in reader gets Verify email (until the email is verified), Stats,
- * which opens the stats of the reader on the tab of the route of the page,
- * Account, which opens the account page, and Sign out.
+ * and a signed-in reader gets Verify email (until the email is verified),
+ * Account, which opens the account page, Stats, which opens the stats of the
+ * reader on the tab of the route of the page, and Sign out.
  *
  * A plain click on Standard or Vs CPU goes to the address of a new seed at
  * once, with no redirect (`useNewRunClick`). The item of the mode of the page
@@ -106,12 +105,12 @@ export function NumbersMenu({ user, route }: NumbersMenuProps) {
 						<>
 							<VerifyEmailMenuItem user={user} />
 
+							<AccountMenuItem user={user} />
+
 							<MenuItem onAction={() => setStatsOpen(true)}>
 								<Icon icon={<ChartColumn />} />
 								<MenuLabel>Stats</MenuLabel>
 							</MenuItem>
-
-							<AccountMenuItem user={user} />
 
 							<SignOutMenuItem />
 						</>
