@@ -48,8 +48,8 @@ export function mustWait(request: Request, credential: Credential): boolean {
 }
 
 /**
- * As {@link answer}, for the owner of the collection only. `read` gets the account. The app is thus no
- * open proxy to the account of the token.
+ * As {@link answer}, for the owner of the collection only. The app is thus no
+ * open proxy to the account of the token. `read` gets the account.
  */
 export async function answerOwner(read: (account: Account) => Promise<unknown>): Promise<Response> {
 	// The read of the session is not in `answer`, because the build stops there with

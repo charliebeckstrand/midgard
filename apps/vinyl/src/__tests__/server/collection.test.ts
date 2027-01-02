@@ -130,15 +130,26 @@ describe('the lists that the server keeps for the owner', () => {
 			username === 'ada' ? [record] : [added],
 		)
 
+		vi.mocked(readFolders).mockImplementation(async ({ username }) =>
+			username === 'ada' ? FOLDERS : [],
+		)
+
 		await collection.readOwnCollection('ada')
 
 		expect(await collection.refreshRecords(grace)).toEqual([added])
 
+		expect(await collection.refreshFolders(grace)).toEqual([])
+
 		collection.forgetOwnCollection(grace)
 
-		expect((await collection.readOwnCollection('ada'))?.records.data).toEqual([record])
+		expect(await collection.readOwnCollection('ada')).toMatchObject({
+			records: { data: [record] },
+			folders: { data: FOLDERS },
+		})
 
 		expect(readRecords).toHaveBeenCalledTimes(2)
+
+		expect(readFolders).toHaveBeenCalledTimes(2)
 	})
 
 	it('are the same for the pages and the route handlers, which have a copy of the module each', async () => {
@@ -257,6 +268,21 @@ describe('readSharedCollection', () => {
 		await collection.readSharedCollection('ada')
 
 		expect(readRecords).toHaveBeenCalledOnce()
+	})
+
+	it('keeps the lists of each account apart', async () => {
+		const ids = async (id: string) =>
+			(await collection.readSharedCollection(id))?.records.map((one) => one.id)
+
+		await collection.readSharedCollection('ada')
+
+		vi.mocked(readServerAccount).mockResolvedValueOnce({ pool: 'grace', username: 'grace' })
+
+		vi.mocked(readRecords).mockResolvedValue([makeRecord({ id: 'added' })])
+
+		expect(await ids('grace')).toEqual(['added'])
+
+		expect(await ids('ada')).toEqual([record.id])
 	})
 
 	it('gives nothing for the collection of another account', async () => {

@@ -427,3 +427,13 @@ it('gives nothing for a release or an album that does not exist', async () => {
 
 	expect(await catalog.getAlbum(SERVER, 'r405')).toBeNull()
 })
+
+it('gives each account the same answer of the catalog, from one request', async () => {
+	ask.mockResolvedValue(release(tracks('Kid A')))
+
+	const first = await catalog.getRelease(SERVER, '1')
+
+	expect(await catalog.getRelease({ pool: 'other' }, '1')).toEqual(first)
+
+	expect(ask).toHaveBeenCalledOnce()
+})
