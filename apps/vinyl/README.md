@@ -153,7 +153,7 @@ The collection of Discogs gives only the year of the pressing, so the server rea
 It keeps the year for five hours in memory, apart from the lists, so an edit does not drop it.
 The page of the owner asks for the years that are missing, 10 at a time (`src/queries/album-years-queries.ts`).
 These reads and the tracks ahead of a reader share half of the requests of a minute.
-A collection of 100 albums thus takes about five minutes, after a deployment and each time the years expire.
+A collection of 100 albums thus takes some minutes, after a deployment and each time the years expire.
 Until the server has the year of an album, and for an album with none, the year is that of the pressing.
 A visitor gets the years that the server has, and asks for none, because all visitors share the requests of the app.
 One cookie holds the view, the picture of a record and its size, and the sort (`src/utilities/collection-settings.ts`).

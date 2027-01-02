@@ -26,6 +26,9 @@ async function readNextYears(client: QueryClient, signal: AbortSignal): Promise<
 
 	const years = await fetchAlbumYears(ids, signal)
 
+	// Each write starts the time to the next refresh of the list again, so a write must add a year.
+	if (Object.keys(years).length === 0) return null
+
 	const list = client.getQueryState(recordKeys.list)
 
 	// A write makes a list valid. After a change that failed, the next change must read the list again.

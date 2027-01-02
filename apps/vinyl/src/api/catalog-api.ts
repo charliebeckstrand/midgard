@@ -20,7 +20,7 @@ export function fetchRelease(id: string, signal?: AbortSignal): Promise<Release>
 
 /**
  * The years when the albums came out first, by their ids, with `null` for an album that has
- * none. It leaves out each album that Discogs has no room for now.
+ * none. It leaves out each album that Discogs has no room for now, or whose read failed.
  */
 export function fetchAlbumYears(
 	ids: readonly string[],

@@ -182,8 +182,8 @@ export async function getRelease(credential: Credential, id: string): Promise<Re
 }
 
 /**
- * The years when the albums came out first, by their ids. It leaves out each album whose read
- * fails, and each one that Discogs has no room for now, so that the others still get their years.
+ * The years when the albums came out first, by their ids. It leaves out each album that Discogs has
+ * no room for now. It also leaves out an album whose read fails, and fails only when it has no year to give.
  */
 export async function readAlbumYears(
 	credential: Credential,
@@ -196,11 +196,16 @@ export async function readAlbumYears(
 			: undefined,
 	)
 
-	await Promise.allSettled(reads)
+	const results = await Promise.allSettled(reads)
 
-	const years = ids.map((id) => [id, heldAlbumYear(id)] as const)
+	const years = ids
+		.map((id) => [id, heldAlbumYear(id)] as const)
+		.filter((one): one is [string, number | null] => one[1] !== undefined)
 
-	return Object.fromEntries(
-		years.filter((one): one is [string, number | null] => one[1] !== undefined),
-	)
+	const failure = results.find(({ status }) => status === 'rejected')
+
+	// A token that the user took back fails each read, and the error ends the session.
+	if (years.length === 0 && failure?.status === 'rejected') throw failure.reason
+
+	return Object.fromEntries(years)
 }

@@ -132,3 +132,15 @@ it('leaves a list old after a change that failed', async () => {
 
 	expect(years()).toEqual([undefined])
 })
+
+it('writes nothing to the list for an answer with no year', async () => {
+	vi.mocked(fetchAlbumYears).mockResolvedValue({})
+
+	const { list } = open([makeRecord({ albumId: '1' })])
+
+	await waitFor(() => expect(fetchAlbumYears).toHaveBeenCalled())
+
+	await act(async () => {})
+
+	expect(list()?.dataUpdateCount).toBe(0)
+})
