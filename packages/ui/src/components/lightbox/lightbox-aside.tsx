@@ -1,8 +1,9 @@
 'use client'
 
 import type { ComponentProps } from 'react'
-import { useEffect, useEffectEvent } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { cn } from '../../core/cn'
+import { useResizeObserver } from '../../hooks/use-resize-observer'
 import { k } from '../../recipes/kata/lightbox'
 import { claimEscape } from '../../utilities/layer-stack'
 
@@ -22,13 +23,32 @@ export type LightboxAsideProps = ComponentProps<'div'> & {
  * @remarks It is beside the photo, with the height of the screen, from a width of 56rem up
  * and on a short screen. Its one child is in the middle of that height, with the line of the
  * close button clear above it and the same space clear below it. On any other screen it is under
- * the content, down to the bottom of the screen, also when other content comes after it. Give a long child a scroll of its own. An
+ * the content, also when other content comes after it. The photo, the content, and a short child are
+ * then in the middle of the screen as one group. A longer child moves the group to the top, and has the
+ * space down to the bottom of the screen. Give a long child a scroll of its own. An
  * overlay that opens over the aside takes Escape first.
  */
-export function LightboxAside({ className, onClose, ...props }: LightboxAsideProps) {
+export function LightboxAside({ className, onClose, children, ...props }: LightboxAsideProps) {
 	const handleEscape = useEffectEvent(() => onClose())
 
 	useEffect(() => claimEscape({ view: window, onEscape: handleEscape }), [])
 
-	return <div {...props} data-slot="lightbox-aside" className={cn(aside, className)} />
+	const contentRef = useRef<HTMLDivElement>(null)
+
+	// The photo, the edge, and the content are in layers of their own, and each one moves by this height.
+	useResizeObserver(contentRef, () => {
+		const content = contentRef.current
+
+		content
+			?.closest<HTMLElement>('[data-slot=lightbox]')
+			?.style.setProperty('--aside-height', `${content.offsetHeight}px`)
+	})
+
+	return (
+		<div {...props} data-slot="lightbox-aside" className={cn(aside.base, className)}>
+			<div ref={contentRef} className={aside.content}>
+				{children}
+			</div>
+		</div>
+	)
 }

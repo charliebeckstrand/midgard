@@ -190,13 +190,32 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 		} else {
 			expect(aside.top).toBeNear(box.bottom + ROOM, PIXEL)
 
-			expect(aside.bottom).toBeNear(height, PIXEL)
-
 			// The content ends at the margin of the page, and so does an edge that comes out 47.5%.
 			expect(box.right + box.width * 0.475).toBeNear(width - box.left, PIXEL)
 
 			expect(aside.right).toBeNear(width - box.left, PIXEL)
 		}
+	})
+
+	it('keeps the photo, the content, and a short aside in the middle of the height', async () => {
+		const { cover } = renderViewer(40)
+
+		const box = await settle(cover)
+
+		const end = beside
+			? box.bottom + ROOM
+			: screen.getByText('Tracks').getBoundingClientRect().bottom
+
+		expect(box.top).toBeNear(height - end, 2 * PIXEL)
+
+		if (beside) return
+
+		// A longer aside moves the photo up, and no further than to its place under the close button.
+		screen.getByText('Tracks').style.height = '2000px'
+
+		const top = Math.min(76, Math.max(56, height * 0.07))
+
+		await expect.poll(async () => (await settle(cover)).top).toBeNear(top, PIXEL)
 	})
 
 	it.for([undefined, 2000])(
@@ -245,11 +264,12 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 
 		expect(list.scrollHeight).toBe(2000)
 
-		const box = list.getBoundingClientRect()
+		// On a narrow screen, the longer list moves up first.
+		await expect
+			.poll(async () => (await settle(list)).bottom)
+			.toBeNear(beside ? height - CLOSE_LINE : height, PIXEL)
 
-		expect(box.bottom).toBeNear(beside ? height - CLOSE_LINE : height, PIXEL)
-
-		if (beside) expect(box.top).toBeNear(CLOSE_LINE, PIXEL)
+		if (beside) expect(list.getBoundingClientRect().top).toBeNear(CLOSE_LINE, PIXEL)
 	})
 })
 
