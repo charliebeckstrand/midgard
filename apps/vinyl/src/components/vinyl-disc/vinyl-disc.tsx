@@ -17,9 +17,8 @@ const MEASURES: Readonly<Record<VinylFormat, DiscMeasures>> = {
 	'7-inch': { '--disc-size': '58%', '--disc-label': '50%' },
 }
 
-/** The turn of the label with the scroll of the tracks. Beside the sleeve, the tracks do not scroll as one list. */
-const TURN =
-	'not-lightbox-beside:motion-safe:animate-label-turn not-lightbox-beside:motion-safe:[animation-timeline:auto,--tracklist]'
+/** The turn of the label with the scroll of the tracks. */
+const TURN = 'motion-safe:animate-label-turn motion-safe:[animation-timeline:auto,--tracklist]'
 
 /** The paper label, and the hole of the spindle. */
 function DiscLabel({ picture, turns }: { picture?: string; turns: boolean }) {
@@ -42,7 +41,7 @@ export type VinylDiscProps = {
 	picked?: boolean
 	/**
 	 * Whether the disc comes out of the sleeve of the open album. It fills its square at each size,
-	 * and its label turns with the scroll of the tracks under the sleeve.
+	 * and its label turns with the scroll of the tracks.
 	 */
 	sleeved?: boolean
 	/** The picture on the label. With none, the label is plain paper. */

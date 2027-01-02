@@ -9,4 +9,3 @@ export type {
 	LightboxPhoto,
 	LightboxThumbnailsOptions,
 } from './types'
-export { useLightboxBeside } from './use-lightbox-beside'

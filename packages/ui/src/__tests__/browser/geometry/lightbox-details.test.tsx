@@ -26,7 +26,7 @@ const ROOM = 68
 const CLOSE_LINE = 46
 
 /** Renders the open viewer, and gives its photo, its content, and its close button. */
-function renderViewer(asideHeight?: number, contentHeight = ROOM, open = true) {
+function renderViewer(asideHeight?: number, contentHeight = ROOM) {
 	renderUI(
 		<ReducedMotionContext value={createFixedStore(true)}>
 			<Lightbox
@@ -57,7 +57,7 @@ function renderViewer(asideHeight?: number, contentHeight = ROOM, open = true) {
 								</button>
 							</LightboxEdge>
 							{asideHeight !== undefined && (
-								<LightboxAside open={open} onClose={() => {}}>
+								<LightboxAside>
 									<div style={{ overflowY: 'auto' }}>
 										<button type="button" style={{ height: asideHeight }}>
 											Tracks
@@ -234,17 +234,6 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 			expect(list.getBoundingClientRect().bottom).toBeNear(height, PIXEL)
 		},
 	)
-
-	it('hides a closed aside only beside the photo', async () => {
-		const { cover } = renderViewer(40, ROOM, false)
-
-		const box = await settle(cover)
-
-		expect(screen.getByText('Tracks').checkVisibility()).toBe(!beside)
-
-		// The photo does not make room for it.
-		if (beside) expect(box.left).toBeNear(width - box.left - box.width * 1.25, PIXEL)
-	})
 
 	it.for([undefined, 2000])(
 		'has the actions in the line of the close button, with an aside of %s px',

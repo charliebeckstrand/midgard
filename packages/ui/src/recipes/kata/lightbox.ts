@@ -182,18 +182,18 @@ export const k = defineKata(
 			/**
 			 * The viewer with details. The photo rests in the middle of the screen, with the
 			 * content under it and the edge beside it. An aside is beside them on a wide screen or a
-			 * short one. They move to the start to make room for it when it opens. The move is a
+			 * short one, and they are then nearer to the start to make room for it. The move is a
 			 * `translate`, so the layout of the photo stays the same and the browser does not paint it
 			 * again. A zoomed photo fills the screen, so it takes the move back.
 			 *
-			 * On any other screen an aside is under them and always shows. The photo is then at the top
+			 * On any other screen an aside is under them. The photo is then at the top
 			 * (`--detail-edge`) from the start, so it flies there in one move. It leaves the aside a
 			 * height of `--aside-room`, unless it would then be too small to see.
 			 *
 			 * The photo and the edge have a fixed ratio, so content that loads does not move
 			 * the photo. `--detail-room` is the height of the content that the viewer centers
 			 * with the photo. `--edge-open` is the width of the photo and of the edge, as a part of the
-			 * photo. On a wide or a short screen, `--edge-rest` is that width while no aside is open.
+			 * photo. On a wide or a short screen, `--edge-rest` is that width with no aside.
 			 * `--detail-span` is the width that the viewer centers. On a narrow screen it is also the
 			 * width of the content, which stays wide with a small photo. `--edge-room` is
 			 * the space from the photo to the margin of the page while no aside is beside it.
@@ -217,7 +217,7 @@ export const k = defineKata(
 						'[--edge-room:calc((100vw_+_var(--detail-span))/2_-_var(--photo-size)_-_1.25rem)]',
 						'lightbox-beside:[--aside-width:min(32rem,100vw_-_9.5rem_-_var(--edge-open)*var(--photo-size))]',
 						'[--detail-x:0px]',
-						'lightbox-beside:[&:has([data-slot=lightbox-aside][data-open]):not(:has([data-zoomed]))]:[--detail-x:calc((var(--aside-width)_+_2.5rem_+_(var(--edge-open)_-_var(--edge-rest))*var(--photo-size))/-2)]',
+						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-x:calc((var(--aside-width)_+_2.5rem_+_(var(--edge-open)_-_var(--edge-rest))*var(--photo-size))/-2)]',
 						'[&:has([data-zoomed])_:is([data-slot=lightbox-actions],[data-slot=lightbox-details],[data-slot=lightbox-edge])]:invisible',
 					],
 					backdrop: ['absolute bg-linear-to-b from-zinc-950/85 to-zinc-950/98 to-70%', bleed],
@@ -313,7 +313,6 @@ export const k = defineKata(
 					 */
 					aside: {
 						base: [
-							'lightbox-beside:not-data-open:hidden',
 							'pointer-events-none order-last flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]',
 							'[--close-line:calc(max(--spacing(4),env(safe-area-inset-top))_+_1.875rem)]',
 							'lightbox-beside:absolute lightbox-beside:start-[calc(var(--edge-open)*var(--photo-size)_+_2.5rem)] lightbox-beside:top-[calc(-1*(var(--photo-start)_+_var(--photo-size)))] lightbox-beside:h-dvh lightbox-beside:w-(--aside-width) lightbox-beside:flex-none',

@@ -3,11 +3,12 @@
 import type { ReactNode } from 'react'
 import type { LightboxDetails, LightboxPhoto, LightboxProps } from 'ui/lightbox'
 import { Lightbox } from 'ui/lightbox'
+import { useSharedId } from '../../hooks/use-shared-id'
 import type { RecordCover, VinylRecord } from '../../types'
 import { CoverArt } from '../cover-art'
 import { EditDialog } from '../edit-dialog'
-import { RecordActions } from './record-actions'
 import { RecordDetails } from './record-details'
+import { RecordMenu } from './record-menu'
 import { useRecordChange } from './use-record-change'
 
 /** The height of the credit of a release, with the choice of its pressing and the button that adds it. */
@@ -34,7 +35,7 @@ function coverPhoto(
 /** Props for {@link AlbumViewer}. A record and a catalog release use the same stage. */
 export type AlbumViewerProps = Pick<LightboxProps, 'onOpenComplete' | 'onCloseComplete'> & {
 	record?: VinylRecord
-	release?: { title: string; cover?: RecordCover; content: ReactNode; actions: ReactNode }
+	release?: { title: string; cover?: RecordCover; content: ReactNode }
 	origin?: Pick<LightboxDetails, 'trigger' | 'thumbnail'>
 	onClose: () => void
 	/** The form that edits the record is open. @defaultValue false */
@@ -58,6 +59,8 @@ export function AlbumViewer({
 }: AlbumViewerProps) {
 	const album = record ?? release
 
+	const isShared = useSharedId() !== undefined
+
 	const { edited, removeRecord } = useRecordChange(editing ? record : undefined, onClose)
 
 	return (
@@ -75,16 +78,13 @@ export function AlbumViewer({
 					...origin,
 					room: release && ROOM,
 					fallback: <CoverArt className="size-full" />,
-					actions: record ? (
-						<RecordActions
+					actions: record && !isShared && (
+						<RecordMenu
 							key={record.id}
 							record={record}
-							onLeave={onLeave}
 							onEdit={() => onEditingChange?.(true)}
 							onRemove={() => removeRecord(record)}
 						/>
-					) : (
-						release?.actions
 					),
 					content: record ? (
 						<RecordDetails key={record.id} record={record} onLeave={onLeave} />

@@ -573,7 +573,7 @@ it.each([
 	expect(field).toHaveAttribute('aria-expanded', 'true')
 })
 
-it('keeps the field when a phone has no more facts to hide', async () => {
+it('keeps the field for a pressing with few facts', async () => {
 	vi.mocked(fetchAlbum).mockResolvedValue(
 		makeAlbum({
 			pressings: [
@@ -590,8 +590,6 @@ it('keeps the field when a phone has no more facts to hide', async () => {
 	fireEvent.click(field)
 
 	fireEvent.click(await screen.findByText('Bare'))
-
-	expect(screen.getByRole('button', { name: 'Record details' })).toBeInTheDocument()
 
 	expect(field).toBeInTheDocument()
 })

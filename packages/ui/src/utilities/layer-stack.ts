@@ -317,8 +317,7 @@ export type EscapeClaimListener = {
 }
 
 /**
- * Claims Escape for a live gesture, such as a pointer drag or a pointer resize, or for a
- * part of an overlay that closes before the overlay, such as the aside of a lightbox.
+ * Claims Escape for a live gesture, such as a pointer drag or a pointer resize.
  * The claim puts a layer on top of the stack, so a dialog or a sheet around the
  * gesture lets the press go. Each gesture claims Escape only in this way.
  *

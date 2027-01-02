@@ -32,8 +32,8 @@ it('turns its label with the scroll of the tracks only in the sleeve', () => {
 		draw({ label: '/kid-a.jpg', sleeved }).disc.querySelector('img')
 
 	const turn = [
-		'not-lightbox-beside:motion-safe:animate-label-turn',
-		'not-lightbox-beside:motion-safe:[animation-timeline:auto,--tracklist]',
+		'motion-safe:animate-label-turn',
+		'motion-safe:[animation-timeline:auto,--tracklist]',
 	]
 
 	expect(picture(true)?.closest('.rounded-full')).toHaveClass(...turn)

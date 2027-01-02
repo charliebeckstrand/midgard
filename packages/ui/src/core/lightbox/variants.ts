@@ -10,10 +10,10 @@
 import type { PluginCreator } from 'tailwindcss/plugin'
 
 /**
- * The media query of the variant, which `useLightboxBeside` also reads. It is one condition with
+ * The media query of the variant. It is one condition with
  * an `or`, and not a list, because Tailwind makes no `not-lightbox-beside` from a list.
  */
-export const BESIDE_QUERY = '((min-width: 56rem) or ((max-height: 500px) and (min-width: 34rem)))'
+const BESIDE_QUERY = '((min-width: 56rem) or ((max-height: 500px) and (min-width: 34rem)))'
 
 /**
  * The plugin handler. Tailwind reads a named `handler` export as a plugin, so

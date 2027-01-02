@@ -116,8 +116,6 @@ describe('for its owner', () => {
 
 		expect(dialog).toHaveAttribute('data-slot', 'lightbox')
 
-		expect(viewer.getByRole('button', { name: 'Record details' })).toBeInTheDocument()
-
 		expect(viewer.getByRole('button', { name: 'Tracks' })).toBeInTheDocument()
 
 		expect(viewer.queryByText('Country')).toBeNull()

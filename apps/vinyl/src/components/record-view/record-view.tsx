@@ -2,10 +2,9 @@
 
 import { useComposedRefs } from 'motion/react'
 import type { ReactNode, Ref } from 'react'
-import { useRef, useState } from 'react'
-import { cn } from 'ui/core'
+import { useState } from 'react'
 import { useScrollRegion } from 'ui/hooks'
-import { LightboxAside, LightboxEdge, useLightboxBeside } from 'ui/lightbox'
+import { LightboxAside, LightboxEdge } from 'ui/lightbox'
 import { Text } from 'ui/text'
 import type { TracksRead } from '../../queries/tracks-queries'
 import type { VinylFormat } from '../../types'
@@ -28,12 +27,9 @@ export type RecordViewProps = {
 	/** The picture on the labels. */
 	label?: string
 	footer?: ReactNode
-	/** The facts of the record, which follow the tracks on a phone. On a wide screen, `DetailsButton` has them. */
+	/** The facts of the record, which follow the tracks. */
 	facts?: ReactNode
 }
-
-/** The space above the tracks of a record that the reader goes to, in px, so that the fade does not cover them. */
-const FADED = 76
 
 /**
  * The tracks beside the sleeve, or under it on a phone. They scroll when they do not fit, and
@@ -60,11 +56,9 @@ function Tracklist({ children, ref }: { children: ReactNode; ref: Ref<HTMLDivEle
 /**
  * The sleeve of an album, with its credit under it and its records out of its edge.
  *
- * On a phone, the tracks of all records are under the credit from the start, and the facts follow
- * them. The record whose tracks are in view is bright, and a press on a record goes to its tracks.
- *
- * On a wide or a short screen, a press on a record shows its tracks beside the sleeve, and the
- * album moves to make room for them. A second press puts the record back.
+ * The tracks of all records are there from the start, and the facts follow them. They are beside
+ * the sleeve, or under the credit on a phone. The record whose tracks are in view is bright, and a
+ * press on a record goes to its tracks.
  */
 export function RecordView({
 	title,
@@ -76,43 +70,12 @@ export function RecordView({
 	footer,
 	facts,
 }: RecordViewProps) {
-	const beside = useLightboxBeside()
-
-	/** The index of the record whose tracks show beside the sleeve. */
-	const [picked, setPicked] = useState<number | null>(null)
-
 	// One record is out while the tracks load. The others come out when they are there.
 	const discs = splitDiscs(read.tracks ?? [])
 
-	// Another pressing can have fewer records.
-	const at = picked === null ? undefined : Math.min(picked, discs.length - 1)
-
-	// The record that shows its tracks, which takes the focus back from them on Escape.
-	const discRef = useRef<HTMLElement>(null)
-
 	const [list, setList] = useState<HTMLDivElement | null>(null)
 
-	const inView = useDiscInView(list, discs.length)
-
-	const pick = (index: number, disc: HTMLElement) => {
-		if (!beside) {
-			const tracks = list?.querySelector<HTMLElement>(`[data-disc="${index}"]`)
-
-			if (list && tracks) list.scrollTop = tracks.offsetTop - FADED
-
-			return
-		}
-
-		discRef.current = disc
-
-		setPicked(index === at ? null : index)
-	}
-
-	const handleClose = () => {
-		discRef.current?.focus()
-
-		setPicked(null)
-	}
+	const { inView, goTo } = useDiscInView(list, discs.length)
 
 	return (
 		<>
@@ -120,10 +83,8 @@ export function RecordView({
 			<LightboxEdge>
 				<RecordDiscs
 					count={discs.length}
-					picked={at}
 					inView={inView}
-					beside={beside}
-					onPick={pick}
+					onPick={goTo}
 					format={format}
 					label={label}
 				/>
@@ -132,20 +93,15 @@ export function RecordView({
 				<span className="pointer-events-none absolute inset-y-[4cqh] start-0 z-50 w-[6cqh] bg-linear-to-r from-black/60 to-transparent" />
 			</LightboxEdge>
 
-			<LightboxAside open={at !== undefined} onClose={handleClose}>
-				{/* Each record that a press picks starts at its first track. */}
-				<Tracklist key={at} ref={setList}>
+			<LightboxAside>
+				<Tracklist ref={setList}>
 					{discs.map(({ sides }, index) => (
 						<div
 							// The records have a fixed order.
 							// biome-ignore lint/suspicious/noArrayIndexKey: the index is the identity of a record
 							key={index}
 							data-disc={index}
-							className={cn(
-								// The space of `SECTION`, for a list that has each record.
-								'not-lightbox-beside:not-first:pt-1.5',
-								index !== at && 'lightbox-beside:hidden',
-							)}
+							className={SECTION}
 						>
 							<h3 className="sr-only">
 								{discs.length > 1 ? `Record ${index + 1} of ${discs.length}` : 'Tracks'}
@@ -157,7 +113,7 @@ export function RecordView({
 
 					{/* The facts wait for the tracks, which would move them. */}
 					{facts && (read.tracks || read.isError) && (
-						<div className={cn(SECTION, 'lightbox-beside:hidden')}>
+						<div className={SECTION}>
 							<SectionHeading as="h3">Details</SectionHeading>
 
 							{/* The space above the first track of a side, which the first fact does not have. */}

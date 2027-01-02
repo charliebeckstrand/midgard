@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeEach, expect, it, vi } from 'vitest'
+import { fetchRelease } from '../../api/catalog-api'
 import { createFolder, fetchFolders, removeFolder, renameFolder } from '../../api/folders-api'
 import { fetchRecords, moveRecords } from '../../api/records-api'
 import { Collection } from '../../components/collection'
@@ -13,8 +14,8 @@ import '../../components/album-viewer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import type { VinylFolder } from '../../types'
-import { FOLDERS, makeRecord } from '../fixtures'
-import { openDetails } from '../open-details'
+import { findDetails } from '../find-details'
+import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
@@ -582,11 +583,13 @@ it('moves a record into a new folder, and stays on the page', async () => {
 })
 
 it('leads from a record to the others of its folder', async () => {
+	vi.mocked(fetchRelease).mockResolvedValueOnce(makeRelease())
+
 	setup('/?record=r1')
 
 	await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	const link = (await openDetails()).getByRole('link', { name: 'Office' })
+	const link = (await findDetails()).getByRole('link', { name: 'Office' })
 
 	expect(link).toHaveAttribute('href', '/?folder=office')
 

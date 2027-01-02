@@ -39,7 +39,7 @@ const viewer = (
 						<span>Record</span>
 					</LightboxEdge>
 
-					{aside && <LightboxAside onClose={() => {}}>Tracks</LightboxAside>}
+					{aside && <LightboxAside>Tracks</LightboxAside>}
 				</>
 			),
 		}}

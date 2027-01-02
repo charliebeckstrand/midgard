@@ -16,8 +16,8 @@ function TracksLoading() {
 	return <LoadingGrid label="Loading tracks" className="align-middle" />
 }
 
-/** On a phone, a text that takes the place of the tracks has the space of a track above the next heading. */
-const MESSAGE = 'not-lightbox-beside:pb-2.5'
+/** A text that takes the place of the tracks has the space of a track above the next heading. */
+const MESSAGE = 'pb-2.5'
 
 /** Props for {@link ReadTracks}. */
 type ReadTracksProps = TracksRead & {

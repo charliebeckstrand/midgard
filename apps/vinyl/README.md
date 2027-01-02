@@ -197,24 +197,18 @@ After a scan that matches one album, an add goes back to the camera for the next
 
 The title and the artist are under the cover.
 The buttons of the record are beside the close button.
-The records of the album come out at the edge of the cover while it opens (`src/components/record-view/record-discs.tsx`).
+The records of the album come out at the edge of the cover while it opens, and half of the last one shows (`src/components/record-view/record-discs.tsx`).
 
-On a phone, the album opens as one page.
-The cover flies to the top of the screen, and half of the last record shows.
-The tracks of all records are under the artist, and the facts follow them.
+The album opens with the tracks of all its records, and the facts follow them.
+On a wide or a short screen, they are beside the cover.
+On a phone, the cover flies to the top of the screen, and the tracks are under the artist.
 Only this part scrolls, so the cover and the title stay in view.
 
 The record whose tracks are at the top of the list is bright, and a press on a record goes to its tracks (`src/components/record-view/use-disc-in-view.ts`).
+The last tracks cannot come up to the top, so the last record is bright at the end of the list.
+A record that the reader presses stays bright until they move the list.
 The picture on the label makes one turn over the whole scroll, which is a scroll timeline in `app/globals.css`.
 On a low screen the cover is smaller, so that the tracks have room.
-
-On a wide or a short screen, a quarter of one record shows, and half of it beside its tracks.
-Under the pointer or with the focus, it comes out halfway between the two.
-Several records are out that far from the start, each with the same part in view, and they stay still under the pointer.
-Only the light tells which one a press picks, because a record that moves takes the next one away from the pointer.
-A press on a record shows its tracks, and the album moves to one side to make room for them.
-A second press puts the record back, and so does Escape.
-The button "Record details" opens a dialog with all the facts (`src/components/record-view/details-button.tsx`), and the tracks stay as they are behind it.
 
 The menu of the owner edits, moves, or removes the record.
 The form is a dialog (`src/components/edit-dialog`) with the album as its title, and it has the rating, the two conditions, and the notes.
@@ -247,9 +241,7 @@ Other pressings of the same master can use that read, but they do not extend the
 Two sides are on each record, so `C1` is on the second one.
 When a position names no side, such as `1`, the album shows one record with all its tracks, because a wrong split is worse than none.
 The sleeve shows one record while the tracks load, and the others come out when they are there.
-On a wide or a short screen, a record with the keyboard focus comes 75% out, or to the margin of the page.
-When its tracks show, it goes back to its place with the others, in the time of the album that moves.
-The list has a heading for each side, and on a phone also one for the details, each with the same space above and below it.
+The list has a heading for each side and one for the details, each with the same space above and below it.
 Beside the cover, it is in the middle of the height of the screen, with the line of the close button clear above it and the same space clear below it.
 It scrolls only when it does not fit, and it then fades at each edge with more tracks past it.
 It scrolls on its own, so a swipe in the list does not close the viewer.

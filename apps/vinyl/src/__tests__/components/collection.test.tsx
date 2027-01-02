@@ -19,8 +19,8 @@ import { catalogKeys } from '../../queries/catalog-queries'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
+import { findDetails } from '../find-details'
 import { FOLDERS, makeCover, makeRecord, makeRelease } from '../fixtures'
-import { openDetails } from '../open-details'
 
 vi.mock('../../api/folders-api', () => ({
 	fetchFolders: vi.fn(),
@@ -456,16 +456,12 @@ it('skips the sort when only the open record changes', () => {
 	expect(screen.getByText('No records match.')).toBeInTheDocument()
 })
 
-it('shows all the facts of a record on request', async () => {
+it('shows all the facts of a record after its tracks', async () => {
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
 
-	await screen.findByRole('dialog', { name: 'In Rainbows' })
-
-	expect(screen.queryByRole('term')).toBeNull()
-
-	const details = await openDetails()
+	const details = await findDetails()
 
 	const values = details.getAllByRole('definition').map(({ textContent }) => textContent)
 

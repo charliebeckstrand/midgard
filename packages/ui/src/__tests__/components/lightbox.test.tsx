@@ -1,8 +1,6 @@
-import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LightboxPhoto } from '../../components/lightbox'
 import { Lightbox, LightboxAside, LightboxTrigger } from '../../components/lightbox'
-import { BESIDE_QUERY } from '../../core/lightbox/variants'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import {
 	act,
@@ -1836,66 +1834,19 @@ describe('Lightbox with details', () => {
 		await waitFor(() => expect(trigger).toHaveFocus())
 	})
 
-	it('closes the aside beside the photo on Escape before the viewer', () => {
-		stubMatchMedia((query) => query === BESIDE_QUERY)
-
+	it('closes the viewer on Escape with an aside', () => {
 		const onIndexChange = vi.fn()
-
-		const onClose = vi.fn()
-
-		const viewer = (content: ReactNode) => (
-			<Lightbox
-				photos={photos.slice(0, 1)}
-				index={0}
-				onIndexChange={onIndexChange}
-				details={{ content, fallback: 'No picture' }}
-			/>
-		)
-
-		const { rerender } = renderUI(viewer(<LightboxAside onClose={onClose}>Tracks</LightboxAside>))
-
-		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-
-		expect(onClose).toHaveBeenCalledOnce()
-
-		expect(onIndexChange).not.toHaveBeenCalled()
-
-		// A closed aside stays in the page, because under the photo it always shows.
-		rerender(
-			viewer(
-				<LightboxAside open={false} onClose={onClose}>
-					Tracks
-				</LightboxAside>,
-			),
-		)
-
-		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-
-		expect(onClose).toHaveBeenCalledOnce()
-
-		expect(onIndexChange).toHaveBeenCalledExactlyOnceWith(null)
-	})
-
-	it('closes the viewer on Escape when the aside is under the photo', () => {
-		const onIndexChange = vi.fn()
-
-		const onClose = vi.fn()
 
 		renderUI(
 			<Lightbox
 				photos={photos.slice(0, 1)}
 				index={0}
 				onIndexChange={onIndexChange}
-				details={{
-					content: <LightboxAside onClose={onClose}>Tracks</LightboxAside>,
-					fallback: 'No picture',
-				}}
+				details={{ content: <LightboxAside>Tracks</LightboxAside>, fallback: 'No picture' }}
 			/>,
 		)
 
 		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
-
-		expect(onClose).not.toHaveBeenCalled()
 
 		expect(onIndexChange).toHaveBeenCalledExactlyOnceWith(null)
 	})

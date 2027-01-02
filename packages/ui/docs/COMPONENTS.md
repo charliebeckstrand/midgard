@@ -68,7 +68,6 @@ A control can supply the thumbnail and take focus on close.
 With no photo, index zero shows the fallback and the content.
 
 In that content, `LightboxEdge` comes out from behind the photo, and `LightboxAside` is beside the photo or, on a narrow screen, under it.
-`useLightboxBeside` tells which of the two it is.
 `actions` of `details` puts buttons for the photo beside the close button, and Tab reaches them first.
 
 > A component that a tooltip can describe takes the one `tooltip` prop of `TooltipProp` from `tooltip`.
