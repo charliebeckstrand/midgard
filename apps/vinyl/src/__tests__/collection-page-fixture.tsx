@@ -1,21 +1,17 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { Session } from 'auth'
-import { getSession, requireSession } from 'auth'
 import { seed } from 'shared/queries'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, vi } from 'vitest'
 import Page, { generateMetadata } from '../../app/collection/[id]/page'
 import { readOwnCollection, readSharedCollection } from '../server/collection'
+import { readAccount } from '../server/session'
 import type { VinylRecord } from '../types'
 import { FOLDERS, makeRecord } from './fixtures'
 
 export { generateMetadata, readOwnCollection }
 
-vi.mock('auth', () => ({
-	getSession: vi.fn(),
-	requireSession: vi.fn(),
-}))
+vi.mock('@/server/session', () => ({ readAccount: vi.fn() }))
 
 vi.mock('@/server/collection', () => ({
 	readOwnCollection: vi.fn(),
@@ -36,6 +32,9 @@ vi.mock('next/navigation', () => ({
 	notFound: () => {
 		throw missingError
 	},
+	redirect: (address: string) => {
+		throw new Error(`redirect to ${address}`)
+	},
 }))
 
 /** The cookies of the request, by name. */
@@ -48,10 +47,6 @@ export const address = requestAddress
 export const ID = collectionId
 export const requestCookies = cookies
 
-const ann = {
-	user: { id: 'u1', email: 'ann@example.com', name: null, is_verified: true },
-} as Session
-
 /** Who asks for the page. */
 export type Reader = 'the owner' | 'another user' | 'a guest'
 
@@ -60,21 +55,19 @@ type Stored = { records?: VinylRecord[]; exists?: boolean }
 
 /** Answers the reads of the page for `reader`, as the server does. */
 export function answer(reader: Reader, { records = [makeRecord()], exists = true }: Stored = {}) {
-	const session = reader === 'a guest' ? undefined : ann
+	const username = reader === 'the owner' ? ID : 'bob'
 
-	vi.mocked(getSession).mockResolvedValue(session)
-
-	vi.mocked(requireSession).mockImplementation(async (returnTo) => {
-		if (session) return session
-
-		throw new Error(`redirect to /login for ${returnTo}`)
-	})
+	vi.mocked(readAccount).mockResolvedValue(
+		reader === 'a guest'
+			? undefined
+			: { pool: `user:${username}`, username, authorize: () => undefined },
+	)
 
 	const lists = { records, folders: FOLDERS }
 
 	vi.mocked(readOwnCollection).mockResolvedValue(
 		reader === 'the owner'
-			? { records: seed(records), folders: seed(FOLDERS), user: ann.user }
+			? { records: seed(records), folders: seed(FOLDERS), username }
 			: undefined,
 	)
 

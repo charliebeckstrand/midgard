@@ -1,8 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { GUEST } from '../../server/credentials'
 import { askDiscogs } from '../../server/discogs-client'
+import { inProcess } from '../../server/in-process'
 import { clearProcess } from '../fixtures'
 
-const SERVER = { pool: 'server', authorization: 'Discogs token=secret' }
+const SERVER = { pool: 'server', authorize: () => 'Discogs token=secret' }
 
 const request = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 
@@ -15,6 +17,18 @@ beforeEach(() => {
 })
 
 describe('askDiscogs', () => {
+	it('stops a guest request in production without the key of the app', async () => {
+		vi.stubEnv('NODE_ENV', 'production')
+
+		vi.stubEnv('DISCOGS_CONSUMER_KEY', '')
+
+		onTestFinished(() => void vi.unstubAllEnvs())
+
+		await expect(askDiscogs(GUEST, 'releases/1')).rejects.toThrow('DISCOGS_CONSUMER_KEY is not set')
+
+		expect(request).not.toHaveBeenCalled()
+	})
+
 	it('sends the token, the name of the app, and the search', async () => {
 		request.mockResolvedValue(Response.json({ id: 1 }))
 
@@ -179,6 +193,30 @@ describe('askDiscogs', () => {
 		expect(request).toHaveBeenCalledTimes(51)
 	})
 
+	it('keeps no queue that nobody uses', async () => {
+		clearProcess()
+
+		vi.resetModules()
+
+		const { askDiscogs: ask } = await import('../../server/discogs-client')
+
+		const windows = inProcess('windows', () => new Map())
+
+		request.mockImplementation(async () => Response.json({}))
+
+		await ask({ ...SERVER, pool: 'first' }, 'releases/1')
+
+		await ask({ ...SERVER, pool: 'second' }, 'releases/1')
+
+		expect([...windows.keys()]).toEqual(['first', 'second'])
+
+		await vi.advanceTimersByTimeAsync(60_000)
+
+		await ask({ ...SERVER, pool: 'third' }, 'releases/1')
+
+		expect([...windows.keys()]).toEqual(['third'])
+	})
+
 	it('counts the requests of each pool apart', async () => {
 		clearProcess()
 
@@ -194,7 +232,7 @@ describe('askDiscogs', () => {
 
 		expect(request).toHaveBeenCalledTimes(50)
 
-		const other = { pool: 'other', authorization: 'Discogs token=other' }
+		const other = { pool: 'other', authorize: () => 'Discogs token=other' }
 
 		expect([canReadAhead(SERVER), canReadAhead(other)]).toEqual([false, true])
 

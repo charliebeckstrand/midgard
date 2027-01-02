@@ -24,7 +24,7 @@ const LONGEST_WAIT_MS = 15_000
 
 /**
  * The options of each query of the catalog. Discogs takes 60 requests in a
- * minute, so a query tries again for longer than the queries of the gateway do.
+ * minute, so a query tries again for longer than the other queries do.
  * The page says that it tries again. The catalog changes slowly, so an answer
  * stays fresh for an hour.
  */

@@ -1,3 +1,5 @@
-import { appConfig, withAuth } from 'auth/config'
+import { appConfig } from 'auth/app-config'
 
-export default withAuth(appConfig)
+// The app signs its users in with Discogs, so it has no gateway rewrites.
+// `appConfig` gives it the security headers.
+export default appConfig

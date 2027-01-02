@@ -1,8 +1,6 @@
-import type { User } from 'auth'
-import { getSession, requireSession } from 'auth'
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { seed } from 'shared/queries'
 import { Collection } from '@/components/collection'
@@ -16,9 +14,11 @@ import { ServerListsProvider } from '@/hooks/use-server-lists'
 import { SharedCollectionProvider } from '@/hooks/use-shared-id'
 import type { CollectionLists, OwnCollection } from '@/server/collection'
 import { readOwnCollection, readSharedCollection } from '@/server/collection'
+import { readAccount } from '@/server/session'
 import { SETTINGS_COOKIE } from '@/utilities/collection-settings'
 import { COVERS_COOKIE } from '@/utilities/covers-cookie'
 import { ALL_RECORDS } from '@/utilities/folders'
+import { signInAddress } from '@/utilities/return-target'
 import type { Query } from '@/utilities/with-query'
 import { withQuery } from '@/utilities/with-query'
 
@@ -75,7 +75,7 @@ function OwnPage({ own }: { own: OwnCollection }) {
 		<ServerListsProvider records={records} folders={folders}>
 			<FolderActionsProvider>
 				<RecordFinderProvider>
-					<RecordsLayout header={<VinylHeader user={own.user} />}>
+					<RecordsLayout header={<VinylHeader username={own.username} />}>
 						<Collection records={records} folders={folders} />
 					</RecordsLayout>
 				</RecordFinderProvider>
@@ -88,12 +88,12 @@ function OwnPage({ own }: { own: OwnCollection }) {
 type SharedPageProps = {
 	id: string
 	shared: CollectionLists
-	/** The reader, or none for a guest. */
-	user: User | undefined
+	/** The name of the reader, or none for a guest. */
+	username: string | undefined
 }
 
 /** The collection as each other reader sees it: it only reads, and needs no session. */
-function SharedPage({ id, shared, user }: SharedPageProps) {
+function SharedPage({ id, shared, username }: SharedPageProps) {
 	const records = seed(shared.records)
 
 	const folders = seed(shared.folders)
@@ -102,7 +102,7 @@ function SharedPage({ id, shared, user }: SharedPageProps) {
 		<SharedCollectionProvider id={id}>
 			<ServerListsProvider records={records} folders={folders}>
 				<RecordFinderProvider>
-					<RecordsLayout header={<VinylHeader user={user} />}>
+					<RecordsLayout header={<VinylHeader username={username} />}>
 						<Collection records={records} folders={folders} />
 					</RecordsLayout>
 				</RecordFinderProvider>
@@ -134,17 +134,17 @@ export default async function Page({ params, searchParams }: PageProps) {
 		)
 	}
 
-	const [shared, session] = await Promise.all([readSharedCollection(id), getSession()])
+	const [shared, account] = await Promise.all([readSharedCollection(id), readAccount()])
 
 	if (shared === undefined) {
-		await requireSession(withQuery(`/collection/${id}`, await searchParams))
+		if (!account) redirect(signInAddress(withQuery(`/collection/${id}`, await searchParams)))
 
 		notFound()
 	}
 
 	return (
 		<LastView stored={stored}>
-			<SharedPage id={id} shared={shared} user={session?.user} />
+			<SharedPage id={id} shared={shared} username={account?.username} />
 		</LastView>
 	)
 }

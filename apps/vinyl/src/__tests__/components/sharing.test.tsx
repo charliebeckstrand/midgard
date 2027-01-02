@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import type { User } from 'auth'
 import { RequestError } from 'shared/auth'
 import { seed } from 'shared/queries'
 import { writeCookie } from 'ui/core'
@@ -36,8 +35,6 @@ vi.mock('../../api/shared-api', () => ({
 }))
 
 vi.mock('next/navigation', () => import('../next-address'))
-
-const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true } as User
 
 const rainbows = makeRecord({ folderId: 'living', rating: 4 })
 
@@ -81,7 +78,7 @@ describe('a shared page', () => {
 					<AppearanceProvider>
 						<SharedCollectionProvider id="c1">
 							<RecordFinderProvider>
-								<VinylHeader user={signedIn ? user : undefined} />
+								<VinylHeader username={signedIn ? 'ann' : undefined} />
 								<Collection records={seed(records)} folders={seed(FOLDERS)} />
 							</RecordFinderProvider>
 						</SharedCollectionProvider>

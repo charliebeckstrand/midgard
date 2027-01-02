@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DiscogsError } from '../../server/discogs-client'
-import { readFolders, readRecords, readServerAccount } from '../../server/discogs-collection'
+import { readFolders, readRecords } from '../../server/discogs-collection'
 import {
 	addRecord,
 	changeRecord,
@@ -15,7 +15,7 @@ const ask = vi.hoisted(() =>
 	vi.fn<(account: object, path: string, request?: object) => Promise<unknown>>(),
 )
 
-const ACCOUNT = { pool: 'server', username: 'ada' }
+const ACCOUNT = { pool: 'user:ada', username: 'ada', authorize: () => 'Discogs token=secret' }
 
 vi.mock('../../server/discogs-client', async (load) => ({
 	...(await load<object>()),
@@ -36,32 +36,6 @@ const COPY = 'users/ada/collection/folders/9/releases/100/instances/7'
 
 beforeEach(() => answerWith(() => null))
 
-it('reads the name of the account of the server token once', async () => {
-	vi.stubEnv('DISCOGS_TOKEN', 'secret')
-
-	onTestFinished(() => void vi.unstubAllEnvs())
-
-	answerWith(() => ({ username: 'ada' }))
-
-	const account = { pool: 'server', authorization: 'Discogs token=secret', username: 'ada' }
-
-	expect([await readServerAccount(), await readServerAccount()]).toEqual([account, account])
-
-	expect(sent()).toEqual([['oauth/identity']])
-})
-
-it('stops in production without a token', async () => {
-	vi.stubEnv('DISCOGS_TOKEN', '')
-
-	vi.stubEnv('NODE_ENV', 'production')
-
-	onTestFinished(() => void vi.unstubAllEnvs())
-
-	await expect(readServerAccount()).rejects.toThrow('DISCOGS_TOKEN is not set')
-
-	expect(ask).not.toHaveBeenCalled()
-})
-
 describe('readRecords', () => {
 	it('reads each page, and gives a record of two pages once', async () => {
 		const copy = (id: number) => ({
@@ -81,6 +55,12 @@ describe('readRecords', () => {
 
 		expect((await readRecords(ACCOUNT)).map(({ id }) => id)).toEqual(['1', '2'])
 	})
+})
+
+it('fails for an account that Discogs does not have', async () => {
+	await expect(readRecords(ACCOUNT)).rejects.toMatchObject({ status: 404 })
+
+	await expect(readFolders(ACCOUNT)).rejects.toMatchObject({ status: 404 })
 })
 
 describe('readFolders', () => {

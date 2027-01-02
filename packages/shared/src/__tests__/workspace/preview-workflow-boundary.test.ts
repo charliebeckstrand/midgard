@@ -153,7 +153,7 @@ describe('the picker of the Preview workflow', () => {
 	it('ticks each app that the pull request changes, and the docs site for ui', () => {
 		const { writes } = pick(
 			'apps/vinyl/README.md',
-			'apps/vinyl/proxy.ts',
+			'apps/vinyl/app/route.ts',
 			'packages/ui/src/index.ts',
 			'packages/shared/src/apps/numbers/a.ts',
 		)
@@ -164,7 +164,7 @@ describe('the picker of the Preview workflow', () => {
 	it('names the apps whose pages need a sign-in', () => {
 		const { gated } = read(pick('README.md').writes[0]?.field)
 
-		expect(gated).toEqual(expect.arrayContaining(['admin', 'places', 'vinyl']))
+		expect(gated).toEqual(expect.arrayContaining(['admin', 'picks', 'places']))
 
 		for (const open of ['docs', 'elections', 'numbers']) expect(gated).not.toContain(open)
 	})

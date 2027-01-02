@@ -168,7 +168,7 @@ function AccountLoading() {
 }
 
 /**
- * Account page of each signed-in user, which each app with a sign-in shows at
+ * Account page of each signed-in user, which each app behind the gateway with a sign-in shows at
  * `/account`. The gateway sends a refused connect back to that path.
  *
  * @remarks

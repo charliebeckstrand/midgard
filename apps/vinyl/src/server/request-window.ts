@@ -7,6 +7,8 @@ export type RequestWindow = {
 	nextTurn: (priority: Priority, signal?: AbortSignal) => Promise<void>
 	/** Whether a request can start now and leave at least `kept` requests of the span. */
 	hasTurns: (kept: number) => boolean
+	/** Whether no request waits, and none started in the last span. */
+	isIdle: () => boolean
 }
 
 /**
@@ -45,6 +47,9 @@ export function createRequestWindow(limit: number, span: number, kept: number): 
 
 	const hasTurns = (left: number) => started < limit - left
 
+	// A request waits only while others of the span started.
+	const isIdle = () => started === 0
+
 	const nextTurn: RequestWindow['nextTurn'] = (priority, signal) =>
 		new Promise((resolve, reject) => {
 			signal?.throwIfAborted()
@@ -70,5 +75,26 @@ export function createRequestWindow(limit: number, span: number, kept: number): 
 			startNext()
 		})
 
-	return { nextTurn, hasTurns }
+	return { nextTurn, hasTurns, isIdle }
+}
+
+/** The queue of `name` in `windows`, which `make` makes at the first call. The queues that nobody uses go then, because anyone can add a name. */
+export function findWindow(
+	windows: Map<string, RequestWindow>,
+	name: string,
+	make: () => RequestWindow,
+): RequestWindow {
+	const held = windows.get(name)
+
+	if (held) return held
+
+	for (const [other, one] of windows) {
+		if (one.isIdle()) windows.delete(other)
+	}
+
+	const made = make()
+
+	windows.set(name, made)
+
+	return made
 }

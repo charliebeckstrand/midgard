@@ -7,7 +7,7 @@ type Ask = (
 	request?: { search?: Record<string, string>; signal?: AbortSignal },
 ) => Promise<unknown>
 
-const SERVER = { pool: 'server' }
+const SERVER = { pool: 'server', authorize: () => undefined }
 
 const ask = vi.hoisted(() => vi.fn<Ask>())
 
@@ -433,7 +433,7 @@ it('gives each account the same answer of the catalog, from one request', async 
 
 	const first = await catalog.getRelease(SERVER, '1')
 
-	expect(await catalog.getRelease({ pool: 'other' }, '1')).toEqual(first)
+	expect(await catalog.getRelease({ ...SERVER, pool: 'other' }, '1')).toEqual(first)
 
 	expect(ask).toHaveBeenCalledOnce()
 })

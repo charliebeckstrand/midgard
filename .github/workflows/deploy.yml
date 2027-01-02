@@ -77,11 +77,17 @@ jobs:
         env:
           DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
           APP_SIGNING_KEY: ${{ secrets.APP_SIGNING_KEY }}
-          DISCOGS_TOKEN: ${{ secrets.DISCOGS_TOKEN }}
+          DISCOGS_CONSUMER_KEY: ${{ secrets.DISCOGS_CONSUMER_KEY }}
+          DISCOGS_CONSUMER_SECRET: ${{ secrets.DISCOGS_CONSUMER_SECRET }}
+          VINYL_SESSION_KEY: ${{ secrets.VINYL_SESSION_KEY }}
           PROJECT_ID: ${{ vars.DIGITALOCEAN_PROJECT_ID }}
         run: |
+          # Vinyl starts without its secrets and then signs nobody in, so no health
+          # check finds one that is not set.
+          : "${DISCOGS_CONSUMER_KEY:?}" "${DISCOGS_CONSUMER_SECRET:?}" "${VINYL_SESSION_KEY:?}"
+
           spec="$RUNNER_TEMP/app.yaml"
-          envsubst "\${APP_SIGNING_KEY} \${DISCOGS_TOKEN}" < .do/app.yaml > "$spec"
+          envsubst "\${APP_SIGNING_KEY} \${DISCOGS_CONSUMER_KEY} \${DISCOGS_CONSUMER_SECRET} \${VINYL_SESSION_KEY}" < .do/app.yaml > "$spec"
 
           app=$(doctl apps create --spec "$spec" --upsert --update-sources \
             --project-id "$PROJECT_ID" --format ID --no-header)

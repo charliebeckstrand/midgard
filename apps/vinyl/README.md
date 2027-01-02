@@ -22,12 +22,30 @@ pnpm --filter vinyl exec playwright install webkit
 pnpm --filter vinyl test:webkit
 ```
 
-`withAuth` sends each `/auth/*` path to the gateway at `BIFROST_URL` (see [`.env.example`](.env.example)).
-The sign-in pages and the account page at `/account` come from `shared`, as in the places app.
-
-The app shows one collection: that of the Discogs account whose personal access token is `DISCOGS_TOKEN`.
+Anyone with a Discogs account can sign in, and the app then shows and edits the collection of that account.
 It has no database, so each edit goes to Discogs, also in development.
-Only a user with the role `admin` can edit it (`readOwner` in `src/server/collection.ts`).
+`.env.example` names the secrets.
+In development, the app runs without them, and only a sign-in with a personal access token works.
+
+## The sign-in
+
+The page `/login` has two ways in (`src/components/sign-in`).
+
+- "Continue with Discogs" uses [OAuth 1.0a](https://www.discogs.com/developers).
+  `/login/discogs` gets a request token and sends the user to Discogs, and `/login/discogs/callback` gets the token of the user (`src/server/discogs-oauth.ts`).
+  The callback takes only the request token that the same browser started with, so a link cannot sign a person in to the account of another one.
+- "Use a token" opens `/login/token`, which takes a personal access token.
+  A user makes that token in the settings of Discogs.
+
+Discogs tells whose token it is, and the app then keeps the token and the name of the account in a cookie (`src/server/session.ts`).
+The cookie is encrypted with `VINYL_SESSION_KEY`, no script can read it, and it lasts for 90 days.
+The server stores no token.
+A token can do all that the API of Discogs lets its user do, because Discogs has no smaller permissions.
+
+"Sign out" deletes the cookie.
+Only the user can take the token back, in the settings of Discogs.
+The app then signs the user out at the next request that Discogs refuses.
+Readers share some reads of the catalog, so the app first asks Discogs about the token of the user itself (`isRevoked`).
 
 ## The collection
 
@@ -231,9 +249,10 @@ The longest duration sets the width of the last column, also for a row with no d
 The owner of a collection and its visitors have the same address, `/collection/{id}` (`app/collection/[id]/page.tsx`).
 Anyone can open the link of the collection, also with no session.
 
-The collection is always public, and does not follow the privacy setting on Discogs.
-Discogs answers no request without a token since December 2026, so the server can't learn what a stranger sees there.
-At the address of no collection, a guest goes to the sign-in, and another user sees "not found".
+The app reads the collection of a visitor with its own key, which sees only what Discogs shows to everyone.
+Thus the page follows the privacy setting of the collection on Discogs.
+The app also uses its key when the reader is signed in, so the kept lists never have what Discogs shows to one person only.
+At the address of a private collection, or of none, a guest goes to the sign-in, and another user sees "not found".
 Search engines do not list the page.
 
 The page of a visitor uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.
@@ -241,23 +260,29 @@ It then only reads: a visitor sorts, filters, searches, and opens the records, a
 Its heading is "Collection", as for the owner and in the menu of the folders.
 The title of its tab is "Collection | Vinyl", and that of the owner is "Vinyl" alone.
 The server takes the conditions and the notes out of what it sends, because Discogs shows them to nobody but the owner.
-The visitor sees the names of the folders.
 
-The proxy asks for no session on the page and on the paths that it reads (`proxy.ts`).
+The page and the paths that it reads need no session.
 One of them gives the tracks, and only for a record of the collection, so a guest cannot send other requests to Discogs.
+A visitor can name any collection, and all visitors share the requests of the app.
+So the server reads at most ten collections in five minutes for one network (`src/server/reader-network.ts`), and a collection that it still keeps does not count.
+Over that limit, the answer is that Discogs is busy.
+For the tracks, a signed-in reader uses their own requests (`answerAnyone` in `src/server/routes.ts`).
 
 ## The catalog
 
-The server of the app is the only reader of the [API of Discogs](https://www.discogs.com/developers), because it holds the token.
-The browser asks the route handlers in `app/api`, which answer only the owner, except for `app/api/collections`.
+The server of the app is the only reader of the [API of Discogs](https://www.discogs.com/developers), because it holds the tokens.
+The browser asks the route handlers in `app/api`, which answer only a signed-in user, except for `app/api/collections`.
 A write must come from a page of the app, which `sec-fetch-site` tells.
 The browser loads the covers from Discogs, and the server stores none.
 
-`src/server/discogs-client.ts` sends each request.
-Each function that asks Discogs takes the account that signs the request (`src/server/account.ts`).
-The app has one account for now, that of `DISCOGS_TOKEN`.
-Discogs takes 60 requests in a minute with each token, and `request-window.ts` holds that limit for the process, with a queue for each account.
-The lists of the owner are also apart for each account.
+`src/server/discogs-client.ts` sends each request, except the two that get a token (`src/server/discogs-oauth.ts`).
+Each function that asks Discogs takes the credential that signs the request (`src/server/account.ts`).
+Discogs takes 60 requests in a minute with each token, and `request-window.ts` holds that limit for the process, with a queue for each token.
+All guests share one more queue, that of the key of the app, so they do not slow down a user in their own collection.
+The collection of another person comes through that queue too, also for a signed-in user.
+The lists of the owner are also apart for each token, so a token that the user took back opens no list that a newer sign-in read.
+It can open its own kept list for three hours at most.
+After an edit on one device, a page on another one can thus show the earlier list for a moment.
 Next builds the pages and the route handlers as two copies of a module, so `in-process.ts` keeps the limit and the lists outside both.
 A request in the background starts only when no reader waits.
 It leaves 10 requests of each minute free, so a record or a page still opens during an edit of many records.
@@ -348,5 +373,5 @@ When the reader leaves the scanner, the browser stops the lookup unless the sear
 ## The link preview
 
 Each link of the app gives a message app a preview with the name of the app and `app/opengraph-image.png`.
-A message app has no session, so the proxy sends it to the sign-in.
+A message app has no session, so the home page sends it to the sign-in.
 The link of a shared collection opens its page, and the preview of that link names no record and no person.

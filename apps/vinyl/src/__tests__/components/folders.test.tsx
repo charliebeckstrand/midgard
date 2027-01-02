@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import type { User } from 'auth'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -63,8 +62,6 @@ beforeEach(() => {
 	vi.mocked(fetchRecords).mockReset().mockResolvedValue(records)
 })
 
-const user = { id: 'u1', email: 'ann@example.com', name: null } as User
-
 /** The header and the collection of the page, at an address. */
 function setup(address = '/', folders = FOLDERS) {
 	window.history.replaceState(null, '', address)
@@ -73,7 +70,7 @@ function setup(address = '/', folders = FOLDERS) {
 		<AppProviders>
 			<FolderActionsProvider>
 				<RecordFinderProvider>
-					<VinylHeader user={user} />
+					<VinylHeader username="ann" />
 					<Collection records={seed(records)} folders={seed(folders)} />
 				</RecordFinderProvider>
 			</FolderActionsProvider>
@@ -276,7 +273,7 @@ it('names a new folder, and opens it', async () => {
 	expect(document.activeElement).toContainElement(screen.getAllByRole('link')[1] as HTMLElement)
 })
 
-it.each(['/?folder=living', '/?folder=office&genre=jazz', '/account?folder=office'])(
+it.each(['/?folder=living', '/?folder=office&genre=jazz', '/collection/bo?folder=office'])(
 	'keeps %s when the new folder is ready',
 	async (next) => {
 		let finish: (folder: VinylFolder) => void = () => {}
@@ -408,7 +405,7 @@ it.each([
 	['/?folder=office', '/?folder=living', '?folder=living'],
 	['/', '/?folder=office', ''],
 	['/?folder=office', '/?artist=nina&folder=office', '?artist=nina&folder=office'],
-	['/?folder=office', '/account?folder=office', '?folder=office'],
+	['/?folder=office', '/collection/bo?folder=office', '?folder=office'],
 ])('uses the page at the end of a deletion from %s to %s', async (start, next, search) => {
 	let finish: () => void = () => {}
 
@@ -513,7 +510,7 @@ it('makes no folder while the page still loads', async () => {
 		<AppProviders>
 			<FolderActionsProvider>
 				<RecordFinderProvider>
-					<VinylHeader user={user} />
+					<VinylHeader username="ann" />
 				</RecordFinderProvider>
 			</FolderActionsProvider>
 		</AppProviders>,

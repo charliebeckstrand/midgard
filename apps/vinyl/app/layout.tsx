@@ -2,16 +2,17 @@ import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 import { appTitle } from 'shared/pages'
 import { AppProviders } from 'shared/providers'
+import { APP_ORIGIN } from '@/utilities/app-origin'
 
 import './globals.css'
 
 export const metadata: Metadata = {
 	// A link preview needs the full address of its picture.
-	metadataBase: new URL('https://vinyl.ivoryimage.dev'),
+	metadataBase: new URL(APP_ORIGIN),
 	title: appTitle('Vinyl'),
 	description: 'Your record collection.',
-	// A message app has no session, so the proxy sends it to the sign-in for each
-	// link but that of a shared collection. Without this title, their preview says "Sign in".
+	// A message app has no session, so the home page sends it to the sign-in.
+	// Without this title, the preview says "Sign in".
 	openGraph: { title: 'Vinyl' },
 }
 
