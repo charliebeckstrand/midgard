@@ -457,6 +457,9 @@ it('skips the sort when only the open record changes', () => {
 })
 
 it('shows all the facts of a record on request', async () => {
+	// The facts are also in the page when the tracks come, so the read must not end.
+	vi.mocked(fetchRelease).mockReturnValue(new Promise(() => {}))
+
 	window.history.replaceState(null, '', '/?record=r1')
 
 	setup()
