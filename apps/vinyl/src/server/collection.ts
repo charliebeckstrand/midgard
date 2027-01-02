@@ -9,7 +9,10 @@ import { GUEST } from './credentials'
 import { DiscogsError } from './discogs-client'
 import { readFolders, readRecords } from './discogs-collection'
 import { inProcess } from './in-process'
+import { readerNetwork } from './reader-network'
 import { remember } from './remember'
+import type { RequestWindow } from './request-window'
+import { createRequestWindow, findWindow } from './request-window'
 import { isUnauthorized, readAccount } from './session'
 
 /** How long a visitor sees one read of the collection, in milliseconds. Many visitors then cost the user few requests. */
@@ -116,10 +119,36 @@ function isHidden(error: unknown): boolean {
 	return error instanceof DiscogsError && (error.status === 403 || error.status === 404)
 }
 
+/** The collections that one network can make the server read in each {@link SHARED_SPAN}. A kept collection does not count. */
+const SHARED_READS = 10
+
+/** The shared collections that the server read for each network in the last {@link SHARED_SPAN}. */
+const sharedReads = inProcess('shared-reads', () => new Map<string, RequestWindow>())
+
+/**
+ * Counts a read of a shared collection for `network`, or fails as Discogs does
+ * over its limit. All visitors share the requests of the app, and a visitor can
+ * name any collection, so without this one visitor could use them all.
+ */
+async function countSharedRead(network: string): Promise<void> {
+	const reads = findWindow(sharedReads, network, () =>
+		createRequestWindow(SHARED_READS, SHARED_SPAN, 0),
+	)
+
+	if (!reads.hasTurns(0)) throw new DiscogsError(429)
+
+	await reads.nextTurn('reader')
+}
+
+/** A collection, and the network of the visitor who asks for it. */
+type SharedAsk = Account & { network: string }
+
 const rememberLists = inProcess('shared-lists', () =>
 	remember(
 		SHARED_SPAN,
-		async (account: Account): Promise<CollectionLists | undefined> => {
+		async ({ network, ...account }: SharedAsk): Promise<CollectionLists | undefined> => {
+			await countSharedRead(network)
+
 			try {
 				const { records, folders } = await readLists(account)
 
@@ -153,5 +182,7 @@ export async function readSharedCollection(id: string): Promise<CollectionLists 
 	// The same reason as for the owner.
 	await connection()
 
-	return USERNAME.test(id) ? rememberLists({ ...GUEST, username: id }) : undefined
+	if (!USERNAME.test(id)) return undefined
+
+	return rememberLists({ ...GUEST, username: id, network: await readerNetwork() })
 }

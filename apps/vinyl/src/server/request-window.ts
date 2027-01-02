@@ -77,3 +77,24 @@ export function createRequestWindow(limit: number, span: number, kept: number): 
 
 	return { nextTurn, hasTurns, isIdle }
 }
+
+/** The queue of `name` in `windows`, which `make` makes at the first call. The queues that nobody uses go then, because anyone can add a name. */
+export function findWindow(
+	windows: Map<string, RequestWindow>,
+	name: string,
+	make: () => RequestWindow,
+): RequestWindow {
+	const held = windows.get(name)
+
+	if (held) return held
+
+	for (const [other, one] of windows) {
+		if (one.isIdle()) windows.delete(other)
+	}
+
+	const made = make()
+
+	windows.set(name, made)
+
+	return made
+}

@@ -2,7 +2,7 @@ import { APP_ORIGIN } from '../utilities/app-origin'
 import type { Credential } from './account'
 import { inProcess } from './in-process'
 import type { Priority, RequestWindow } from './request-window'
-import { createRequestWindow } from './request-window'
+import { createRequestWindow, findWindow } from './request-window'
 
 export const DISCOGS = 'https://api.discogs.com'
 
@@ -26,20 +26,7 @@ const windows = inProcess('windows', () => new Map<string, RequestWindow>())
 
 /** The queue of a credential. Discogs takes 60 requests in a minute with each one. The rest is for another client with the same credential, such as a local server. */
 function windowFor({ pool }: Credential): RequestWindow {
-	const held = windows.get(pool)
-
-	if (held) return held
-
-	// Anyone can send a token to the sign-in, so the queues that nobody uses must go.
-	for (const [name, one] of windows) {
-		if (one.isIdle()) windows.delete(name)
-	}
-
-	const made = createRequestWindow(50, MINUTE, READER_TURNS)
-
-	windows.set(pool, made)
-
-	return made
+	return findWindow(windows, pool, () => createRequestWindow(50, MINUTE, READER_TURNS))
 }
 
 /** The requests of a minute that the reads ahead of a reader leave free: half of them. */

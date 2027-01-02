@@ -12,6 +12,11 @@ const ACCOUNT = { pool: 'user:ada', username: 'ada', authorize: () => 'Discogs t
 
 vi.mock('next/server', () => ({ connection: connect }))
 
+/** The headers of the request. */
+const sent = vi.hoisted(() => new Headers())
+
+vi.mock('next/headers', () => ({ headers: async () => sent }))
+
 vi.mock('../../server/session', () => ({
 	readAccount: vi.fn(),
 	isUnauthorized: (error: { status?: number }) => error.status === 401,
@@ -319,6 +324,36 @@ describe('readSharedCollection', () => {
 		vi.mocked(readRecords).mockRejectedValue(new DiscogsError(429))
 
 		await expect(collection.readSharedCollection('grace')).rejects.toThrow('429')
+	})
+
+	it('reads ten collections in five minutes for one network, and still gives the kept ones', async () => {
+		vi.useFakeTimers()
+
+		onTestFinished(() => {
+			vi.useRealTimers()
+
+			sent.delete('do-connecting-ip')
+		})
+
+		const ask = (name: string, address: string) => {
+			sent.set('do-connecting-ip', address)
+
+			return collection.readSharedCollection(name)
+		}
+
+		for (let index = 0; index < 10; index += 1) await ask(`a${index}`, `2001:db8::${index}:1:1:1`)
+
+		await expect(ask('a10', '2001:db8::1')).rejects.toThrow('429')
+
+		expect(readRecords).toHaveBeenCalledTimes(10)
+
+		expect(await ask('a0', '2001:db8::1')).toBeDefined()
+
+		expect(await ask('a10', '203.0.113.9')).toBeDefined()
+
+		await vi.advanceTimersByTimeAsync(5 * 60 * 1000)
+
+		expect(await ask('a11', '2001:db8::1')).toBeDefined()
 	})
 
 	it('reads what Discogs shows to everyone, also for the owner', async () => {

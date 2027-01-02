@@ -262,6 +262,9 @@ The server takes the conditions and the notes out of what it sends, because Disc
 
 The page and the paths that it reads need no session.
 One of them gives the tracks, and only for a record of the collection, so a guest cannot send other requests to Discogs.
+A visitor can name any collection, and all visitors share the requests of the app.
+So the server reads at most ten collections in five minutes for one network (`src/server/reader-network.ts`), and a collection that it still keeps does not count.
+Over that limit, the answer is that Discogs is busy.
 For the tracks, a signed-in reader uses their own requests (`answerAnyone` in `src/server/routes.ts`).
 
 ## The catalog
