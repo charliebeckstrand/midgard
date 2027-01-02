@@ -73,8 +73,6 @@ beforeEach(() => {
 	vi.useFakeTimers()
 
 	vi.mocked(fetchReleaseAhead).mockImplementation(async (id) => makeRelease({ id }))
-
-	return () => vi.useRealTimers()
 })
 
 it('reads the records in view once the page is still, and keeps the answers for the viewer', async () => {

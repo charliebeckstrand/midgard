@@ -4,7 +4,7 @@ import { act, renderHook } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { createElement } from 'react'
 import { seed } from 'shared/queries'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fetchPlaces, fetchTrips } from '../../api/places-api'
 import { usePlaces, useTrips } from '../../queries/places-queries'
 import type { Place, Trip } from '../../types'
@@ -15,8 +15,6 @@ vi.mock('../../api/places-api', () => ({
 }))
 
 describe('the lists of a page that stays open', () => {
-	afterEach(() => vi.useRealTimers())
-
 	// The address of a photo holds for at least 45 minutes.
 	it('reads the places and the trips again before a photo address expires', async () => {
 		vi.useFakeTimers()

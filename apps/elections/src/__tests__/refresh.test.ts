@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { createElement } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Each case loads the footer and its imports again (`load`). The first load
 // transforms them. These imports do that at collection, so a case times only
@@ -81,12 +81,6 @@ beforeEach(() => {
 	vi.useFakeTimers()
 
 	refresh.mockClear()
-})
-
-afterEach(() => {
-	cleanup()
-
-	vi.useRealTimers()
 })
 
 describe('the build watch of the footer', () => {
