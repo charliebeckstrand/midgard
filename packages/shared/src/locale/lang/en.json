@@ -268,7 +268,7 @@
 		"description": "The title of the page that verifies an email from a link."
 	},
 	"shared.error.body": {
-		"defaultMessage": "The page could not load. Try again soon.",
+		"defaultMessage": "The page could not load.",
 		"description": "The text under the title of the page that shows when a page fails."
 	},
 	"shared.error.retry": {
