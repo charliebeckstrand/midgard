@@ -234,7 +234,7 @@ it('shows the title and artist in a row, with stars only for a rated record', ()
 })
 
 it('shows the color under the artist only for an album in two colors', async () => {
-	const clear = { ...blues, id: 'r3', color: 'Clear' }
+	const clear = { ...blues, id: 'r3', color: 'Clear', rating: 4 }
 
 	setup({ sort: { by: 'title', direction: 'desc' } }, [rainbows, blues, clear])
 
@@ -246,7 +246,7 @@ it('shows the color under the artist only for an album in two colors', async () 
 
 	await showView('List')
 
-	const [red, , other] = rows()
+	const [red, rated, other] = rows()
 
 	// The color at the end of a wide row takes the place of the one under the artist.
 	expect(within(red as HTMLElement).getAllByText('Red')).toEqual([
@@ -254,18 +254,28 @@ it('shows the color under the artist only for an album in two colors', async () 
 		expect.objectContaining({ className: expect.stringContaining('max-md:hidden') }),
 	])
 
+	expect(within(red as HTMLElement).getByText('1965')).toHaveClass('max-md:hidden')
+
 	expect(red).toHaveClass('h-21', 'md:h-16')
+
+	expect(rated).toHaveClass('h-[6.4375rem]', 'md:h-[5.1875rem]')
 
 	expect(other).toHaveClass('h-[5.1875rem]')
 })
 
-it('keeps the color of a copy when a filter hides the other one', () => {
-	window.history.replaceState(null, '', '/?format=7-inch')
+it.each(['format=7-inch', 'folder=none'])(
+	'keeps the color of a copy when ?%s hides the other one',
+	(query) => {
+		window.history.replaceState(null, '', `/?${query}`)
 
-	setup(undefined, [blues, { ...blues, id: 'r3', color: 'Clear', format: '12-inch' }])
+		setup(undefined, [
+			blues,
+			{ ...blues, id: 'r3', color: 'Clear', format: '12-inch', folderId: 'office' },
+		])
 
-	expect(tiles()).toEqual(['Pastel BluesNina SimoneRed'])
-})
+		expect(tiles()).toEqual(['Pastel BluesNina SimoneRed'])
+	},
+)
 
 it('has the sort menu in the list too', () => {
 	setup({ view: 'list', sort: { by: 'artist', direction: 'asc' } })

@@ -105,7 +105,7 @@ The foot stays at the bottom, and has the credit of Discogs and the controls of 
 Each control is an icon, and its name tells its state.
 
 The collection shows as a wall of pictures, or as a list.
-The list is the same on each screen (`src/components/collection/record-list.tsx`).
+The list has the same rows on each screen, and a wide one shows more of each record (`src/components/collection/record-list.tsx`).
 The page scrolls in both views, so a tap on the status bar of a phone can return to the top.
 Each record of the list keeps its button, accessible name, and space on the page.
 The server draws the first group and the groups in view at the last scroll, including their pictures, text, and stars.
@@ -118,9 +118,9 @@ The setting "Thumbnail size" sets the size of that picture.
 On the wall, a smaller picture puts more records in a row.
 A press on the picture or on the row opens the same album viewer.
 A row of the list has the title, the artist, and the stars, each on a line of its own.
-A record with no stars has two lines.
+A record with no stars has no line for them.
 On a wide screen, the row also has the color and the year at its end.
-Copies of one album in different colors look the same, so each one shows its color under the artist, also in the search (`src/utilities/distinct-colors.ts`).
+Copies of one album in different colors look the same, so each one shows the fact "Color" under the artist, also in the search (`src/utilities/distinct-colors.ts`).
 A wide row of the list does not, because its end has the color.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
 A binary search finds the row at the header, then the page checks each card in that row because their heights can differ.

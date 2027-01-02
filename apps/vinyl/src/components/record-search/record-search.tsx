@@ -42,7 +42,7 @@ export type RecordSearchProps = {
 
 /**
  * The search, by title, artist, barcode, or catalog number. It looks in the
- * collection, or in every vinyl record. A pick opens over the results. The
+ * collection, also by color and label, or in every vinyl record. A pick opens over the results. The
  * button in the field scans a barcode in place of text, for a search of every record. The text
  * stays when the reader changes the scope.
  */
