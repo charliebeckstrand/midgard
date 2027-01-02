@@ -441,6 +441,11 @@ export const space = {
 			suffix:
 				'has-[[data-variant=bare]:not([data-has-label])]:density-pe-ring-[1.75,2,2.25,2.5,2.75]',
 		},
+		/**
+		 * The end margin of a loading indicator before another element of a suffix
+		 * slot. It equals the padding of a bare icon button (`button.bare`).
+		 */
+		loading: '*:not-last:data-[slot^=loading-]:density-me-[0.75,1,1.25,1.5,1.75]',
 	},
 	autofill: {
 		/** The start inset of the autofill fill beside a prefix. It equals `control.x`. */
