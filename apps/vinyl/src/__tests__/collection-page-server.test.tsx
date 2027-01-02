@@ -122,6 +122,27 @@ describe('for its owner', () => {
 
 		expect(viewer.queryByText('Country')).toBeNull()
 	})
+
+	it('renders the edit form of the address over the viewer on the server', async () => {
+		answer('the owner')
+
+		address.search = 'record=r1&edit=true'
+
+		const markup = await renderOnServer()
+
+		const form = markup.getByRole('button', { name: 'Save changes' })
+
+		const viewer = markup
+			.getAllByRole('dialog')
+			.find((dialog) => dialog.dataset.slot === 'lightbox')
+
+		if (!viewer) throw new Error('The viewer is missing.')
+
+		// The parts of the viewer move, so a dialog in them is not at its place in the window.
+		expect(viewer).not.toContainElement(form)
+
+		expect(viewer.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+	})
 })
 
 it.each<Reader>(['the owner', 'a guest'])(
