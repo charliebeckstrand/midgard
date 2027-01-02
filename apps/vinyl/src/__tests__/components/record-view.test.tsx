@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Lightbox } from 'ui/lightbox'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -80,6 +81,27 @@ describe('on a phone', () => {
 		expect(
 			screen.getByText('Song C1').compareDocumentPosition(screen.getByText('Released 2000')),
 		).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+	})
+
+	it('has the facts in the page or behind the button, and not both', () => {
+		render(view(['A1']))
+
+		expect(screen.getByText('Released 2000').closest('.lightbox-beside\\:hidden')).not.toBeNull()
+
+		expect(screen.getByRole('button', { name: 'Record details' })).toHaveClass(
+			'hidden',
+			'lightbox-beside:flex',
+		)
+	})
+
+	it('gives the scroll of the tracks to the labels of the records', () => {
+		render(view(['A1', 'C1']))
+
+		const list = screen.getByRole('heading', { name: 'Record 1 of 2' }).parentElement?.parentElement
+
+		expect(list).toHaveClass('[scroll-timeline:--tracklist]')
+
+		expect(readFileSync('app/globals.css', 'utf8')).toContain('timeline-scope: --tracklist')
 	})
 
 	it('has one record with all the tracks when no track names its side', () => {

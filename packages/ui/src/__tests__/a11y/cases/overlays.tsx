@@ -22,7 +22,7 @@ import {
 	DrawerTitle,
 	DrawerTrigger,
 } from '../../../components/drawer'
-import { Lightbox, LightboxTrigger } from '../../../components/lightbox'
+import { Lightbox, LightboxAside, LightboxTrigger } from '../../../components/lightbox'
 import {
 	Menu,
 	MenuContent,
@@ -404,5 +404,16 @@ export const overlays: readonly Case[] = [
 				<LightboxTrigger index={2} />
 			</Lightbox>
 		),
+		disclosure: [
+			{
+				component: 'LightboxAside',
+				render: ({ open }) => (
+					<LightboxAside open={open} onClose={noop}>
+						Tracks
+					</LightboxAside>
+				),
+				parts: ['lightbox-aside'],
+			},
+		],
 	},
 ]

@@ -221,6 +221,7 @@ it('keeps the credit, list and pressing in place when genres load', async () => 
 	expect(field).toBeInTheDocument()
 
 	expect(credit).toBeInTheDocument()
+
 	expect(screen.getByText('Alternative Rock, Art Rock')).toBeInTheDocument()
 })
 

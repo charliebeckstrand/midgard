@@ -148,8 +148,8 @@ function paintedOpacity(element: HTMLElement): number {
  * only while the finger holds the photo, and `data-fading`
  * while a raise with no flight fades the photo in.
  *
- * Each move writes only `transform` and `opacity`, and a flight also the radius
- * of its clip. Under reduced motion, a zoom, a lift, and a restore land at once.
+ * Each move writes only `transform` and `opacity`, a flight also the radius of
+ * its clip, and a swipe to close also `--edge-tuck`. Under reduced motion, a zoom, a lift, and a restore land at once.
  *
  * @param trackRef - The track of the stage. The photo in its center slot moves.
  * @param dimmed - The scrim and the controls, which a swipe to close fades.
