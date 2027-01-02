@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cn } from 'ui/core'
 import type { VinylFormat } from '../../types'
+import { CoverArt } from '../cover-art'
 import { PICKED_RING } from '../pick-mark'
 
 type DiscMeasures = CSSProperties & Record<'--disc-size' | '--disc-label', string>
@@ -17,10 +18,12 @@ const MEASURES: Readonly<Record<VinylFormat, DiscMeasures>> = {
 }
 
 /** The paper label, and the hole of the spindle. */
-function DiscLabel() {
+function DiscLabel({ picture }: { picture?: string }) {
 	return (
 		<span className="absolute inset-[calc((100%-var(--disc-label))/2)] flex items-center justify-center rounded-full bg-zinc-200 bg-radial from-transparent from-40% via-black/10 via-42% to-transparent to-44% ring-1 ring-black/20">
-			<span className="size-[8%] min-h-px min-w-px rounded-full bg-zinc-700" />
+			{picture && <CoverArt src={picture} className="absolute inset-0 rounded-full" />}
+
+			<span className="relative size-[8%] min-h-px min-w-px rounded-full bg-zinc-700" />
 		</span>
 	)
 }
@@ -31,26 +34,41 @@ export type VinylDiscProps = {
 	format?: VinylFormat
 	/** Whether the user chose the record, which shows a ring around the disc. */
 	picked?: boolean
+	/** Whether the disc fills its square at each size, as in a sleeve of its own size. */
+	sleeved?: boolean
+	/** The picture on the label. With none, the label is plain paper. */
+	label?: string
 	/** The square that a 12-inch record fills, such as `size-10`. A smaller record is in its center. */
 	className?: string
 }
 
 /** A black record, to scale. The text beside it names the record, so it has none of its own. */
-export function VinylDisc({ format = '12-inch', picked = false, className }: VinylDiscProps) {
+export function VinylDisc({
+	format = '12-inch',
+	picked = false,
+	sleeved = false,
+	label,
+	className,
+}: VinylDiscProps) {
 	return (
 		<span aria-hidden="true" className={cn('flex shrink-0 items-center justify-center', className)}>
 			<span
-				style={MEASURES[format]}
+				style={
+					sleeved
+						? ({ ...MEASURES[format], '--disc-size': '100%' } as DiscMeasures)
+						: MEASURES[format]
+				}
 				className={cn(
-					'relative block aspect-square w-(--disc-size) overflow-hidden rounded-full bg-zinc-900',
-					// The edge is over the disc, so a black one shows on a black page.
-					'after:absolute after:inset-0 after:rounded-full after:border after:border-black/15 dark:after:border-white/25',
+					'relative block aspect-square w-(--disc-size) overflow-hidden rounded-full bg-zinc-950',
 					picked && PICKED_RING,
 				)}
 			>
 				<span className="absolute inset-0 bg-disc-grooves" />
 
-				<DiscLabel />
+				{/* The edge catches the light, so a black disc shows on a black page. */}
+				<span className="absolute inset-0 rounded-full bg-disc-rim forced-colors:border forced-colors:mask-none mask-[radial-gradient(closest-side,transparent_calc(100%-1.25px),black_calc(100%-0.75px))]" />
+
+				<DiscLabel picture={label} />
 			</span>
 		</span>
 	)

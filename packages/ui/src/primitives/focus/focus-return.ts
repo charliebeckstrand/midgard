@@ -1,3 +1,4 @@
+import { inStickyBar } from '../../utilities/sticky-cover'
 import { getTabStops, getTabbableElements } from '../../utilities/tabbable'
 import { focusFromInput } from './focus-from-input'
 
@@ -84,6 +85,10 @@ function restartTabOrder(body: HTMLElement): void {
  * focus, such as a hidden one. The active element then tells if the call took,
  * and the walk goes on to the next candidate.
  *
+ * An element in a sticky bar is in view, so its focus does not scroll. The browser
+ * sees it as covered, because the `scroll-padding` of the page is the height of the bar
+ * (`layoutBars`), and a focus that scrolls moves the page by half a screen.
+ *
  * @param target - The element that gets the focus back.
  * @param path - The ancestors of the old target ({@link returnPath}).
  * @param options - The focus options, without `focusVisible`.
@@ -105,7 +110,7 @@ export function returnFocus(
 	}
 
 	for (const element of candidates(target, path)) {
-		focusFromInput(element, options)
+		focusFromInput(element, inStickyBar(element) ? { ...options, preventScroll: true } : options)
 
 		if (doc.activeElement === element) return
 	}

@@ -5,6 +5,7 @@ import {
 	readAlbums,
 	readCopy,
 	readCredit,
+	readPressing,
 	readRelease,
 	readTracks,
 	scoredResults,
@@ -186,10 +187,30 @@ describe('readAlbums', () => {
 				id: '10',
 				title: 'Kid A',
 				cover: { url: 'front', thumbnail: 'small' },
-				pressings: [{ id: '3' }, { id: '1' }, { id: '4' }],
+				pressings: [
+					{ id: '3', cover: undefined },
+					{ id: '1', cover: { url: 'front', thumbnail: 'small' } },
+					{ id: '4', cover: { url: 'other', thumbnail: 'second' } },
+				],
 			},
 			{ id: 'r2', pressings: [{ id: '2' }] },
 		])
+	})
+})
+
+describe('readPressing', () => {
+	it('gives the words of the edition once, and the number of owners', () => {
+		expect(
+			readPressing({
+				id: 1,
+				title: 'Radiohead - Kid A',
+				formats: [
+					{ name: 'Vinyl', descriptions: ['LP', 'Reissue'] },
+					{ name: 'Vinyl', descriptions: ['LP', 'Promo'] },
+				],
+				community: { have: 12 },
+			}),
+		).toMatchObject({ edition: ['LP', 'Reissue', 'Promo'], owners: 12 })
 	})
 })
 

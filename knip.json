@@ -33,6 +33,7 @@
 				"src/core/sidebar/variants.ts",
 				"src/core/surfaces/variants.ts",
 				"src/core/text-trim/variants.ts",
+				"src/core/lightbox/variants.ts",
 				"src/core/scroll/fade.ts",
 				"src/core/panel/base.ts",
 				"src/core/overlay/base.ts",

@@ -17,12 +17,14 @@ it('has no text, because the text beside it names the record', () => {
 	expect(draw().square).toHaveAttribute('aria-hidden', 'true')
 })
 
-it('has the label over the grooves', () => {
-	const grooves = draw().disc.firstElementChild
+it('has the light of the edge over the grooves, and the label over both', () => {
+	const [grooves, rim, label] = draw().disc.children
 
 	expect(grooves).toHaveClass('bg-disc-grooves')
 
-	expect(grooves?.nextElementSibling).toHaveClass('inset-[calc((100%-var(--disc-label))/2)]')
+	expect(rim).toHaveClass('bg-disc-rim')
+
+	expect(label).toHaveClass('inset-[calc((100%-var(--disc-label))/2)]')
 })
 
 it('is smaller for a smaller record, with a larger label', () => {
@@ -41,6 +43,16 @@ it('is smaller for a smaller record, with a larger label', () => {
 	expect(measure('--disc-label', '7-inch')).toBeGreaterThan(measure('--disc-label', '10-inch'))
 
 	expect(measure('--disc-label', '10-inch')).toBeGreaterThan(measure('--disc-label', '12-inch'))
+})
+
+it('fills a sleeve of its own size, with the label of its size', () => {
+	const { disc } = draw({ format: '7-inch', sleeved: true })
+
+	expect(disc.style.getPropertyValue('--disc-size')).toBe('100%')
+
+	expect(disc.style.getPropertyValue('--disc-label')).toBe(
+		draw({ format: '7-inch' }).disc.style.getPropertyValue('--disc-label'),
+	)
 })
 
 it('has the ring of a chosen record around the disc and not its square', () => {

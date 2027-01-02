@@ -1,78 +1,123 @@
+'use client'
+
 import type { ReactNode } from 'react'
-import { cn } from 'ui/core'
-import { Heading } from 'ui/heading'
-import { Lightbox, LightboxTrigger } from 'ui/lightbox'
-import { Columns, ColumnsItem } from 'ui/structure/columns'
-import { Stack } from 'ui/structure/stack'
-import type { RecordCover } from '../../types'
-import { coverPhoto } from '../../utilities/cover-photo'
-import { COVER_EDGE, CoverArt } from '../cover-art'
-
-/** The cover, which opens in the viewer. A record with none has an empty sleeve. */
-function CoverViewer({ cover, title }: { cover?: RecordCover; title: string }) {
-	if (cover === undefined) return <CoverArt className="aspect-square w-full" />
-
-	return (
-		<Lightbox photos={[coverPhoto(cover, title, 'url')]} aria-label="Cover" closable>
-			<LightboxTrigger className={cn('aspect-square w-full rounded-xs', COVER_EDGE)} />
-		</Lightbox>
-	)
-}
-
-/**
- * The tracks under their heading. On a phone and a tablet, they are the last part. On a wide
- * screen, they are beside the cover and not higher than it, so tracks that load after the
- * drawer opens do not move it. Two things do: a first title that is too high for the cover,
- * and a last track that alone does not fit under the others.
- */
-function TracksBox({ children }: { children: ReactNode }) {
-	return (
-		<Stack gap="md" className="max-lg:order-last md:max-lg:col-span-full lg:@container">
-			<Heading level={3} className="text-base/6">
-				Tracks
-			</Heading>
-
-			<div>{children}</div>
-		</Stack>
-	)
-}
+import { useRef, useState } from 'react'
+import { useScrollRegion } from 'ui/hooks'
+import { LightboxAside, LightboxEdge } from 'ui/lightbox'
+import { Text } from 'ui/text'
+import type { TracksRead } from '../../queries/tracks-queries'
+import type { VinylFormat } from '../../types'
+import { splitDiscs } from '../../utilities/record-sides'
+import { ReadTracks } from './read-tracks'
+import { RecordDiscs } from './record-discs'
 
 /** Props for {@link RecordView}. */
 export type RecordViewProps = {
 	title: string
-	cover?: RecordCover
-	/** The tracks, or why they do not show. With `null`, the details take their place. */
-	tracks: ReactNode
-	/** The details: what tells the record apart, and its facts. */
-	children: ReactNode
+	artist: ReactNode
+	/** The choice of the pressing, as a row under the credit. */
+	pressing?: ReactNode
+	/** The read of the tracks, which also tells how many records the sleeve has. */
+	read: TracksRead
+	/** The size of the records. */
+	format?: VinylFormat
+	/** The picture on the labels. */
+	label?: string
+	footer?: ReactNode
 }
 
 /**
- * The body of an album or a record: its cover, its tracks, and its details.
- *
- * On a wide screen, the tracks are beside the cover, and the details are on the
- * right. On a tablet, the details are beside the cover, and the tracks are under the two.
- * On a phone, the details are under the cover, so a long list of tracks does not hide them.
+ * The tracks beside the sleeve, or under it on a phone. They scroll when they do not fit, and
+ * fade at an edge with more tracks past it. The fade is higher than a track, so it always shows.
+ * The scrollbar is beside the list and has its height, so the space above and below is a margin.
+ * The box around the list draws the focus ring, because the fade would also take the ring.
  */
-export function RecordView({ title, cover, tracks, children }: RecordViewProps) {
-	const trackless = tracks === null
+function Tracklist({ children }: { children: ReactNode }) {
+	const ref = useScrollRegion({ label: 'Tracklist' })
 
 	return (
-		<Columns columns={{ initial: 1, md: 2, lg: 3 }} gap="xl" align="start">
-			<ColumnsItem span={{ initial: 1, lg: trackless ? 1 : 2 }} className="max-lg:contents">
-				<Columns
-					columns={{ initial: 1, lg: trackless ? 1 : 2 }}
-					gap="xl"
-					align="start"
-					className="max-lg:contents"
-				>
-					<CoverViewer cover={cover} title={title} />
+		<div className="-mx-4 my-4 flex min-h-0 flex-col rounded-lg has-[>:focus-visible]:outline-2 has-[>:focus-visible]:outline-offset-2 has-[>:focus-visible]:outline-focus-600 dark:has-[>:focus-visible]:outline-focus-500 has-[>:focus-visible]:focus-hue">
+			<div
+				ref={ref}
+				className="scroll-fade-block [--scroll-fade-size:--spacing(20)] min-h-0 overflow-y-auto overscroll-contain px-4 outline-none"
+			>
+				{children}
+			</div>
+		</div>
+	)
+}
 
-					{!trackless && <TracksBox>{tracks}</TracksBox>}
-				</Columns>
-			</ColumnsItem>
+/**
+ * The sleeve of an album, with its credit under it and its records out of its edge. A press
+ * on a record shows its tracks, and the album moves to make room for them. A second press
+ * puts the record back.
+ */
+export function RecordView({
+	title,
+	artist,
+	pressing,
+	read,
+	format,
+	label,
+	footer,
+}: RecordViewProps) {
+	/** The index of the record whose tracks show. */
+	const [picked, setPicked] = useState<number | null>(null)
 
-			{children}
-		</Columns>
+	// One record is out while the tracks load. The others come out when they are there.
+	const discs = splitDiscs(read.tracks ?? [])
+
+	// Another pressing can have fewer records.
+	const at = picked === null ? undefined : Math.min(picked, discs.length - 1)
+
+	// The record that shows its tracks, which takes the focus back from them on Escape.
+	const discRef = useRef<HTMLElement>(null)
+
+	const pick = (index: number, disc: HTMLElement) => {
+		discRef.current = disc
+
+		setPicked(index === at ? null : index)
+	}
+
+	const handleClose = () => {
+		discRef.current?.focus()
+
+		setPicked(null)
+	}
+
+	return (
+		<>
+			{/* The order of Tab: a record, its tracks, and the credit. */}
+			<LightboxEdge>
+				<RecordDiscs count={discs.length} picked={at} onPick={pick} format={format} label={label} />
+
+				{/* The shadow of the sleeve, so a label in the color of the cover keeps its edge. */}
+				<span className="pointer-events-none absolute inset-y-[4cqh] start-0 z-50 w-[6cqh] bg-linear-to-r from-black/60 to-transparent" />
+			</LightboxEdge>
+
+			{at !== undefined && (
+				<LightboxAside onClose={handleClose}>
+					{/* Each record starts at its first track. */}
+					<Tracklist key={at}>
+						<h3 className="sr-only">
+							{discs.length > 1 ? `Record ${at + 1} of ${discs.length}` : 'Tracks'}
+						</h3>
+
+						<ReadTracks {...read} sides={discs[at]?.sides ?? []} />
+					</Tracklist>
+				</LightboxAside>
+			)}
+
+			<div className="shrink-0 pt-4 wrap-anywhere">
+				<h2 className="text-xl/6 font-semibold">{title}</h2>
+				<Text as="div" tone="muted" className="mt-1">
+					{artist}
+				</Text>
+			</div>
+
+			{pressing && <div className="shrink-0 pt-3.5">{pressing}</div>}
+
+			{footer && <div className="shrink-0 pt-3.5">{footer}</div>}
+		</>
 	)
 }

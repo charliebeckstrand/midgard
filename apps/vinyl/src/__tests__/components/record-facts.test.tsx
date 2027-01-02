@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { fireEvent, render, screen } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { expect, it } from 'vitest'
 import { RecordFacts } from '../../components/record-view'
@@ -21,12 +21,16 @@ it.each<[string, ComponentProps<typeof RecordFacts>['record'], string[]]>([
 	expect(screen.queryByRole('button')).toBeNull()
 })
 
-it('hides two facts after the stars on a phone', () => {
+it('shows secondary facts together on a phone', () => {
 	render(<RecordFacts record={{ label: 'XL', catalogNumber: 'XLLP324', format: '12-inch' }} />)
 
-	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual(['Label'])
+	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual([
+		'Label',
+		'Number',
+		'Format',
+	])
 
-	expect(screen.getByRole('button', { name: 'Show more' })).toBeInTheDocument()
+	expect(screen.queryByRole('button')).toBeNull()
 })
 
 it('has the color after the format', () => {
@@ -34,39 +38,28 @@ it('has the color after the format', () => {
 		<RecordFacts record={{ label: 'XL', format: '7-inch', color: 'Red', pressing: 'Reissue' }} />,
 	)
 
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
-
 	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual([
 		'Label',
 		'Format',
 		'Color',
 		'Note',
 	])
-
-	expect(screen.queryByRole('button', { name: 'About this color' })).toBeNull()
 })
 
-it.each([
-	['Blue Lagoon (Transparent Light Blue)', 'Blue Lagoon', 'Transparent Light Blue'],
-	['Turquoise Marble [Tidal Wave]', 'Turquoise Marble', 'Tidal Wave'],
-])('shows the detail of %s in a tooltip on press', async (color, name, detail) => {
+it('shows the color as the catalog gives it', () => {
+	const color = 'Blue Lagoon (Transparent Light Blue), Turquoise [Tidal Wave]'
+
 	render(<RecordFacts record={{ color }} />)
 
-	expect(screen.getByRole('definition').textContent).toBe(name)
+	expect(screen.getByRole('definition').textContent).toBe(color)
 
-	fireEvent.click(screen.getByRole('button', { name: 'About this color' }))
-
-	expect(await screen.findByRole('tooltip')).toHaveTextContent(detail)
+	expect(screen.queryByRole('button')).toBeNull()
 })
 
-it('has a rating with no stars as the first fact that a phone hides', () => {
+it('keeps the rating ahead of the format when there are no stars', () => {
 	const facts = () => screen.getAllByRole('term').map(({ textContent }) => textContent)
 
-	render(<RecordFacts record={{ label: 'XL', format: '12-inch' }} rating="No stars" unrated />)
-
-	expect(facts()).toEqual(['Label'])
-
-	fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
+	render(<RecordFacts record={{ label: 'XL', format: '12-inch' }} rating="No stars" />)
 
 	expect(facts()).toEqual(['Label', 'Rating', 'Format'])
 })

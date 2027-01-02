@@ -122,6 +122,8 @@ Import these from `utilities/layer-stack`.
 | `isUnderEnteringOverlay` | Whether the backdrop of an overlay that covers an element still travels in. `MapPlat` holds a change of its selection then. |
 | `subscribeOverlaySignal` | Subscribes to the overlay signal: a surface on the stack opens. A tooltip closes on it, and its listener can give a function that runs when no surface is open any more. |
 | `isDimmedByOverlay` | Whether an overlay above an anchor dims it. The viewer of a Lightbox covers the page and does not dim it. |
+| `overlaysAbove` | The nodes of the overlays above an overlay. The lower of two overlays that mount together does not hide the upper one. |
+| `topModalTarget` | The element that gets the focus in the top open modal overlay over the whole page. It is for an overlay that closes and had no opener. |
 | `claimEscape` | Claims Escape for a live gesture: holds the top of the layer stack, and with a listener cancels the gesture on Escape. Returns the release. The one Escape path of a drag or a resize. |
 | `EscapeClaimListener` *(type)* | The listener of `claimEscape`: the window of the gesture, and the cancel that an Escape press runs. |
 | `createPageDim` | Dims the elements of the page under an overlay and the fill of `<body>`, and returns a `PageDimHandle`. An element under more than one overlay shows the strongest dim. Import it from `utilities/page-dim`. |

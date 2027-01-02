@@ -40,6 +40,8 @@ export type OverlayLayerOptions = {
 	container: HTMLElement | null | undefined
 	/** The root node of the overlay, the boundary of a press. */
 	node: () => Element | null
+	/** The element that the overlay focuses first, or none for its root. */
+	initialFocus: (() => HTMLElement | null | undefined) | undefined
 	/** Closes the overlay. */
 	close: () => void
 }
@@ -89,9 +91,12 @@ export function useOverlayLayer({
 	dismissOnBackdrop,
 	container,
 	node,
+	initialFocus,
 	close,
 }: OverlayLayerOptions): OverlayLayer {
 	const dismiss = useEffectEvent(close)
+
+	const readInitialFocus = useEffectEvent(() => initialFocus?.())
 
 	const hydrated = useHydrated()
 
@@ -122,6 +127,7 @@ export function useOverlayLayer({
 		const layer: Layer = {
 			onEscape: () => dismiss(),
 			node,
+			initialFocus: () => readInitialFocus(),
 			modal,
 			onOutsidePress: !modal && dismissOnBackdrop ? () => dismiss() : undefined,
 			cover: modal || backdrop ? { scope: container ?? null, dims: backdrop } : undefined,

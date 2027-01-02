@@ -52,6 +52,19 @@ describe('scrim of an overlay in a container', () => {
 			scrim.className = k({ scoped: true, surface }).backdrop
 
 			expect(getComputedStyle(scrim).backgroundColor).toMatch(new RegExp(`/ ${alpha}\\)$`))
+
+			// The page mixes with the color that the filter mixes it with.
+			const pen = document.createElement('canvas').getContext('2d')
+
+			if (!pen) throw new Error('The canvas has no context.')
+
+			pen.fillStyle = getComputedStyle(scrim).backgroundColor
+
+			pen.fillRect(0, 0, 1, 1)
+
+			expect([...pen.getImageData(0, 0, 1, 1).data.slice(0, 3)]).toEqual(
+				Array(3).fill(dark ? 0 : 255),
+			)
 		},
 	)
 })

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { RecordValues } from '../../components/edit-drawer/record-form'
-import { recordChange, recordValues } from '../../components/edit-drawer/record-form'
+import type { RecordValues } from '../../components/edit-dialog/record-form'
+import { recordChange, recordValues } from '../../components/edit-dialog/record-form'
 import { makeRecord } from '../fixtures'
 
 const record = makeRecord({ mediaCondition: 'VG+', notes: 'A gift' })

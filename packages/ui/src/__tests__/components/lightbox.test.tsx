@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type { LightboxPhoto } from '../../components/lightbox'
-import { Lightbox, LightboxTrigger } from '../../components/lightbox'
+import { Lightbox, LightboxAside, LightboxTrigger } from '../../components/lightbox'
 import { REDUCED_MOTION_QUERY } from '../../utilities/media-query'
 import {
 	act,
@@ -829,7 +830,7 @@ describe('Lightbox', () => {
 
 		const slot = (offset: number) => document.querySelector(`[data-offset="${offset}"] img`)
 
-		fireEvent.click(present(controls.querySelectorAll('button')[3], 'thumbnail'))
+		fireEvent.click(present(controls.querySelectorAll('button')[2], 'thumbnail'))
 
 		// The slide runs, so the first photo is still in the center slot. The
 		// photo of the thumbnail takes the slot after it, so the slide passes no
@@ -855,11 +856,11 @@ describe('Lightbox', () => {
 
 		const slot = (offset: number) => document.querySelector(`[data-offset="${offset}"] img`)
 
-		fireEvent.click(present(controls.querySelectorAll('button')[3], 'thumbnail'))
+		fireEvent.click(present(controls.querySelectorAll('button')[2], 'thumbnail'))
 
 		const harbor = slot(0)
 
-		fireEvent.click(present(controls.querySelectorAll('button')[1], 'thumbnail'))
+		fireEvent.click(present(controls.querySelectorAll('button')[0], 'thumbnail'))
 
 		// The press lands the far photo where the slide stopped. The first photo
 		// stays next to it, and the slide back goes to it.
@@ -1146,7 +1147,7 @@ describe('Lightbox', () => {
 
 			const controls = getSlot(document.body, 'lightbox-controls')
 
-			fireEvent.click(present(controls.querySelectorAll('button')[3], 'thumbnail'))
+			fireEvent.click(present(controls.querySelectorAll('button')[2], 'thumbnail'))
 
 			expect(onIndexChange).toHaveBeenLastCalledWith(2)
 
@@ -1778,5 +1779,175 @@ describe('Lightbox', () => {
 
 			expect(screen.getByRole('img', { name: 'Night market' })).toBeInTheDocument()
 		})
+	})
+})
+
+describe('Lightbox with details', () => {
+	it('keeps the controls below the photo out of the gesture surface and leaves their keys alone', () => {
+		renderUI(
+			<Lightbox
+				photos={photos.slice(0, 1)}
+				index={0}
+				details={{ content: <input aria-label="Note" />, fallback: 'No picture' }}
+			/>,
+		)
+
+		const field = screen.getByRole('textbox', { name: 'Note' })
+
+		expect(getSlot(document.body, 'lightbox-stage')).not.toContainElement(field)
+
+		expect(fireEvent.keyDown(field, { key: 'ArrowRight' })).toBe(true)
+
+		expect(fireEvent.keyDown(field, { key: '+' })).toBe(true)
+
+		expect(screen.queryByText(/1 of 1/)).toBeNull()
+	})
+
+	it('gives the focus to the trigger of the details on close, and not to the last focus', async () => {
+		const trigger = document.createElement('button')
+
+		const last = document.createElement('button')
+
+		document.body.append(trigger, last)
+
+		onTestFinished(() => {
+			trigger.remove()
+
+			last.remove()
+		})
+
+		last.focus()
+
+		const viewer = (index: number | null) => (
+			<Lightbox
+				photos={photos.slice(0, 1)}
+				index={index}
+				details={{ trigger, content: 'Tracks', fallback: 'No picture' }}
+			/>
+		)
+
+		const { rerender } = renderUI(viewer(0))
+
+		await waitFor(() => expect(screen.getByRole('dialog')).toHaveFocus())
+
+		rerender(viewer(null))
+
+		await waitFor(() => expect(trigger).toHaveFocus())
+	})
+
+	it('closes the aside on Escape before the viewer', () => {
+		const onIndexChange = vi.fn()
+
+		const onClose = vi.fn()
+
+		const viewer = (content: ReactNode) => (
+			<Lightbox
+				photos={photos.slice(0, 1)}
+				index={0}
+				onIndexChange={onIndexChange}
+				details={{ content, fallback: 'No picture' }}
+			/>
+		)
+
+		const { rerender } = renderUI(viewer(<LightboxAside onClose={onClose}>Tracks</LightboxAside>))
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+		expect(onClose).toHaveBeenCalledOnce()
+
+		expect(onIndexChange).not.toHaveBeenCalled()
+
+		rerender(viewer('Title'))
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+
+		expect(onClose).toHaveBeenCalledOnce()
+
+		expect(onIndexChange).toHaveBeenCalledExactlyOnceWith(null)
+	})
+
+	it('falls back to the thumbnail and then the empty sleeve without dropping the details', () => {
+		renderUI(
+			<Lightbox
+				photos={photos.slice(1, 2)}
+				index={0}
+				details={{ content: 'Tracks', fallback: 'Empty sleeve' }}
+			/>,
+		)
+
+		const image = present(centerPhoto(), 'photo')
+
+		fireEvent.error(image)
+
+		expect(image).toHaveAttribute('src', '/b-small.jpg')
+
+		fireEvent.error(image)
+
+		expect(centerPhoto()).toBeNull()
+
+		expect(screen.getByText('Empty sleeve')).toBeInTheDocument()
+
+		expect(screen.getByText('Tracks')).toBeInTheDocument()
+	})
+
+	it('clears the zoom when the photo fails so the details can show again', () => {
+		stubMatchMedia((query) => query === REDUCED_MOTION_QUERY)
+
+		renderUI(
+			<Lightbox
+				photos={photos.slice(0, 1)}
+				index={0}
+				details={{ content: 'Tracks', fallback: 'Empty sleeve' }}
+			/>,
+		)
+
+		const stage = getSlot(document.body, 'lightbox-stage')
+		const photo = layOut(stage)
+
+		fireEvent.keyDown(screen.getByRole('dialog'), { key: '+' })
+
+		expect(stage).toHaveAttribute('data-zoomed')
+
+		fireEvent.error(photo)
+
+		expect(stage).not.toHaveAttribute('data-zoomed')
+
+		expect(screen.getByText('Empty sleeve')).toBeInTheDocument()
+	})
+
+	it('releases the thumbnail when the open panel changes to a different photo', () => {
+		const thumbnail = document.createElement('img')
+		const details = { thumbnail, content: 'Tracks', fallback: 'Empty sleeve' }
+
+		const { rerender } = renderUI(
+			<Lightbox photos={photos.slice(0, 1)} index={0} details={details} />,
+		)
+
+		expect(thumbnail.style.visibility).toBe('hidden')
+
+		rerender(<Lightbox photos={photos.slice(1, 2)} index={0} details={details} />)
+
+		expect(thumbnail.style.visibility).toBe('')
+
+		expect(centerPhoto()).toHaveAttribute('src', '/b.jpg')
+
+		// Opening another item during a return can reuse the mounted stage.
+		const next = document.createElement('img')
+
+		rerender(
+			<Lightbox photos={photos.slice(1, 2)} index={0} details={{ ...details, thumbnail: next }} />,
+		)
+
+		expect(next.style.visibility).toBe('hidden')
+	})
+
+	it('keeps the details open without a photo', () => {
+		renderUI(
+			<Lightbox photos={[]} index={0} details={{ content: 'Tracks', fallback: 'Empty sleeve' }} />,
+		)
+
+		expect(screen.getByRole('dialog')).toHaveTextContent('Tracks')
+
+		expect(screen.getByText('Empty sleeve')).toBeVisible()
 	})
 })

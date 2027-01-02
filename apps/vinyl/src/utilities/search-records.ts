@@ -25,14 +25,12 @@ const searchText = new WeakMap<VinylRecord, { fields: string; code?: string }>()
 /**
  * The records that match what the reader typed: each word is in the title, the
  * artist, or the catalog number, or the text is the start of the catalog
- * number. No text matches each record.
+ * number.
  */
 export function searchRecords(records: readonly VinylRecord[], text: string): VinylRecord[] {
 	const folded = fold(text)
 
 	const words = folded.split(/\s+/).filter(Boolean)
-
-	if (words.length === 0) return records.slice()
 
 	const code = toCode(folded)
 

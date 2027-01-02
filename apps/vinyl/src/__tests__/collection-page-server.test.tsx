@@ -40,80 +40,53 @@ describe('for its owner', () => {
 
 		const markup = await renderOnServer()
 
-		const grid = markup.getByRole('grid', { name: 'Records' })
+		const list = markup.getByRole('region', { name: 'Records' })
 
-		const phone = markup.getByRole('region', { name: 'Records' })
+		const row = within(list).getByRole('button', { name: /^In Rainbows/ })
 
-		expect(phone.closest('.sm\\:hidden')).not.toBeNull()
-
-		expect(
-			within(phone)
-				.getByRole('button', { name: /In Rainbows/ })
-				.querySelector('img'),
-		).not.toBeNull()
-
-		expect(grid.closest('[data-view="list"]')).toHaveClass('max-sm:hidden')
-
-		// Only the wide list scrolls inside a page of fixed height.
-		expect(
-			grid.closest('[data-view="list"]')?.closest('.sm\\:has-data-\\[view\\=list\\]\\:h-dvh'),
-		).not.toBeNull()
+		expect(row.querySelector('img')).not.toBeNull()
 	})
 
-	it('preloads only the saved phone thumbnails below the Grid breakpoint', async () => {
-		answer('the owner', {
-			records: Array.from({ length: 6 }, (_, index) =>
-				makeRecord({ id: `r${index}`, cover: makeCover(`c${index}`) }),
-			),
-		})
-		requestCookies.set(SETTINGS_COOKIE, { value: '{"view":"list"}' })
-		requestCookies.set(COVERS_COOKIE, { value: '3-4' })
+	it.each([
+		['wall', 'a img'],
+		['list', 'section button img'],
+	])(
+		'loads the covers of the %s that the reader last had in view before the others',
+		async (view, covers) => {
+			answer('the owner', {
+				records: Array.from({ length: 12 }, (_, index) =>
+					makeRecord({ id: `r${index}`, cover: makeCover(`c${index}`) }),
+				),
+			})
 
-		const markup = await renderOnServer()
-		const phone = markup.getByRole('region', { name: 'Records' })
-		const pictures = [...phone.querySelectorAll('img')]
-		const links = [...document.querySelectorAll<HTMLLinkElement>('link[as="image"]')]
+			requestCookies.set(SETTINGS_COOKIE, { value: JSON.stringify({ view }) })
 
-		// A second, lazy copy in the hidden Grid can displace the first from the WebKit cache.
-		const grid = markup.getByRole('grid', { name: 'Records' })
-		const thumbnails = new Set(pictures.map((image) => image.src))
+			requestCookies.set(COVERS_COOKIE, { value: '8-9' })
 
-		expect(thumbnails.size).toBe(6)
+			await renderOnServer()
 
-		expect([...grid.querySelectorAll('img')].some((image) => thumbnails.has(image.src))).toBe(false)
+			const pictures = [...document.querySelectorAll<HTMLImageElement>(covers)]
 
-		expect(links.map((link) => link.href)).toEqual(pictures.slice(3, 5).map((image) => image.src))
+			expect(pictures).toHaveLength(12)
 
-		for (const link of links) {
-			expect(link.media).toBe('(width < 40rem)')
+			const early = pictures.flatMap((picture, index) =>
+				picture.getAttribute('loading') === 'eager' ? [index] : [],
+			)
 
-			expect(link).toHaveAttribute('fetchpriority', 'high')
-		}
+			expect(early).toEqual([8, 9])
 
-		expect(phone.querySelectorAll('picture source[media="(width >= 40rem)"]')).toHaveLength(6)
-	})
+			// The browser asks for them before it reads the records.
+			const preloads = [
+				...document.querySelectorAll<HTMLLinkElement>('link[rel="preload"][as="image"]'),
+			]
 
-	it('loads the covers that the reader last had in view before the others', async () => {
-		answer('the owner', {
-			records: Array.from({ length: 12 }, (_, index) =>
-				makeRecord({ id: `r${index}`, cover: makeCover(`c${index}`) }),
-			),
-		})
+			expect(preloads.map((link) => link.href)).toEqual(
+				pictures.slice(8, 10).map((picture) => picture.src),
+			)
+		},
+	)
 
-		requestCookies.set(COVERS_COOKIE, { value: '8-9' })
-
-		await renderOnServer()
-
-		const pictures = [...document.querySelectorAll('a img')]
-
-		const early = pictures.flatMap((picture, index) =>
-			picture.getAttribute('loading') === 'eager' ? [index] : [],
-		)
-
-		expect(early).toEqual([8, 9])
-	})
-
-	it('renders the drawer of the record that the address opens on the server', async () => {
+	it('renders the viewer of the record that the address opens on the server', async () => {
 		const record = makeRecord({
 			country: 'US',
 			label: 'TBD Records',
@@ -131,24 +104,44 @@ describe('for its owner', () => {
 
 		const dialog = markup.getByRole('dialog')
 
-		// The browser parses the drawer before the records, so its first paint has the drawer.
+		// The browser parses the viewer before the records, so its first paint has the viewer.
 		expect(
-			dialog.compareDocumentPosition(markup.getByRole('tablist', { name: 'View' })) &
+			dialog.compareDocumentPosition(markup.getByRole('button', { name: 'Filter' })) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy()
 
-		const drawer = within(dialog)
+		const viewer = within(dialog)
 
-		expect(drawer.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
+		expect(viewer.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
 
-		// The server does not know the screen, so it renders the facts for each, and the CSS shows one.
-		const [wide, phone, ...others] = drawer.getAllByText('Country')
+		expect(dialog).toHaveAttribute('data-slot', 'lightbox')
 
-		expect(wide?.closest('.max-md\\:hidden')).not.toBeNull()
+		expect(viewer.getByRole('button', { name: 'Record details' })).toBeInTheDocument()
 
-		expect(phone?.closest('.md\\:hidden')).not.toBeNull()
+		expect(viewer.getByRole('button', { name: 'Tracks' })).toBeInTheDocument()
 
-		expect(others).toEqual([])
+		expect(viewer.queryByText('Country')).toBeNull()
+	})
+
+	it('renders the edit form of the address over the viewer on the server', async () => {
+		answer('the owner')
+
+		address.search = 'record=r1&edit=true'
+
+		const markup = await renderOnServer()
+
+		const form = markup.getByRole('button', { name: 'Save changes' })
+
+		const viewer = markup
+			.getAllByRole('dialog')
+			.find((dialog) => dialog.dataset.slot === 'lightbox')
+
+		if (!viewer) throw new Error('The viewer is missing.')
+
+		// The parts of the viewer move, so a dialog in them is not at its place in the window.
+		expect(viewer).not.toContainElement(form)
+
+		expect(viewer.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 	})
 })
 

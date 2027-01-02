@@ -1,31 +1,32 @@
-'use client'
-
-import { useMediaQuery } from 'ui/hooks'
-import { Columns } from 'ui/structure/columns'
-import type { Track } from '../../types'
+import { Text } from 'ui/text'
 import { longestLength } from '../../utilities/pressing-text'
-import { CoverTracks } from './cover-tracks'
-import { TrackRow, trackKey } from './track-row'
+import type { RecordSide } from '../../utilities/record-sides'
+import { TrackRow } from './track-row'
 
 /**
- * The tracks of a record. On a wide screen, they line up with the cover beside
- * them. On a smaller one, each one shows, and a tablet has them in two columns.
+ * The tracks of one record in playing order, side by side with the same space for each length.
+ * They fade in. Beside the sleeve they also slide in from the end, which is the way that the
+ * album moves. On a phone the album moves up, and takes them with it.
  */
-export function RecordTracks({ tracks }: { tracks: readonly Track[] }) {
-	const isWide = useMediaQuery('(min-width: 64rem)')
+export function RecordTracks({ sides }: { sides: readonly RecordSide[] }) {
+	const longest = longestLength(sides.flatMap(({ tracks }) => tracks))
 
-	const longest = longestLength(tracks)
+	return sides.map(({ name, tracks }) => (
+		<div
+			key={name ?? ''}
+			className="not-first:pt-4 motion-safe:animate-tracks-in lightbox-beside:[--slide-x:1rem]"
+		>
+			{name && (
+				<Text as="h4" size="md" tone="muted" className="pb-1.5 font-medium">
+					Side {name}
+				</Text>
+			)}
 
-	if (isWide) return <CoverTracks tracks={tracks} longest={longest} />
-
-	return (
-		// The browser fills one column and then the next, which cells of a grid cannot do. The unit gives the gap.
-		<Columns gap="xl" className="block md:columns-2">
-			<ol className="*:break-inside-avoid">
+			<ol aria-label={name ? `Side ${name}` : 'Tracks'}>
 				{tracks.map((track) => (
-					<TrackRow key={trackKey(track)} track={track} longest={longest} />
+					<TrackRow key={`${track.position} ${track.title}`} track={track} longest={longest} />
 				))}
 			</ol>
-		</Columns>
-	)
+		</div>
+	))
 }

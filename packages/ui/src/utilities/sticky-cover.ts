@@ -13,6 +13,11 @@ export function markStickyBar(bar: Element, sticks: boolean): void {
 	else bar.removeAttribute(STICKY_BAR)
 }
 
+/** Whether `element` is in a bar that sticks, and thus stays in view while the page scrolls. @internal */
+export function inStickyBar(element: Element): boolean {
+	return element.closest(`[${STICKY_BAR}]`) !== null
+}
+
 /**
  * Whether a sticky bar covers all of `rect`, the box of `anchor`. The box is
  * above the bottom edge of the bar, and a hit test at the box finds the bar.

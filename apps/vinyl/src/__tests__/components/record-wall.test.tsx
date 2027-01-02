@@ -29,7 +29,6 @@ it('renders only the cover that the user selects', () => {
 		records: [],
 		picked: [],
 		active: true,
-		start: vi.fn(),
 		select: vi.fn(),
 		toggle: vi.fn(),
 		clear: vi.fn(),

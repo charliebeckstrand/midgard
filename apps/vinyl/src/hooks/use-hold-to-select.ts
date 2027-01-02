@@ -31,8 +31,7 @@ export type HoldToSelect = {
 
 /**
  * The number of the record under a finger, or `undefined` for another part of
- * the box, such as a header. The Grid writes the number on its rows, and the
- * covers have it too. A dialog that a record opens is not in the box, though
+ * the box, such as a subtitle. A dialog that a record opens is not in the box, though
  * its events come here.
  */
 function findIndex({ currentTarget, target }: PointerEvent) {
@@ -42,8 +41,7 @@ function findIndex({ currentTarget, target }: PointerEvent) {
 }
 
 /**
- * Selects a record with a long press of a finger. A mouse has the circle on a
- * cover, or the checkbox of a row.
+ * Selects a record with a long press of a finger. A mouse has the button in the foot.
  *
  * @param onHold - Fires with the number of the record, while the finger is still down.
  */
@@ -110,7 +108,7 @@ export function useHoldToSelect(onHold: (index: number) => void): HoldToSelect {
 
 			lift()
 		},
-		// A long press opens the menu of a cell, and on Android that of a link. Here it selects.
+		// On Android, a long press opens the menu of a link. Here it selects.
 		onContextMenuCapture: (event) => {
 			if (!down.current) return
 

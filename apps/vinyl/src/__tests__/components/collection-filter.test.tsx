@@ -1,16 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { Collection } from '../../components/collection'
-import { CollectionSettingsProvider } from '../../components/collection-settings'
+import { CollectionSettingsProvider, ViewField } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
-// The first row that the List shows starts the first load of the Grid. A cold load is slow, so the
-// file loads the Grid at collection (CONVENTIONS §10.14).
-import '../../components/record-grid'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
 
@@ -60,6 +57,7 @@ function setup(address = '/') {
 				<CollectionSettingsProvider cookie={undefined}>
 					<FolderActionsProvider>
 						<RecordFinderProvider>
+							<ViewField />
 							<Collection records={seed(records)} folders={seed(FOLDERS)} />
 						</RecordFinderProvider>
 					</FolderActionsProvider>
@@ -72,7 +70,7 @@ function setup(address = '/') {
 /** The title and the artist of each cover. */
 const tiles = () => screen.queryAllByRole('link').map((link) => link.textContent)
 
-/** Opens the filter, and gives its drawer. */
+/** Opens the filter, and gives its dialog. */
 async function openFilter() {
 	fireEvent.click(screen.getByRole('button', { name: /^Filter/ }))
 
@@ -81,7 +79,7 @@ async function openFilter() {
 	return {
 		...within(dialog),
 		async waitForClose() {
-			// Check the node while the drawer moves out. A failed DOM assertion copies the whole drawer.
+			// Check the node while the dialog moves out. A failed DOM assertion copies the whole dialog.
 			await waitFor(() => expect(dialog.isConnected).toBe(false))
 
 			expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -89,9 +87,9 @@ async function openFilter() {
 	}
 }
 
-/** Picks an option of a field of the drawer, and closes the list. */
-async function pick(drawer: ReturnType<typeof within>, field: string, option: string) {
-	const button = drawer.getByRole('combobox', { name: field })
+/** Picks an option of a field of the dialog, and closes the list. */
+async function pick(dialog: ReturnType<typeof within>, field: string, option: string) {
+	const button = dialog.getByRole('combobox', { name: field })
 
 	fireEvent.click(button)
 
@@ -103,13 +101,13 @@ async function pick(drawer: ReturnType<typeof within>, field: string, option: st
 it('filters the records on the press of the button, and not before', async () => {
 	setup()
 
-	const drawer = await openFilter()
+	const dialog = await openFilter()
 
-	await pick(drawer, 'Decade', '1970s')
+	await pick(dialog, 'Decade', '1970s')
 
 	expect(window.location.search).toBe('')
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Show 1 record' }))
+	fireEvent.click(dialog.getByRole('button', { name: 'Show 1 record' }))
 
 	expect(window.location.search).toBe('?decade=1970')
 
@@ -121,15 +119,15 @@ it('filters the records on the press of the button, and not before', async () =>
 it('has the present filter in its fields, and a close changes nothing', async () => {
 	setup('/?decade=1970')
 
-	const drawer = await openFilter()
+	const dialog = await openFilter()
 
-	expect(drawer.getByRole('combobox', { name: 'Decade' })).toHaveTextContent('1970s')
+	expect(dialog.getByRole('combobox', { name: 'Decade' })).toHaveTextContent('1970s')
 
-	await pick(drawer, 'Genre', 'Rock')
+	await pick(dialog, 'Genre', 'Rock')
 
 	fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
 
-	await drawer.waitForClose()
+	await dialog.waitForClose()
 
 	expect(window.location.search).toBe('?decade=1970')
 
@@ -141,15 +139,15 @@ it('has the present filter in its fields, and a close changes nothing', async ()
 it('does not show a filter that no record matches', async () => {
 	setup('/?decade=1970')
 
-	const drawer = await openFilter()
+	const dialog = await openFilter()
 
-	await pick(drawer, 'Genre', 'Jazz')
+	await pick(dialog, 'Genre', 'Jazz')
 
-	expect(drawer.getByRole('button', { name: 'Show 0 records' })).toBeDisabled()
+	expect(dialog.getByRole('button', { name: 'Show 0 records' })).toBeDisabled()
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Clear filters' }))
+	fireEvent.click(dialog.getByRole('button', { name: 'Clear filters' }))
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Show 3 records' }))
+	fireEvent.click(dialog.getByRole('button', { name: 'Show 3 records' }))
 
 	expect(window.location.search).toBe('')
 
@@ -159,29 +157,29 @@ it('does not show a filter that no record matches', async () => {
 it('offers to clear the filters only while a field has a pick', async () => {
 	setup()
 
-	const drawer = await openFilter()
+	const dialog = await openFilter()
 
-	expect(drawer.queryByText('Clear filters')).not.toBeInTheDocument()
+	expect(dialog.queryByText('Clear filters')).not.toBeInTheDocument()
 
-	fireEvent.click(drawer.getByRole('combobox', { name: 'Decade' }))
+	fireEvent.click(dialog.getByRole('combobox', { name: 'Decade' }))
 
 	const seventies = await screen.findByRole('option', { name: '1970s' })
 
 	fireEvent.click(seventies)
 
-	expect(drawer.getByText('Clear filters')).toBeInTheDocument()
+	expect(dialog.getByText('Clear filters')).toBeInTheDocument()
 
 	fireEvent.click(seventies)
 
-	expect(drawer.queryByText('Clear filters')).not.toBeInTheDocument()
+	expect(dialog.queryByText('Clear filters')).not.toBeInTheDocument()
 })
 
 it('keeps a pick of the address in its list after the user removes it', async () => {
 	setup('/?condition=M')
 
-	const drawer = await openFilter()
+	const dialog = await openFilter()
 
-	const condition = drawer.getByRole('combobox', { name: 'Record condition' })
+	const condition = dialog.getByRole('combobox', { name: 'Record condition' })
 
 	fireEvent.click(condition)
 
@@ -201,11 +199,11 @@ it('keeps a pick of the address in its list after the user removes it', async ()
 it('disables a field that no record has a value for', async () => {
 	setup()
 
-	const drawer = await openFilter()
+	const dialog = await openFilter()
 
-	expect(drawer.getByRole('combobox', { name: 'Record condition' })).toBeDisabled()
+	expect(dialog.getByRole('combobox', { name: 'Record condition' })).toBeDisabled()
 
-	expect(drawer.getByRole('combobox', { name: 'Rating' })).toBeEnabled()
+	expect(dialog.getByRole('combobox', { name: 'Rating' })).toBeEnabled()
 })
 
 it('removes one pick with its chip, and keeps the focus near it', async () => {
@@ -251,23 +249,6 @@ it('tells that no record matches the address, and clears the filter', () => {
 	expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
 })
 
-it('has no columns to manage while no row shows', async () => {
-	setup('/?decade=1950')
-
-	fireEvent.click(screen.getByRole('tab', { name: 'List' }))
-
-	expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument()
-
-	fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-
-	// Wait for the Grid only. The idle loads of the page can still be in progress.
-	await act(async () => {
-		await import('../../components/record-grid')
-	})
-
-	expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument()
-})
-
 it('filters the records of an artist', () => {
 	setup('/?artist=nina&decade=1960')
 
@@ -279,11 +260,28 @@ it('makes no step in the history for the filter that is on', async () => {
 
 	const steps = window.history.length
 
-	const drawer = await openFilter()
+	const dialog = await openFilter()
 
-	fireEvent.click(drawer.getByRole('button', { name: 'Show 1 record' }))
+	fireEvent.click(dialog.getByRole('button', { name: 'Show 1 record' }))
 
-	await drawer.waitForClose()
+	await dialog.waitForClose()
 
 	expect(window.history.length).toBe(steps)
+})
+
+it('has the selection, the sort and the filter as icons at the end of the foot', () => {
+	setup()
+
+	const foot = document.querySelector<HTMLElement>('[data-slot="collection-foot"]') as HTMLElement
+
+	const buttons = within(foot).getAllByRole('button')
+
+	expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
+		null,
+		'Select',
+		'Sort: Date added, Newest first',
+		'Filter',
+	])
+
+	for (const button of buttons.slice(1)) expect(button).toHaveTextContent('')
 })

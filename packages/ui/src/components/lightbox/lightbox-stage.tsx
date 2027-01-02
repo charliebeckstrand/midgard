@@ -3,8 +3,9 @@
 import { ChevronLeft, ChevronRight, ExternalLink, X } from 'lucide-react'
 import { PresenceContext, useComposedRefs, usePresence } from 'motion/react'
 import type { CSSProperties, KeyboardEvent, Ref, SyntheticEvent } from 'react'
-import { use, useEffectEvent, useLayoutEffect, useRef } from 'react'
+import { use, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { ariaAttr } from '../../core/aria-attr'
+import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
@@ -17,10 +18,10 @@ import { k } from '../../recipes/kata/lightbox'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollNodeWithin } from '../../utilities/scroll-within'
 import { IconButton } from '../icon-button'
-import { useLightboxContext } from './context'
+import { LightboxEdgeContext, useLightboxContext } from './context'
 import type { LightboxLink } from './lightbox-utilities'
 import { PAN_KEY_STEP, ZOOM_KEY_STEP, getThumbnail, placeBeside } from './lightbox-utilities'
-import type { LightboxThumbnailsOptions, LightboxViewPhoto } from './types'
+import type { LightboxDetails, LightboxThumbnailsOptions, LightboxViewPhoto } from './types'
 import type { LightboxPose } from './use-lightbox-pose'
 import { useLightboxPose } from './use-lightbox-pose'
 import { useLightboxScrub } from './use-lightbox-scrub'
@@ -53,6 +54,7 @@ export type LightboxStageProps = {
 	onIndexChange: (index: number | null) => void
 	/** Called when the photo lands in its thumbnail after a close. */
 	onReturn: () => void
+	details?: LightboxDetails
 	labels: LightboxLabels
 	/** Whether the viewer shows its close button. */
 	closable: boolean
@@ -172,134 +174,70 @@ function slotsAround(
 }
 
 /**
- * The open viewer of a {@link Lightbox}: the scrim, the photos on their track,
- * and the controls. It renders inside the `Overlay` of the root, which traps
- * the focus, locks the scroll of the page, and closes on Escape.
- *
- * At mount it raises the photo from its thumbnail. When the overlay closes,
- * `AnimatePresence` holds the viewer while it puts the photo back, and the root
- * shows the thumbnail again in the frame that removes the viewer.
- *
- * A press on the stage outside the photo closes the viewer, unless
- * `dismissOnBackdrop` is `false`. `ArrowLeft` and `ArrowRight` step through
- * the photos in the reading order, and so does a swipe on the stage or on the
- * pill of the step buttons. The keys also zoom the photo (see `zoomByKey`), and
- * while the photo is zoomed, the arrow keys pan it and do not step.
- *
- * @internal
+ * The photo of a viewer with details, and the image that it raises from. That image keeps its
+ * box in the page, and it is hidden while the stage has the photo.
  */
-export function LightboxStage({
+function useStagePhoto(photo: LightboxViewPhoto | undefined, details: LightboxDetails | undefined) {
+	// The overlay keeps this stage and its last open props through the return.
+	const { thumbnail } = useLightboxContext()
+
+	const [failed, setFailed] = useState<string>()
+
+	const missing = !photo || failed === photo.src
+
+	// Only the first photo belongs to its opener. A new opener can interrupt a return.
+	const opener = details?.thumbnail
+
+	const [opening, setOpening] = useState({ opener, src: photo?.src })
+
+	if (opening.opener !== opener) setOpening({ opener, src: photo?.src })
+
+	const source = !missing && photo.src === opening.src ? opener : undefined
+
+	// A photo that does not load shows its thumbnail, and then the fallback.
+	const handleError = (event: SyntheticEvent<HTMLImageElement>) => {
+		if (!photo) return
+
+		const image = event.currentTarget
+
+		if (photo.thumbnail && image.getAttribute('src') !== photo.thumbnail) {
+			image.src = photo.thumbnail
+		} else {
+			setFailed(photo.src)
+		}
+	}
+
+	/**
+	 * The image that the photo leaves and goes back to. One that left the page shows no part, so
+	 * the photo fades in its place (see `thumbnailFrame`).
+	 */
+	const home = () => (details ? source : thumbnail(photo?.index ?? -1))
+
+	useLayoutEffect(() => {
+		if (!source) return
+
+		const previous = source.style.visibility
+
+		source.style.setProperty('visibility', 'hidden')
+
+		return () => {
+			source.style.setProperty('visibility', previous)
+		}
+	}, [source])
+
+	return { home, missing, handleError: details ? handleError : undefined }
+}
+
+/** The controls that show and the room that they take around the photo. */
+function stageLayout({
 	photos,
-	index,
-	onIndexChange,
-	onReturn,
-	labels,
 	closable,
-	dismissOnBackdrop,
 	controls,
 	thumbnails,
 	swipeControls,
 	blur,
-	ref,
+	details,
 }: LightboxStageProps) {
-	const { thumbnail } = useLightboxContext()
-
-	const intl = useIntl()
-
-	// The thumbnail of the photo in the center, where it rises from and goes back to.
-	const home = () => thumbnail(photos[index]?.index ?? -1)
-
-	const [isPresent, safeToRemove] = usePresence()
-
-	// `false` when the overlay moves into its portal at rest after hydration. That
-	// entrance plays nothing.
-	const restore = use(PresenceContext)?.initial === false
-
-	const trackRef = useRef<HTMLDivElement>(null)
-
-	const handleClose = () => onIndexChange(null)
-
-	// The scrim and the controls, which a swipe to close fades.
-	const backdropRef = useRef<HTMLDivElement>(null)
-
-	const controlsRef = useRef<HTMLDivElement>(null)
-
-	const stageRef = useRef<HTMLDivElement>(null)
-
-	const pose = useLightboxPose(trackRef, () => [backdropRef.current, controlsRef.current])
-
-	const track = useLightboxTrack(trackRef, {
-		photos,
-		index,
-		onIndexChange,
-		pose,
-		// A tap on the stage outside the photo closes the viewer, unless `dismissOnBackdrop` is off.
-		onTap: (event) => {
-			if (dismissOnBackdrop && !(event.target instanceof HTMLImageElement)) handleClose()
-		},
-		onDismiss: handleClose,
-	})
-
-	// Whether the photo is in its thumbnail, or on its way back to it. The photo
-	// starts in its thumbnail, except when the viewer is restored at rest.
-	const leaving = useRef(!restore)
-
-	const followPresence = useEffectEvent((present: boolean) => {
-		// The viewer opens, or opens again during the return: the photo rises. A
-		// reopen stops the return, and the controls show the photo in the center.
-		// A close can stop a step or a swipe midway, so the track slides back to
-		// rest as the photo rises.
-		if (present) {
-			if (leaving.current) {
-				pose.raise(home())
-
-				track.settle()
-			}
-
-			leaving.current = false
-
-			return
-		}
-
-		leaving.current = true
-
-		track.halt()
-
-		pose.lower(home()).then(() => {
-			if (!leaving.current) return
-
-			onReturn()
-
-			safeToRemove?.()
-		})
-	})
-
-	useLayoutEffect(() => {
-		followPresence(isPresent)
-	}, [isPresent])
-
-	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-		// A key with a modifier is for the browser, such as its own zoom.
-		if (hasBrowserModifier(event)) return
-
-		// A swipe asked for the close, so no key moves the photo before the answer.
-		if (track.asking()) return
-
-		if (zoomByKey(event.key, pose, stageRef.current)) {
-			event.preventDefault()
-
-			return
-		}
-
-		const key = logicalArrowKey(event.key, event.currentTarget)
-
-		if (key !== 'ArrowLeft' && key !== 'ArrowRight') return
-
-		event.preventDefault()
-
-		track.step(key === 'ArrowRight' ? 1 : -1)
-	}
-
 	const count = photos.length
 
 	const bar = controls && count > 1
@@ -321,6 +259,190 @@ export function LightboxStage({
 		pinned: thumbnails !== null,
 	})
 
+	const shared = { count, bar, scrubs, slots }
+
+	if (!details) return { ...shared, layout: slots, trackClass: slots.track, style: undefined }
+
+	return {
+		...shared,
+		layout: slots.detail,
+		trackClass: cn(slots.track, slots.detail.track),
+		style: { '--detail-room': details.room ?? '4.25rem' } as CSSProperties,
+	}
+}
+
+/**
+ * The open viewer of a {@link Lightbox}: the blur and the scrim, the photos on their track,
+ * and the controls. It renders inside the `Overlay` of the root, which traps
+ * the focus, locks the scroll of the page, and closes on Escape.
+ *
+ * At mount it raises the photo from its thumbnail. When the overlay closes,
+ * `AnimatePresence` holds the viewer while it puts the photo back, and the root
+ * shows the thumbnail again in the frame that removes the viewer.
+ *
+ * A press on the stage outside the photo closes the viewer, unless
+ * `dismissOnBackdrop` is `false`. `ArrowLeft` and `ArrowRight` step through
+ * the photos in the reading order, and so does a swipe on the stage or on the
+ * pill of the step buttons. The keys also zoom the photo (see `zoomByKey`), and
+ * while the photo is zoomed, the arrow keys pan it and do not step.
+ *
+ * @internal
+ */
+export function LightboxStage(props: LightboxStageProps) {
+	const {
+		photos,
+		index,
+		onIndexChange,
+		onReturn,
+		details,
+		labels,
+		dismissOnBackdrop,
+		thumbnails,
+		swipeControls,
+		blur,
+		ref,
+	} = props
+	const intl = useIntl()
+
+	const { home, missing, handleError } = useStagePhoto(photos[index], details)
+
+	const [isPresent, safeToRemove] = usePresence()
+
+	// `false` when the overlay moves into its portal at rest after hydration. That
+	// entrance plays nothing. The context changes after the move, and can do so before
+	// the first paint, so the viewer keeps the value of its mount.
+	const entrance = use(PresenceContext)?.initial
+
+	const [restore] = useState(() => entrance === false)
+
+	const trackRef = useRef<HTMLDivElement>(null)
+
+	const handleClose = () => onIndexChange(null)
+
+	// The scrim, the corner, and the controls, which a swipe to close fades.
+	const backdropRef = useRef<HTMLDivElement>(null)
+
+	const cornerRef = useRef<HTMLDivElement>(null)
+
+	const controlsRef = useRef<HTMLDivElement>(null)
+
+	const stageRef = useRef<HTMLDivElement>(null)
+
+	const edgeRef = useRef<HTMLDivElement>(null)
+
+	const actionsRef = useRef<HTMLDivElement>(null)
+
+	const [edgeLayer, setEdgeLayer] = useState<HTMLElement | null>(null)
+
+	const setEdge = useComposedRefs(edgeRef, setEdgeLayer)
+
+	const pose = useLightboxPose(
+		trackRef,
+		() => [backdropRef.current, cornerRef.current, controlsRef.current],
+		edgeRef,
+	)
+
+	const visible = missing ? [] : photos
+
+	const track = useLightboxTrack(trackRef, {
+		photos: visible,
+		index,
+		onIndexChange,
+		pose,
+		// A tap on the stage outside the photo closes the viewer, unless `dismissOnBackdrop` is off.
+		onTap: (event) => {
+			if (dismissOnBackdrop && !(event.target instanceof HTMLImageElement)) handleClose()
+		},
+		onDismiss: handleClose,
+	})
+
+	// Whether the photo is in its thumbnail, or on its way back to it. The photo
+	// starts in its thumbnail, except when the viewer is restored at rest.
+	const leaving = useRef(!restore)
+
+	const bodyRef = useRef<HTMLDivElement>(null)
+
+	// The return flies from the place of the track. An aside can move the track at that time, so
+	// the track, the edge, and the details stay where they paint. `false` lets them go again.
+	const holdShift = (hold: boolean) => {
+		for (const element of [trackRef.current, edgeRef.current, bodyRef.current]) {
+			if (element) element.style.translate = hold ? getComputedStyle(element).translate : ''
+		}
+	}
+
+	const followPresence = useEffectEvent((present: boolean) => {
+		// The viewer opens, or opens again during the return: the photo rises. A
+		// reopen stops the return, and the controls show the photo in the center.
+		// A close can stop a step or a swipe midway, so the track slides back to
+		// rest as the photo rises.
+		if (present) {
+			if (details) holdShift(false)
+
+			if (leaving.current) {
+				pose.raise(home())
+
+				track.settle()
+			}
+
+			leaving.current = false
+
+			return
+		}
+
+		leaving.current = true
+
+		if (details) holdShift(true)
+
+		track.halt()
+
+		pose.lower(home()).then(() => {
+			if (!leaving.current) return
+
+			onReturn()
+
+			safeToRemove?.()
+		})
+	})
+
+	useLayoutEffect(() => {
+		followPresence(isPresent)
+	}, [isPresent])
+
+	// The parts of the details own their keys, including those of a field or a list. A zoom hides
+	// these parts, so a zoom from one would also lose the focus.
+	const ownsKeys = (target: Node) =>
+		[actionsRef, edgeRef, bodyRef].some((part) => part.current?.contains(target))
+
+	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+		const target = event.target as Node
+
+		// An overlay that opens from the viewer owns its keys, which React carries up from its portal.
+		if (!event.currentTarget.contains(target)) return
+
+		if (ownsKeys(target)) return
+
+		// A key with a modifier is for the browser, such as its own zoom.
+		if (hasBrowserModifier(event)) return
+
+		// A swipe asked for the close, so no key moves the photo before the answer.
+		if (track.asking()) return
+
+		if (zoomByKey(event.key, pose, stageRef.current)) {
+			event.preventDefault()
+
+			return
+		}
+
+		const key = logicalArrowKey(event.key, event.currentTarget)
+
+		if (key !== 'ArrowLeft' && key !== 'ArrowRight') return
+
+		event.preventDefault()
+
+		track.step(key === 'ArrowRight' ? 1 : -1)
+	}
+
+	const { count, bar, scrubs, slots, layout, trackClass, style } = stageLayout(props)
 	// The photos follow `index`, the photo in the center slot, which changes when
 	// a slide lands. Each control follows the photo that the viewer goes to
 	// instead, so it changes when the slide starts and moves with it.
@@ -381,25 +503,9 @@ export function LightboxStage({
 	// takes the focus of such a press instead. `tabIndex={-1}` keeps it out of the
 	// tab order.
 	return (
-		<div
-			ref={ref}
-			data-slot="lightbox"
-			// The arrows, the keys, and a swipe of the stage move the mark of the
-			// current thumbnail from outside the row.
-			data-mark-group=""
-			// The stamp drops while the photo goes back to its thumbnail.
-			data-open={dataAttr(isPresent)}
-			role="dialog"
-			aria-modal="true"
-			aria-label={labels.viewer}
-			tabIndex={-1}
-			onKeyDown={handleKeyDown}
-			// React carries a click in the portal up the component tree. The viewer
-			// stops its own clicks, as each panel does, so a card or a row that holds
-			// the `Lightbox` does not take them.
-			onClick={(event) => event.stopPropagation()}
-			className="absolute inset-0 outline-hidden"
-		>
+		<>
+			{/* The blur is beside the viewer, not in it. An overlay above dims the
+			    viewer with a `filter`, which takes the page from each blur in it. */}
 			{blur && (
 				<m.div
 					{...k.motion.scrim}
@@ -408,162 +514,210 @@ export function LightboxStage({
 					className={slots.blur}
 				/>
 			)}
-			<div ref={backdropRef} className={slots.dim}>
-				<m.div
-					{...k.motion.scrim}
-					data-slot="lightbox-backdrop"
-					aria-hidden="true"
-					className={slots.backdrop}
-				/>
-			</div>
-			{/* The stage takes only the pointer. Escape, the close button, and the
-			    arrow keys give each of its actions to the keyboard. */}
-			<div ref={stageRef} data-slot="lightbox-stage" {...track.handlers} className={slots.stage}>
-				<div ref={trackRef} className={slots.track}>
-					{slotsAround(index, photos, track.link).map(({ offset, photo }) => {
-						const placeholder = photo.thumbnail && photo.thumbnail !== photo.src
-
-						return (
-							// The key is the photo, not its place. A load or a failure of a
-							// thumbnail moves the places, and the photo in the center must
-							// keep its element.
-							<div
-								key={photo.index}
-								data-offset={offset}
-								aria-hidden={ariaAttr(offset !== 0)}
-								inert={offset !== 0}
-								className={slots.slot}
-								// One slot width and one gap for each place from the center.
-								style={{ insetInlineStart: `calc(${offset} * (100% + var(--spacing) * 4))` }}
-							>
-								<img
-									data-slot="lightbox-photo"
-									src={photo.src}
-									alt={photo.alt}
-									width={photo.width}
-									height={photo.height}
-									draggable={false}
-									className={slots.photo}
-									// The thumbnail is in the cache, so it paints at once under the photo,
-									// until the photo loads.
-									style={placeholder ? { backgroundImage: `url("${photo.thumbnail}")` } : undefined}
-									onLoad={placeholder ? dropPlaceholder : undefined}
-								/>
-							</div>
-						)
-					})}
-				</div>
-			</div>
-			<div ref={controlsRef} className={slots.dim}>
-				<m.div
-					{...k.motion.scrim}
-					data-slot="lightbox-controls"
-					className={slots.controls}
-					style={aimed && controlsFrame(aimed)}
-				>
-					{/* With no `closable`, the button shows only when it has the
-					    keyboard focus, so a screen reader and a keyboard always have a
-					    way out. */}
-					<IconButton
-						// The controls of the stage write no field, so a locked scope, such as a
-						// submitting form, leaves them live.
-						lockable={false}
-						variant="solid"
-						aria-label={labels.close}
-						icon={X}
-						onClick={handleClose}
-						onMouseDown={keepFocusOnClosePress}
-						className={slots.close}
+			<div
+				ref={ref}
+				data-slot="lightbox"
+				// The arrows, the keys, and a swipe of the stage move the mark of the
+				// current thumbnail from outside the row.
+				data-mark-group=""
+				// The stamp drops while the photo goes back to its thumbnail.
+				data-open={dataAttr(isPresent)}
+				// The page already painted a restored viewer, so its edge does not come out again.
+				data-restored={dataAttr(restore)}
+				role="dialog"
+				aria-modal="true"
+				aria-label={labels.viewer}
+				tabIndex={-1}
+				onKeyDown={handleKeyDown}
+				// React carries a click in the portal up the component tree. The viewer
+				// stops its own clicks, as each panel does, so a card or a row that holds
+				// the `Lightbox` does not take them.
+				onClick={(event) => event.stopPropagation()}
+				className={layout.root}
+				style={style}
+			>
+				<div ref={backdropRef} className={slots.dim}>
+					<m.div
+						{...k.motion.scrim}
+						data-slot="lightbox-backdrop"
+						aria-hidden="true"
+						className={layout.backdrop}
 					/>
-					{aimed?.original && (
-						<IconButton
-							lockable={false}
-							variant="solid"
-							href={aimed.original}
-							target="_blank"
-							rel="noopener noreferrer"
-							aria-label={labels.original}
-							icon={ExternalLink}
-							className={slots.original}
-						/>
-					)}
-					{bar && (
-						<div className={slots.bar}>
-							{thumbnails ? (
-								<MarkScope orientation="horizontal">
-									<div
-										ref={setRow}
-										className={slots.thumbnails}
-										{...(scrubs ? scrub.handlers : undefined)}
-									>
-										{photos.map((photo, place) => (
-											<button
-												key={photo.index}
-												type="button"
-												aria-current={place === at ? 'true' : undefined}
-												// One tab stop: the arrow keys move the focus along the row.
-												tabIndex={place === at ? 0 : -1}
-												className={slots.thumbnail.base}
-												onClick={() => track.go(place)}
-											>
-												<span className={k({ current: place === at }).thumbnail.clip}>
-													<img
-														src={getThumbnail(photo)}
-														alt={photo.alt}
-														draggable={false}
-														decoding="async"
-														className={slots.thumbnail.image}
-													/>
-												</span>
-												{place === at && <Mark className={slots.thumbnail.mark} />}
-											</button>
-										))}
-									</div>
-								</MarkScope>
-							) : (
+				</div>
+				{/* The stage takes only the pointer. Escape, the close button, and the
+				    arrow keys give each of its actions to the keyboard. */}
+				<div ref={stageRef} data-slot="lightbox-stage" {...track.handlers} className={slots.stage}>
+					<div ref={trackRef} className={trackClass}>
+						{slotsAround(index, visible, track.link).map(({ offset, photo }) => {
+							const placeholder = photo.thumbnail && photo.thumbnail !== photo.src
+
+							return (
+								// The key is the photo, not its place. A load or a failure of a
+								// thumbnail moves the places, and the photo in the center must
+								// keep its element.
 								<div
-									className={slots.pill}
-									{...(swipeControls ? track.controlHandlers : undefined)}
+									key={photo.index}
+									data-offset={offset}
+									aria-hidden={ariaAttr(offset !== 0)}
+									inert={offset !== 0}
+									className={layout.slot}
+									// One slot width and one gap for each place from the center.
+									style={{ insetInlineStart: `calc(${offset} * (100% + var(--spacing) * 4))` }}
 								>
-									<IconButton
-										lockable={false}
-										ref={previousRef}
-										variant="plain"
-										color="inherit"
-										className={k({ ended: at === 0 }).step}
-										aria-label={labels.previous}
-										icon={ChevronLeft}
-										mirror
-										disabled={at === 0}
-										onClick={() => track.step(-1)}
-									/>
-									<span aria-hidden="true" className={slots.count}>
-										{intl.formatNumber(at + 1)} / {intl.formatNumber(count)}
-									</span>
-									<IconButton
-										lockable={false}
-										ref={nextRef}
-										variant="plain"
-										color="inherit"
-										className={k({ ended: at === count - 1 }).step}
-										aria-label={labels.next}
-										icon={ChevronRight}
-										mirror
-										disabled={at === count - 1}
-										onClick={() => track.step(1)}
+									<img
+										data-slot="lightbox-photo"
+										src={photo.src}
+										alt={photo.alt}
+										width={photo.width}
+										height={photo.height}
+										draggable={false}
+										className={layout.photo}
+										onError={handleError}
+										// The thumbnail is in the cache, so it paints at once under the photo,
+										// until the photo loads.
+										style={
+											placeholder ? { backgroundImage: `url("${photo.thumbnail}")` } : undefined
+										}
+										onLoad={placeholder ? dropPlaceholder : undefined}
 									/>
 								</div>
-							)}
-						</div>
-					)}
-				</m.div>
+							)
+						})}
+					</div>
+				</div>
+				{/* The layers are in the order of Tab: the corner, the edge, and the content. */}
+				<div ref={cornerRef} className={slots.dim}>
+					<m.div {...k.motion.scrim} className={slots.corner}>
+						{details?.actions && (
+							<div ref={actionsRef} data-slot="lightbox-actions" className={slots.detail.actions}>
+								{details.actions}
+							</div>
+						)}
+						{/* With no `closable`, the button shows only when it has the
+						    keyboard focus, so a screen reader and a keyboard always have a
+						    way out. */}
+						<IconButton
+							// The controls of the stage write no field, so a locked scope, such as a
+							// submitting form, leaves them live.
+							lockable={false}
+							variant="bare"
+							aria-label={labels.close}
+							icon={X}
+							onClick={handleClose}
+							onMouseDown={keepFocusOnClosePress}
+							className={layout.close}
+						/>
+					</m.div>
+				</div>
+				{/* What is beside the photo flies with it, so it is not in the controls, which fade. */}
+				{details && <div ref={setEdge} className={slots.detail.edge.layer} />}
+				<div ref={controlsRef} className={slots.dim}>
+					<m.div
+						{...k.motion.scrim}
+						data-slot="lightbox-controls"
+						className={layout.controls}
+						style={aimed && controlsFrame(aimed)}
+					>
+						{details && (
+							<>
+								{missing && <div className={slots.detail.fallback}>{details.fallback}</div>}
+								<div ref={bodyRef} data-slot="lightbox-details" className={slots.detail.content}>
+									<LightboxEdgeContext value={edgeLayer}>{details.content}</LightboxEdgeContext>
+								</div>
+							</>
+						)}
+						{aimed?.original && (
+							<IconButton
+								lockable={false}
+								variant="solid"
+								href={aimed.original}
+								target="_blank"
+								rel="noopener noreferrer"
+								aria-label={labels.original}
+								icon={ExternalLink}
+								className={layout.original}
+							/>
+						)}
+						{bar && (
+							<div className={slots.bar}>
+								{thumbnails ? (
+									<MarkScope orientation="horizontal">
+										<div
+											ref={setRow}
+											className={slots.thumbnails}
+											{...(scrubs ? scrub.handlers : undefined)}
+										>
+											{photos.map((photo, place) => (
+												<button
+													key={photo.index}
+													type="button"
+													aria-current={place === at ? 'true' : undefined}
+													// One tab stop: the arrow keys move the focus along the row.
+													tabIndex={place === at ? 0 : -1}
+													className={slots.thumbnail.base}
+													onClick={() => track.go(place)}
+												>
+													<span className={k({ current: place === at }).thumbnail.clip}>
+														<img
+															src={getThumbnail(photo)}
+															alt={photo.alt}
+															draggable={false}
+															decoding="async"
+															className={slots.thumbnail.image}
+														/>
+													</span>
+													{place === at && <Mark className={slots.thumbnail.mark} />}
+												</button>
+											))}
+										</div>
+									</MarkScope>
+								) : (
+									<div
+										className={slots.pill}
+										{...(swipeControls ? track.controlHandlers : undefined)}
+									>
+										<IconButton
+											lockable={false}
+											ref={previousRef}
+											variant="plain"
+											color="inherit"
+											className={k({ ended: at === 0 }).step}
+											aria-label={labels.previous}
+											icon={ChevronLeft}
+											mirror
+											disabled={at === 0}
+											onClick={() => track.step(-1)}
+										/>
+										<span aria-hidden="true" className={slots.count}>
+											{intl.formatNumber(at + 1)} / {intl.formatNumber(count)}
+										</span>
+										<IconButton
+											lockable={false}
+											ref={nextRef}
+											variant="plain"
+											color="inherit"
+											className={k({ ended: at === count - 1 }).step}
+											aria-label={labels.next}
+											icon={ChevronRight}
+											mirror
+											disabled={at === count - 1}
+											onClick={() => track.step(1)}
+										/>
+									</div>
+								)}
+							</div>
+						)}
+					</m.div>
+				</div>
+				{/* A step names the photo and its place, with or without the bar. */}
+				{!details && (
+					<span aria-live="polite" className="sr-only">
+						{[aimed?.alt, intl.formatMessage(positionMessage, { position: at + 1, total: count })]
+							.filter(Boolean)
+							.join(', ')}
+					</span>
+				)}
 			</div>
-			{/* A step names the photo and its place, with or without the bar. */}
-			<span aria-live="polite" className="sr-only">
-				{[aimed?.alt, intl.formatMessage(positionMessage, { position: at + 1, total: count })]
-					.filter(Boolean)
-					.join(', ')}
-			</span>
-		</div>
+		</>
 	)
 }

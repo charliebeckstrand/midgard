@@ -17,3 +17,8 @@ export function fetchAlbum(id: string, signal?: AbortSignal): Promise<Album> {
 export function fetchRelease(id: string, signal?: AbortSignal): Promise<Release> {
 	return readAnswer(`/api/catalog/releases/${id}`, { signal })
 }
+
+/** As {@link fetchRelease}, before the reader asks. It gives nothing while Discogs has no room for it. */
+export function fetchReleaseAhead(id: string, signal?: AbortSignal): Promise<Release | undefined> {
+	return readAnswer(`/api/catalog/releases/${id}?ahead`, { signal })
+}

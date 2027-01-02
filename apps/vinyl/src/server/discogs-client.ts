@@ -21,7 +21,17 @@ const MINUTE = 60_000
 const READER_TURNS = 10
 
 /** Discogs takes 60 requests in a minute with a token. The rest is for another client with the same token, such as a local server. */
-const nextTurn = inProcess('turns', () => createRequestWindow(50, MINUTE, READER_TURNS))
+const { nextTurn, hasTurns } = inProcess('window', () =>
+	createRequestWindow(50, MINUTE, READER_TURNS),
+)
+
+/** The requests of a minute that the reads ahead of a reader leave free: half of them. */
+const FREE_TURNS = 25
+
+/** Whether Discogs can answer a read that no reader asked for yet, and still have room for the readers. */
+export function canReadAhead(): boolean {
+	return hasTurns(FREE_TURNS)
+}
 
 /** One request to Discogs. */
 export type DiscogsRequest = {

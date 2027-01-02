@@ -15,8 +15,8 @@ import { formatRecordCount } from '../../utilities/record-count'
 import { MoveItems } from '../folder-items'
 import { CoverStack } from './cover-stack'
 
-/** Under the screen: twice its height hides the card with its space and its shadow. */
-const HIDDEN = { y: '200%' }
+/** Under the screen: the move passes the foot under the card, with the safe area of an iPhone. */
+const HIDDEN = { y: '250%' }
 
 const SHOWN = { y: 0 }
 
@@ -33,8 +33,9 @@ export type SelectionBarProps = {
 
 /**
  * The card at the bottom of the page while the user selects records: the covers
- * of the first ones, and what to do with them all. The bar at the top stays as
- * it is. The card slides in and out in an `AnimatePresence` under a `MotionRoot`.
+ * of the first ones, and what to do with them all. With no record selected, it has
+ * only the way out. It stands on the foot of the page, so the filter stays in reach.
+ * The card slides in and out in an `AnimatePresence` under a `MotionRoot`.
  */
 export function SelectionBar({ selection, total, inList, onClear }: SelectionBarProps) {
 	const { records, picked } = selection
@@ -57,7 +58,8 @@ export function SelectionBar({ selection, total, inList, onClear }: SelectionBar
 			animate={SHOWN}
 			exit={HIDDEN}
 			transition={{ type: 'spring', duration: 0.4, bounce: 0 }}
-			className="fixed inset-x-3 bottom-[max(--spacing(5),env(safe-area-inset-bottom))] z-10 mx-auto max-w-md"
+			// The offset is the height of the foot, so the card stands on it.
+			className="fixed inset-x-3 bottom-[calc(--spacing(10)+max(--spacing(4),env(safe-area-inset-bottom)))] z-10 mx-auto max-w-md"
 		>
 			<Flex
 				role="group"
@@ -68,7 +70,7 @@ export function SelectionBar({ selection, total, inList, onClear }: SelectionBar
 				className="h-18 rounded-2xl border border-zinc-950/10 bg-white px-4 shadow-xl dark:border-white/10 dark:bg-zinc-800"
 			>
 				{none ? (
-					<Text tone="muted">Tap to select</Text>
+					<Text tone="muted">Select an item</Text>
 				) : (
 					<CoverStack records={picked} total={total} inList={inList} />
 				)}
@@ -78,36 +80,39 @@ export function SelectionBar({ selection, total, inList, onClear }: SelectionBar
 					gap="lg"
 					className="density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]"
 				>
-					<Menu placement="top-end">
-						<MenuTrigger>
-							<Button variant="flush" color="inherit" aria-label="Move" disabled={none}>
-								<Icon icon={<FolderInput />} />
+					{!none && (
+						<>
+							<Menu placement="top-end">
+								<MenuTrigger>
+									<Button variant="flush" aria-label="Move">
+										<Icon icon={<FolderInput />} />
 
-								<span className="max-sm:hidden">Move</span>
+										<span className="max-sm:hidden">Move</span>
+									</Button>
+								</MenuTrigger>
+
+								<MenuContent title={`Move ${formatRecordCount(records.length)}`}>
+									<MoveItems records={records} onMoved={onClear} />
+								</MenuContent>
+							</Menu>
+
+							<Button
+								variant="flush"
+								color="red"
+								aria-label="Remove"
+								loading={removing}
+								onClick={() => void removeAll()}
+							>
+								<Icon icon={<Trash />} />
+
+								<span className="max-sm:hidden">Remove</span>
 							</Button>
-						</MenuTrigger>
 
-						<MenuContent title={`Move ${formatRecordCount(records.length)}`}>
-							<MoveItems records={records} onMoved={onClear} />
-						</MenuContent>
-					</Menu>
+							<Divider orientation="vertical" className="h-6 self-center" />
+						</>
+					)}
 
-					<Button
-						variant="flush"
-						color="red"
-						aria-label="Remove"
-						disabled={none}
-						loading={removing}
-						onClick={() => void removeAll()}
-					>
-						<Icon icon={<Trash />} />
-
-						<span className="max-sm:hidden">Remove</span>
-					</Button>
-
-					<Divider orientation="vertical" className="h-6 self-center" />
-
-					<Button variant="flush" color="inherit" onClick={onClear}>
+					<Button variant="flush" onClick={onClear}>
 						Done
 					</Button>
 				</Flex>

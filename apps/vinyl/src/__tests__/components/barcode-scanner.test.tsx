@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
@@ -41,7 +41,6 @@ function setup(props: Partial<BarcodeScannerProps> = {}) {
 				finding={false}
 				paused={false}
 				onScan={onScan}
-				onSearch={() => {}}
 				{...props}
 				{...next}
 			/>
@@ -69,14 +68,12 @@ it('shows what the page puts under the picture', () => {
 	expect(screen.getByText('In Rainbows')).toBeInTheDocument()
 })
 
-it('goes to the search on a press', () => {
-	const onSearch = vi.fn()
+it('has no action but the close of the scanner', () => {
+	setup()
 
-	setup({ onSearch })
+	const buttons = within(screen.getByRole('dialog')).getAllByRole('button')
 
-	fireEvent.click(screen.getByRole('button', { name: 'Search instead' }))
-
-	expect(onSearch).toHaveBeenCalledOnce()
+	expect(buttons).toEqual([screen.getByRole('button', { name: 'Close' })])
 })
 
 it('reads on after a barcode that the page refuses', async () => {

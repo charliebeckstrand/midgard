@@ -1,4 +1,32 @@
+import type { ReactNode } from 'react'
 import type { Size } from '../../utilities/size'
+
+/**
+ * The content under a single photo, and the control that opened it. The content can hold
+ * a `LightboxEdge` and a `LightboxAside`.
+ */
+export type LightboxDetails = {
+	/** The content under the photo. */
+	content: ReactNode
+	/**
+	 * Icon buttons for the photo, such as its menu, in the corner of the viewer before the close
+	 * button. Give each one `variant="flush"`. Tab reaches them first, and then the close button,
+	 * the edge, and the content.
+	 */
+	actions?: ReactNode
+	/**
+	 * The height of the content, as a CSS length. The viewer keeps it free under the photo,
+	 * and centers the photo and the content as one.
+	 * @defaultValue `'4.25rem'`, the height of a title and a line of text.
+	 */
+	room?: string
+	/** What takes the place of a missing photo. */
+	fallback: ReactNode
+	/** The image to raise the photo from. A different photo fades on close. */
+	thumbnail?: HTMLImageElement
+	/** The control that takes focus on close. By default the previous focus returns. */
+	trigger?: HTMLElement
+}
 
 /** One photo of a {@link Lightbox}. */
 export type LightboxPhoto = {

@@ -1,22 +1,23 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
+import { fetchAlbum, fetchRelease, fetchReleaseAhead, searchCatalog } from '../../api/catalog-api'
 import { createRecord, removeRecords } from '../../api/records-api'
 import type { BarcodeScannerProps } from '../../components/barcode-scanner'
 import { HeaderFinder, RecordFinderProvider, StartFinder } from '../../components/record-finder'
 // The press on a button starts the first load of the search, the scanner, and the
-// drawer. A cold load can take longer than the budget of `findByRole`, so the file
+// viewer. A cold load can take longer than the budget of `findByRole`, so the file
 // loads them at collection (CONVENTIONS §10.14).
 import '../../components/record-finder/finder-panels'
 import '../../components/record-finder/shared-panels'
 import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
-import { FOLDERS, makeAlbum, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { FOLDERS, makeAlbum, makeCover, makePressing, makeRecord, makeRelease } from '../fixtures'
+import { openTracks } from '../open-tracks'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -26,6 +27,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('../../api/catalog-api', () => ({
 	fetchAlbum: vi.fn(),
 	fetchRelease: vi.fn(),
+	fetchReleaseAhead: vi.fn(),
 	searchCatalog: vi.fn(),
 }))
 
@@ -61,6 +63,10 @@ beforeEach(() => {
 		.mockReset()
 		.mockImplementation(async (id) => makeRelease({ id }))
 
+	vi.mocked(fetchReleaseAhead)
+		.mockReset()
+		.mockImplementation(async (id) => makeRelease({ id }))
+
 	vi.mocked(fetchAlbum).mockReset().mockResolvedValue(makeAlbum())
 
 	vi.mocked(createRecord).mockReset().mockResolvedValue('r1')
@@ -68,7 +74,7 @@ beforeEach(() => {
 	vi.mocked(removeRecords).mockReset().mockResolvedValue()
 })
 
-function setup(buttons = <HeaderFinder />, held: VinylRecord[] | null = []) {
+function setup(buttons = <StartFinder />, held: VinylRecord[] | null = []) {
 	const client = new QueryClient()
 
 	if (held) client.setQueryData(recordKeys.list, held)
@@ -86,11 +92,17 @@ function setup(buttons = <HeaderFinder />, held: VinylRecord[] | null = []) {
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-function openSearch() {
+/** Opens the search of every record. */
+async function openSearch() {
 	press('Search')
+
+	fireEvent.click(await screen.findByRole('radio', { name: 'Everywhere' }))
 
 	return screen.findByRole('combobox', { name: 'Search' })
 }
+
+/** The ripple in the field, which shows while the rows are still to come. */
+const getRipple = () => document.querySelector('[data-slot="loading-ripple"]')
 
 /** Types the text and advances only the typing delay. The panel opens and the results load on the real clock. */
 function typeAndSettle(field: HTMLElement, text: string, signal: AbortSignal) {
@@ -167,7 +179,7 @@ describe('the search', () => {
 		expect(await screen.findByRole('option', { name: /In Rainbows/ })).toBeInTheDocument()
 	})
 
-	it('lists the albums, and shows the one that the reader picks in the place of the results', async ({
+	it('lists the albums, and shows the one that the reader picks over the results', async ({
 		signal,
 	}) => {
 		setup()
@@ -178,9 +190,14 @@ describe('the search', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
-		expect(screen.getByRole('dialog', { name: 'In Rainbows' })).toBe(panel)
+		const viewer = screen.getByRole('dialog', { name: 'In Rainbows' })
+		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
 
-		expect(await within(panel).findByText('15 Step')).toBeInTheDocument()
+		expect(panel).toBeInTheDocument()
+
+		openTracks()
+
+		expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
 		expect(screen.queryByRole('combobox', { name: 'Search' })).toBeNull()
 
@@ -190,17 +207,24 @@ describe('the search', () => {
 	})
 
 	it('goes back from an album to the same results', async ({ signal }) => {
+		vi.mocked(searchCatalog).mockResolvedValue([makeAlbum({ cover: makeCover('album') })])
+
 		setup()
 
 		await search('rainbows', signal)
 
-		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+		const row = await screen.findByRole('option', { name: /In Rainbows/ })
+		const cover = row.querySelector('img')
+
+		fireEvent.click(row)
+
+		expect(cover?.style.visibility).toBe('hidden')
 
 		expect(screen.getByRole('heading', { name: 'In Rainbows' })).toBeInTheDocument()
 
-		const trail = within(screen.getByRole('navigation', { name: 'Breadcrumb' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
-		fireEvent.click(trail.getByRole('link', { name: 'Search' }))
+		await waitFor(() => expect(cover?.style.visibility).toBe(''))
 
 		expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('rainbows')
 
@@ -303,21 +327,79 @@ describe('the search', () => {
 
 		expect(searchCatalog).toHaveBeenCalled()
 
-		expect(document.querySelector('[data-slot="loading-grid"]')).toHaveTextContent('Searching')
+		expect(getRipple()).toBeInTheDocument()
 
-		for (const row of screen.getAllByRole('option')) {
-			expect(row).toHaveAttribute('aria-disabled', 'true')
+		expect(screen.queryByRole('option')).toBeNull()
+
+		expect(screen.queryByText('No results')).toBeNull()
+	})
+
+	it('waits with no connection, and does not say that it found nothing', async ({ signal }) => {
+		onlineManager.setOnline(false)
+
+		try {
+			setup()
+
+			await search('rainbows', signal)
+
+			expect(searchCatalog).not.toHaveBeenCalled()
+
+			expect(getRipple()).toBeInTheDocument()
+
+			expect(screen.queryByText('No results')).toBeNull()
+		} finally {
+			onlineManager.setOnline(true)
 		}
 	})
 
-	it('lists the scanner alone until the reader types', async () => {
+	it('lists nothing until the reader types', async () => {
 		setup()
 
 		press('Search')
 
-		await screen.findByRole('option', { name: 'Scan a barcode' })
+		await screen.findByRole('combobox')
 
-		expect(screen.getAllByRole('option')).toHaveLength(1)
+		expect(screen.queryByRole('option')).toBeNull()
+	})
+
+	it('reads the tracks of the pressing that an album under the mouse opens on', async ({
+		signal,
+	}) => {
+		setup()
+
+		await search('rainbows', signal)
+
+		const row = await screen.findByRole('option', { name: /In Rainbows/ })
+
+		fireEvent.pointerEnter(row)
+
+		await waitFor(() => expect(fetchReleaseAhead).toHaveBeenCalled())
+
+		const [id] = vi.mocked(fetchReleaseAhead).mock.lastCall ?? []
+
+		fireEvent.click(row)
+
+		openTracks()
+
+		expect(await screen.findByRole('list', { name: 'Side A' })).toBeInTheDocument()
+
+		expect(makeAlbum().pressings.map((pressing) => pressing.id)).toContain(id)
+
+		expect(fetchRelease).not.toHaveBeenCalled()
+	})
+
+	it('empties the field and the results with the clear button', async ({ signal }) => {
+		setup()
+
+		const field = await search('rainbows', signal)
+
+		await screen.findByRole('option', { name: /In Rainbows/ })
+
+		press('Clear')
+
+		expect(field).toHaveValue('')
+
+		await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
 	})
 
 	it('lists the albums alone', async ({ signal }) => {
@@ -331,25 +413,6 @@ describe('the search', () => {
 
 		// The foot of the page has the credit of Discogs.
 		expect(screen.queryByText(/Data provided by/)).toBeNull()
-	})
-
-	it('takes no press on the scanner while the reader types again after a search with no albums', async ({
-		signal,
-	}) => {
-		vi.mocked(searchCatalog).mockResolvedValue([])
-
-		setup()
-
-		const field = await search('rainbows', signal)
-
-		const row = await screen.findByRole('option', { name: 'Scan a barcode' })
-
-		// The note, and the scanner.
-		expect(screen.getAllByRole('option')).toHaveLength(2)
-
-		fireEvent.change(field, { target: { value: 'rumours' } })
-
-		expect(row).toHaveAttribute('aria-disabled', 'true')
 	})
 
 	it('announces a catalog failure after a search that found albums, and searches again on Retry', async ({
@@ -389,7 +452,7 @@ describe('the search', () => {
 		fireEvent.click(retry)
 
 		// The albums of the earlier search do not come back while the new one runs.
-		expect(await screen.findByRole('option', { name: 'Searching' })).toBeInTheDocument()
+		await waitFor(() => expect(getRipple()).toBeInTheDocument())
 
 		expect(screen.queryByRole('option', { name: /In Rainbows/ })).toBeNull()
 
@@ -423,11 +486,9 @@ describe('the search', () => {
 
 		typeAndSettle(field, 'rumours', signal)
 
-		expect(
-			within(await screen.findByRole('option', { name: 'Searching' })).getByRole('status'),
-		).toHaveTextContent('Searching')
+		await waitFor(() => expect(screen.queryByRole('option')).toBeNull())
 
-		expect(screen.queryByText('Searching', { selector: '[aria-live="polite"]' })).toBeNull()
+		expect(getRipple()).toBeInTheDocument()
 	})
 
 	it('opens the scanner', async () => {
@@ -435,13 +496,29 @@ describe('the search', () => {
 
 		press('Search')
 
-		fireEvent.click(await screen.findByRole('option', { name: 'Scan a barcode' }))
+		fireEvent.click(await screen.findByRole('button', { name: 'Scan a barcode' }))
 
 		expect(await screen.findByText('Camera')).toBeInTheDocument()
 
 		await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull())
 
 		expect(screen.getByText('Camera')).toBeInTheDocument()
+	})
+
+	it('has the scanner in the field of every record, and not in that of the collection', async () => {
+		setup()
+
+		press('Search')
+
+		const field = (await screen.findByRole('combobox')).closest(
+			'[data-slot="command-palette-search"]',
+		)
+
+		expect(field).toContainElement(screen.getByRole('button', { name: 'Scan a barcode' }))
+
+		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
+
+		expect(screen.queryByRole('button', { name: 'Scan a barcode' })).toBeNull()
 	})
 
 	it('opens with the keyboard before its code loads', async () => {
@@ -460,7 +537,8 @@ describe('the search', () => {
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
 		fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
-
+		const input = await screen.findByRole('combobox')
+		fireEvent.keyDown(input, { key: 'Escape' })
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
 		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
@@ -471,11 +549,25 @@ describe('the search', () => {
 
 describe('a scan', () => {
 	it('opens the album over the scanner, and holds the camera until it closes', async () => {
+		const cover = makeCover('scan')
+
+		vi.mocked(searchCatalog).mockResolvedValue([makeAlbum({ cover })])
+
 		setup()
 
 		await scan()
 
-		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+		const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
+
+		openTracks()
+
+		expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
+
+		expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toHaveAttribute(
+			'src',
+			cover.url,
+		)
 
 		expect(scanner).toMatchObject({ open: true, paused: true, finding: false })
 
@@ -539,7 +631,7 @@ describe('a scan', () => {
 			}),
 		)
 
-		setup(<HeaderFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
+		setup(<StartFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
 
 		await scan()
 
@@ -563,7 +655,7 @@ describe('a scan', () => {
 	})
 
 	it('goes from an album to the record that the collection has', async () => {
-		setup(<HeaderFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
+		setup(<StartFinder />, [makeRecord({ id: 'other', releaseId: 'other' })])
 
 		await scan()
 
@@ -596,7 +688,7 @@ describe('a scan', () => {
 
 		fireEvent.click(field)
 
-		// In jsdom, an open list hides itself with the drawer, so its text finds an option.
+		// In jsdom, an open list hides itself with the viewer, so its text finds an option.
 		fireEvent.click(await screen.findByText('Clear'))
 
 		expect(screen.queryByText('Loading pressings')).toBeNull()
@@ -621,7 +713,7 @@ describe('a scan', () => {
 
 		expect(scanner.open).toBe(false)
 
-		fireEvent.click(screen.getByRole('option', { name: 'Scan again' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Scan a barcode' }))
 
 		expect(scanner.open).toBe(true)
 	})
@@ -703,6 +795,39 @@ describe('a scan', () => {
 
 		expect(scanner).toMatchObject({ open: false, finding: false })
 	})
+
+	it('drops the album of the scan when the shortcut opens the search over it', async ({
+		signal,
+	}) => {
+		setup()
+
+		await scan()
+
+		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+		expect(scanner.paused).toBe(true)
+
+		fireEvent.keyDown(document.body, { key: 'k', code: 'KeyK', ctrlKey: true })
+
+		const field = await screen.findByRole('combobox', { name: 'Search' })
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'In Rainbows' })).toBeNull())
+
+		vi.mocked(searchCatalog).mockResolvedValue([makeAlbum({ id: 'other', title: 'Rumours' })])
+
+		typeAndSettle(field, 'rumours', signal)
+
+		fireEvent.click(await screen.findByRole('option', { name: /Rumours/ }))
+
+		expect(screen.getByRole('dialog', { name: 'Rumours' })).toBeInTheDocument()
+
+		// One press closes the album of the search.
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+		await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Rumours' })).toBeNull())
+
+		expect(scanner.paused).toBe(false)
+	})
 })
 
 it('shows the record of the collection in the search, from its album', async ({ signal }) => {
@@ -716,22 +841,21 @@ it('shows the record of the collection in the search, from its album', async ({ 
 
 	expect(await screen.findByRole('button', { name: 'Record actions' })).toBeInTheDocument()
 
-	// The page under the search opens no drawer.
+	// The page under the search opens no viewer.
 	expect(window.location.search).toBe('')
 
-	fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+	fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 	expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('rainbows')
 })
 
 describe('the search of the collection', () => {
-	/** Switch before the catalog delay ends, as the reader can while typing. */
 	async function searchCollection(text: string) {
-		const field = await openSearch()
+		press('Search')
+
+		const field = await screen.findByRole('combobox', { name: 'Search collection' })
 
 		fireEvent.change(field, { target: { value: text } })
-
-		fireEvent.click(screen.getByRole('radio', { name: 'Your collection' }))
 	}
 
 	const kidA = makeRecord({ id: 'r2', title: 'Kid A', cover: undefined, releasedOn: '2000' })
@@ -757,12 +881,12 @@ describe('the search of the collection', () => {
 
 		expect(screen.getByRole('button', { name: 'Record actions' })).toBeInTheDocument()
 
-		// The page under the search opens no drawer.
+		// The page under the search opens no viewer.
 		expect(window.location.search).toBe('')
 
 		expect(searchCatalog).not.toHaveBeenCalled()
 
-		fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 		expect(screen.getByRole('combobox', { name: 'Search collection' })).toHaveValue('kid')
 	})
@@ -770,7 +894,7 @@ describe('the search of the collection', () => {
 	it('goes back to the results after the reader removes the record', async () => {
 		setup(<HeaderFinder />, [makeRecord(), kidA])
 
-		await searchCollection('')
+		await searchCollection('radiohead')
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
@@ -787,8 +911,55 @@ describe('the search of the collection', () => {
 		await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1))
 	})
 
+	it('has the tracks of the record under the mouse before the reader opens it', async () => {
+		setup(
+			<HeaderFinder />,
+			[makeRecord(), kidA].map((one) => ({ ...one, releaseId: `rel-${one.id}` })),
+		)
+
+		await searchCollection('radiohead')
+
+		const row = await screen.findByRole('option', { name: /Kid A/ })
+
+		fireEvent.pointerEnter(row)
+
+		await waitFor(() => expect(fetchReleaseAhead).toHaveBeenLastCalledWith('rel-r2', undefined))
+
+		fireEvent.click(row)
+
+		openTracks()
+
+		expect(await screen.findByRole('list', { name: 'Side A' })).toBeInTheDocument()
+
+		expect(fetchRelease).not.toHaveBeenCalled()
+	})
+
+	it('reads the tracks of the highlighted record, and not of each one that the keys pass', async () => {
+		const records = ['a', 'b', 'c', 'd'].map((id) =>
+			makeRecord({ id, title: `Album ${id}`, releaseId: `rel-${id}`, cover: undefined }),
+		)
+
+		setup(<HeaderFinder />, records)
+
+		await searchCollection('album')
+
+		await waitFor(() => expect(fetchReleaseAhead).toHaveBeenCalledOnce())
+
+		const field = screen.getByRole('combobox')
+
+		for (let step = 0; step < 3; step += 1) fireEvent.keyDown(field, { key: 'ArrowDown' })
+
+		await waitFor(() => expect(fetchReleaseAhead).toHaveBeenCalledTimes(2))
+
+		const highlighted = document.getElementById(field.getAttribute('aria-activedescendant') ?? '')
+
+		const id = highlighted?.textContent?.match(/Album (.)/)?.[1]
+
+		expect(fetchReleaseAhead).toHaveBeenLastCalledWith(`rel-${id}`, undefined)
+	})
+
 	it('opens the form over the record, and goes back to it', async () => {
-		const name = 'Edit record'
+		const name = 'Edit Kid A'
 
 		setup(<HeaderFinder />, [kidA])
 
@@ -814,6 +985,7 @@ describe('the search of the collection', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
+		fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
 		fireEvent.click(await screen.findByRole('link', { name: 'Office' }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -821,20 +993,137 @@ describe('the search of the collection', () => {
 		expect(window.location.search).toBe('?folder=office')
 	})
 
-	it('starts with every record again at the next open', async () => {
+	it('comes first in the switch, and lists nothing until the reader types', async () => {
+		setup(<HeaderFinder />, [makeRecord(), kidA])
+
+		await searchCollection('  ')
+
+		const scopes = screen.getAllByRole('radio')
+
+		expect(scopes.map((scope) => scope.getAttribute('aria-label'))).toEqual([
+			'Your collection',
+			'Everywhere',
+		])
+
+		expect(scopes[0]).toBeChecked()
+
+		expect(screen.queryByRole('option')).toBeNull()
+
+		fireEvent.change(screen.getByRole('combobox'), { target: { value: 'kid' } })
+
+		expect(await screen.findByRole('option', { name: /Kid A/ })).toBeInTheDocument()
+	})
+
+	it('changes its rows one time, when the reader stops typing', async ({ signal }) => {
+		setup(<HeaderFinder />, [makeRecord(), kidA])
+
+		await searchCollection('radiohead')
+
+		// The search did not look yet, so it does not say that it found nothing.
+		expect(screen.queryByText('No results')).toBeNull()
+
+		expect(getRipple()).toBeInTheDocument()
+
+		const rows = () => screen.getAllByRole('option')
+
+		await waitFor(() => expect(rows()).toHaveLength(2))
+
+		signal.throwIfAborted()
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+		const field = screen.getByRole('combobox')
+
+		const type = (text: string) => fireEvent.change(field, { target: { value: text } })
+
+		const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+
+		for (const text of ['k', 'ki', 'kid']) {
+			type(text)
+
+			wait(199)
+
+			expect(rows()).toHaveLength(2)
+
+			expect(getRipple()).toBeInTheDocument()
+		}
+
+		// The rows are still those of the last text, so a press opens none of them.
+		fireEvent.click(rows()[0] as HTMLElement)
+
+		expect(screen.queryByRole('button', { name: 'Record actions' })).toBeNull()
+
+		wait(1)
+
+		expect(rows()).toHaveLength(1)
+
+		expect(getRipple()).toBeNull()
+
+		// An empty field has nothing to wait for, also in the middle of a wait.
+		type('ki')
+
+		expect(getRipple()).toBeInTheDocument()
+
+		type('')
+
+		expect(getRipple()).toBeNull()
+
+		expect(screen.queryByRole('option')).toBeNull()
+
+		vi.useRealTimers()
+	})
+
+	it('drops the wait of a search that closes, so the next one starts empty', async ({ signal }) => {
 		setup(<HeaderFinder />, [kidA])
 
-		await searchCollection('kid')
+		press('Search')
 
-		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
+		const field = await screen.findByRole('combobox')
 
-		fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+		signal.throwIfAborted()
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+		fireEvent.change(field, { target: { value: 'kid' } })
+
+		fireEvent.keyDown(field, { key: 'Escape' })
+
+		fireEvent.click(screen.getByRole('button', { name: 'Search', hidden: true }))
+
+		act(() => vi.advanceTimersByTime(400))
+
+		vi.useRealTimers()
+
+		expect(await screen.findByRole('combobox')).toHaveValue('')
+
+		expect(screen.queryByRole('option')).toBeNull()
+
+		expect(getRipple()).toBeNull()
+	})
+
+	it('gives way to the search of every record when the collection has none', async () => {
+		setup(<HeaderFinder />)
 
 		press('Search')
 
 		expect(await screen.findByRole('radio', { name: 'Everywhere' })).toBeChecked()
+	})
+
+	it('starts with the collection again at the next open', async ({ signal }) => {
+		setup(<HeaderFinder />, [kidA])
+
+		await search('rainbows', signal)
+
+		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
+
+		fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+		const input = await screen.findByRole('combobox')
+		fireEvent.keyDown(input, { key: 'Escape' })
+		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+		press('Search')
+
+		expect(await screen.findByRole('radio', { name: 'Your collection' })).toBeChecked()
+
+		expect(screen.getByRole('combobox')).toHaveValue('')
 	})
 
 	it('goes on in the catalog with the same text', async () => {
@@ -870,7 +1159,7 @@ describe('the link of an artist', () => {
 	])(
 		'closes an album from $source, and shows the records of the artist',
 		async ({ find }, { signal }) => {
-			setup(<HeaderFinder />, [makeRecord()])
+			setup(<StartFinder />, [makeRecord()])
 
 			await find(signal)
 

@@ -21,7 +21,7 @@ import { usePrefersReducedMotionReader } from '../../hooks/use-prefers-reduced-m
 import { useScrollLock } from '../../hooks/use-scroll-lock'
 import { useStableEvent } from '../../hooks/use-stable-event'
 import { k } from '../../recipes/kata/overlay'
-import { isDimmedByOverlay, subscribeLayers } from '../../utilities/layer-stack'
+import { isDimmedByOverlay, overlaysAbove, subscribeLayers } from '../../utilities/layer-stack'
 import type { OverlayDim } from '../../utilities/overlay-dim'
 import { createScrimDim } from '../../utilities/overlay-dim'
 import type { PageDimHandle } from '../../utilities/page-dim'
@@ -335,6 +335,7 @@ export function Overlay({
 		dismissOnBackdrop,
 		container,
 		node: getNode,
+		initialFocus,
 		close: () => onOpenChange(false),
 	})
 
@@ -697,6 +698,9 @@ function OverlayFocus({
 	// `aria-hidden` (`outsideInert`), so the tab order skips that content, and a
 	// press does not get to it.
 	//
+	// `inside` also gives the overlays above this one. An overlay that mounts later
+	// comes after the marks, but two overlays that the page opens with mount at once.
+	//
 	// The Tab guards depend on the source of the container. A `container` of
 	// the caller is the box under the chrome of an app, such as a tab strip, so
 	// Tab must get to the chrome (`tabOut`). The trap has no guards, and the tab
@@ -718,7 +722,10 @@ function OverlayFocus({
 		<FocusManager
 			context={context}
 			mode="modal"
-			inside={scoped ? () => outside(container) : undefined}
+			inside={() => [
+				...(scoped ? outside(container) : []),
+				...(floating ? overlaysAbove(floating) : []),
+			]}
 			outsideInert={scoped}
 			tabOut={tabOut}
 		>

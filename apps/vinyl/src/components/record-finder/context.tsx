@@ -6,22 +6,27 @@ import { createContext } from 'ui/core'
 import { useIntentLoad, useKeybindings } from 'ui/hooks'
 import { useToast } from 'ui/toast'
 import { useSharedId } from '../../hooks/use-shared-id'
+import { useHeldRecords } from '../../queries/records-queries'
 import type { Album } from '../../types'
 import type { SearchScope } from '../record-search'
 import type { FinderPanelsProps } from './finder-panels'
 
 /** The search, as the page holds it. */
 export type FinderSearch = {
-	/** Where the search looks. Each open starts with every record. */
+	/** Where the search looks. Each open starts with the collection, if it has a record. */
 	scope: SearchScope
 	/** The text in the field. */
 	query: string
-	/** The text for the catalog: what the field had when the reader last stopped typing. */
+	/** The text whose rows show: what the field had when the reader last stopped typing. */
 	asked: string
-	/** The album of the catalog that shows in the place of the results. */
+	/** The album of the catalog that shows over the results. */
 	album?: Album
-	/** The id of the record of the collection that shows in the place of the results. */
+	/** The id of the record of the collection that shows over the results. */
 	recordId?: string
+	/** The form that edits this record is open. */
+	editing?: boolean
+	/** Only the chosen row supplies the thumbnail, also when two copies share the cover. */
+	thumbnail?: HTMLImageElement
 }
 
 /** The part of the finder that is open. */
@@ -51,7 +56,7 @@ export function useFinderPress(part: 'openSearch' | 'openScan') {
 type Panels = { FinderPanels: ComponentType<FinderPanelsProps> }
 
 /**
- * Loads the search, the scanner, and the drawer of an album. The page loads
+ * Loads the search, the scanner, and the viewer of an album. The page loads
  * them in idle time after the hydration, so the first paint does not wait for
  * them and the first open does not either.
  */
@@ -62,7 +67,7 @@ const loadSharedPanels = (): Promise<Panels> => import('./shared-panels')
 
 /**
  * Finds a record: the search, which also shows what the reader picks, the
- * scanner, and the drawer of the album that a scan matches. The header and an
+ * scanner, and the viewer of the album that a scan matches. The header and an
  * empty collection both open them, so the state lives above the two.
  *
  * @remarks ⌘K or Ctrl+K opens the search, as in Places. This component holds the shortcut until the
@@ -73,7 +78,9 @@ export function RecordFinderProvider({ children }: { children: ReactNode }) {
 
 	const [view, setView] = useState<FinderView>(null)
 
-	const [search, setSearch] = useState<FinderSearch>({ scope: 'all', query: '', asked: '' })
+	const [search, setSearch] = useState<FinderSearch>({ scope: 'library', query: '', asked: '' })
+
+	const isEmpty = useHeldRecords()?.length === 0
 
 	const {
 		module: panels,
@@ -81,8 +88,9 @@ export function RecordFinderProvider({ children }: { children: ReactNode }) {
 		preload,
 	} = useIntentLoad(useSharedId() !== undefined ? loadSharedPanels : loadPanels)
 
+	// A text comes from a scan, which looks for a record to add.
 	const showSearch = (text = '') => {
-		setSearch({ scope: 'all', query: text, asked: text })
+		setSearch({ scope: text || isEmpty ? 'all' : 'library', query: text, asked: text })
 
 		setView('search')
 	}

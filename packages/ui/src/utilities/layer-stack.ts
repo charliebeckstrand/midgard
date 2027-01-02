@@ -46,6 +46,8 @@ export type Layer = {
 	onEscape?: (event: KeyboardEvent) => void
 	/** The node that bounds an outside press, or `null` before the surface mounts. */
 	node?: () => Element | null
+	/** The element that a modal layer focuses first, or none for its node. */
+	initialFocus?: () => HTMLElement | null | undefined
 	/** The trigger of a floating surface, which is part of its boundary. */
 	reference?: () => Element | null
 	/** Runs on a press outside the boundary that the layers above let go (see {@link registerLayer}). */
@@ -315,7 +317,8 @@ export type EscapeClaimListener = {
 }
 
 /**
- * Claims Escape for a live gesture, such as a pointer drag or a pointer resize.
+ * Claims Escape for a live gesture, such as a pointer drag or a pointer resize, or for a
+ * part of an overlay that closes before the overlay, such as the aside of a lightbox.
  * The claim puts a layer on top of the stack, so a dialog or a sheet around the
  * gesture lets the press go. Each gesture claims Escape only in this way.
  *
@@ -504,6 +507,39 @@ export function isCoveredByOverlay(anchor: Element): boolean {
  */
 export function isDimmedByOverlay(anchor: Element): boolean {
 	return hasOverlayAbove(anchor, ({ cover }) => cover?.dims === true)
+}
+
+/**
+ * The nodes of the overlays above the overlay of `box`. An overlay that seals the page does not
+ * seal them. Two overlays can mount at the same time, so the lower one can find the higher one
+ * in the page.
+ *
+ * @param box - The node of an overlay on the stack.
+ * @internal
+ */
+export function overlaysAbove(box: Element): Element[] {
+	const nodes = entries.flatMap(({ layer }) => {
+		const node = layer.cover && readNode(layer)
+
+		return node ? [node] : []
+	})
+
+	return nodes.slice(nodes.indexOf(box) + 1)
+}
+
+/**
+ * The element that gets the focus in the top modal overlay that is open, not in its exit, and
+ * over the whole page, if any. An overlay in a container does not count, because the page
+ * outside the container is live.
+ *
+ * @internal
+ */
+export function topModalTarget(): Element | null {
+	const entry = entries.findLast(
+		({ layer, phase }) => layer.modal && layer.cover?.scope === null && phase !== 'leaving',
+	)
+
+	return entry ? (entry.layer.initialFocus?.() ?? readNode(entry.layer)) : null
 }
 
 /** Whether an overlay that covers `anchor` passes `test`. {@link isCoveredByOverlay} gives the rules. */

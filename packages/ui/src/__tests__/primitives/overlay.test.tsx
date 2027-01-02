@@ -1,5 +1,5 @@
 import { renderHook } from '@testing-library/react'
-import { createRef } from 'react'
+import { createRef, useLayoutEffect, useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { Card } from '../../components/card'
 import { Sheet, SheetPanel } from '../../components/sheet'
@@ -389,6 +389,35 @@ describe('Overlay', () => {
 	})
 
 	// The overlay moves the focus in after the commit, so the case waits for it.
+	// A menu can give the focus back to its trigger as the overlay opens from it.
+	it('takes the focus from a control of the page that got it after the open', async () => {
+		function Trigger() {
+			const ref = useRef<HTMLButtonElement>(null)
+
+			useLayoutEffect(() => {
+				queueMicrotask(() => ref.current?.focus())
+			}, [])
+
+			return (
+				<button ref={ref} type="button">
+					Trigger
+				</button>
+			)
+		}
+
+		renderUI(
+			<>
+				<Trigger />
+
+				<Overlay open onOpenChange={() => {}}>
+					Body
+				</Overlay>
+			</>,
+		)
+
+		await waitFor(() => expect(getSlot(document.body, 'overlay')).toHaveFocus())
+	})
+
 	it('moves focus to initialFocus when modal', async () => {
 		const outside = attach(document.createElement('button'))
 
@@ -672,6 +701,7 @@ describe('useOverlayLayer', () => {
 					dismissOnBackdrop: true,
 					container: null,
 					node,
+					initialFocus: undefined,
 					close,
 				}),
 			{ initialProps: { open: true } },

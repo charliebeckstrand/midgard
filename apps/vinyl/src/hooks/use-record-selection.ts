@@ -21,8 +21,6 @@ export type RecordSelection = {
 	picked: readonly VinylRecord[]
 	/** The user selects, so a press on a record selects it, and does not open it. */
 	active: boolean
-	/** Starts a selection with no record. */
-	start: () => void
 	/** Selects these records, and no other. */
 	select: (ids: Iterable<string>) => void
 	/** Selects a record, or lets go of it. */
@@ -79,7 +77,6 @@ export function useRecordSelection(shown: readonly VinylRecord[], page: string):
 		records: [...selected.values()],
 		picked,
 		active,
-		start: () => select([]),
 		select,
 		toggle: (id) =>
 			setSelection((present) => {

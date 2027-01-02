@@ -6,7 +6,7 @@ import {
 	CommandPaletteText,
 } from 'ui/command-palette'
 import type { RecordCover } from '../../types'
-import { CoverArt } from '../cover-art'
+import { CoverArt, findCover } from '../cover-art'
 
 /** Props of {@link SearchResult}. */
 export type SearchResultProps = {
@@ -15,8 +15,10 @@ export type SearchResultProps = {
 	year: number | undefined
 	cover?: RecordCover
 	disabled?: boolean
+	/** Fires when the mouse comes to the row. */
+	onReach: () => void
 	/** Fires when the reader picks the row. The search stays open, and shows the album. */
-	onPick: () => void
+	onPick: (thumbnail?: HTMLImageElement) => void
 	/** A mark at the end of the row. */
 	children?: ReactNode
 }
@@ -27,11 +29,17 @@ export function SearchResult({
 	year,
 	cover,
 	disabled,
+	onReach,
 	onPick,
 	children,
 }: SearchResultProps) {
 	return (
-		<CommandPaletteItem disabled={disabled} closeOnAction={false} onAction={onPick}>
+		<CommandPaletteItem
+			disabled={disabled}
+			closeOnAction={false}
+			onPointerEnter={onReach}
+			onClick={(event) => onPick(findCover(event.currentTarget))}
+		>
 			<CoverArt src={cover?.thumbnail} className="size-14" />
 
 			<CommandPaletteText>

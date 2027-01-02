@@ -1,12 +1,7 @@
 'use client'
 
 import { Globe } from 'lucide-react'
-import {
-	CommandPaletteItem,
-	CommandPaletteItems,
-	CommandPaletteLabel,
-	useCommandPaletteDeferredQuery,
-} from 'ui/command-palette'
+import { CommandPaletteItem, CommandPaletteItems, CommandPaletteLabel } from 'ui/command-palette'
 import { Icon } from 'ui/icon'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
@@ -17,8 +12,14 @@ import { SearchResult } from './search-result'
 
 /** Props of {@link LibraryRows}. */
 export type LibraryRowsProps = {
+	/** The text in the field. */
+	query: string
+	/** The text whose records show. */
+	asked: string
 	/** Fires with the id of the record that the reader picks. */
-	onPick: (id: string) => void
+	onPick: (id: string, thumbnail?: HTMLImageElement) => void
+	/** Fires with the id of the record that the mouse comes to. */
+	onReach: (id: string) => void
 	/** Goes on with the same text in the catalog. The search stays open. Leave it out where the reader cannot search the catalog. */
 	onSearchAll?: () => void
 }
@@ -30,18 +31,13 @@ function missingText(held: readonly VinylRecord[], isOwn: boolean): string {
 	return isOwn ? 'Not in your collection.' : 'No records found.'
 }
 
-/**
- * The rows of a search of the collection. The browser has the records, so they
- * change at each key, with no request. Each record shows until the reader types.
- */
-export function LibraryRows({ onPick, onSearchAll }: LibraryRowsProps) {
-	const text = useCommandPaletteDeferredQuery()
-
+/** The records that match the text. The browser has them, so a search makes no request. */
+function RecordRows({ query, asked, onPick, onReach, onSearchAll }: LibraryRowsProps) {
 	const held = useHeldRecords()
 
 	if (held === undefined) return <SearchNote title="Loading your records" />
 
-	const records = searchRecords(held, text)
+	const records = searchRecords(held, asked)
 
 	if (records.length > 0) {
 		return (
@@ -51,7 +47,12 @@ export function LibraryRows({ onPick, onSearchAll }: LibraryRowsProps) {
 						record={record}
 						year={recordYear(record)}
 						cover={record.cover}
-						onPick={() => onPick(record.id)}
+						onReach={() => onReach(record.id)}
+						onPick={(thumbnail) => {
+							// Enter in the middle of the text would open a record of the last text. The row
+							// is not disabled, because the whole list would then dim at each letter.
+							if (query.trim() === asked) onPick(record.id, thumbnail)
+						}}
 					/>
 				)}
 			</CommandPaletteItems>
@@ -71,4 +72,9 @@ export function LibraryRows({ onPick, onSearchAll }: LibraryRowsProps) {
 			)}
 		</>
 	)
+}
+
+/** What the search shows for the collection: nothing until the reader stops typing, and then the records. */
+export function LibraryRows(props: LibraryRowsProps) {
+	return props.asked !== '' && <RecordRows {...props} />
 }

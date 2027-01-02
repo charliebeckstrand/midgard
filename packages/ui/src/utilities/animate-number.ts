@@ -1,10 +1,13 @@
-import type { AnimationPlaybackControls, ValueAnimationTransition } from 'motion'
+import type { ValueAnimationTransition } from 'motion'
 import { MotionGlobalConfig, animateValue } from 'motion'
 
 /** A time of a transition in seconds, as a time of `animateValue` in milliseconds. */
 function toMilliseconds(seconds: number | undefined): number | undefined {
 	return seconds === undefined ? undefined : seconds * 1000
 }
+
+/** The controls of a number that {@link animateNumber} animates. @internal */
+export type NumberAnimation = ReturnType<typeof animateValue<number>>
 
 /**
  * Animates a number from `from` to `to`, and gives each value to the
@@ -21,14 +24,15 @@ function toMilliseconds(seconds: number | undefined): number | undefined {
  * element. Thus one call of `animate()` brings that code into the chunk of the
  * module. This helper brings only the animation of one value (`animateValue`).
  *
- * @returns The controls of the animation, which can stop it or set its `speed`.
+ * @returns The controls of the animation, which can stop it, set its `speed`, or read the
+ * velocity of the number.
  * @internal
  */
 export function animateNumber(
 	from: number,
 	to: number,
 	transition: ValueAnimationTransition<number>,
-): AnimationPlaybackControls {
+): NumberAnimation {
 	const { duration, delay, repeatDelay, type, ...rest } = transition
 
 	const options = {

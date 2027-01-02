@@ -11,19 +11,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
 import { fetchSharedFolders, fetchSharedRecords, fetchSharedTracks } from '../../api/shared-api'
 import { Collection } from '../../components/collection'
-import { FolderActionsProvider } from '../../components/folder-actions'
-// A press or a render starts the first load of the drawer, of the Grid, and of the search. A cold
+// A press or a render starts the first load of the drawer and of the search. A cold
 // load is slow, so the file loads them at collection (CONVENTIONS §10.14).
-import '../../components/record-drawer'
+import '../../components/album-viewer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import '../../components/record-finder/shared-panels'
-import '../../components/record-grid'
 import { VinylHeader } from '../../components/vinyl-header'
 import { SharedCollectionProvider } from '../../hooks/use-shared-id'
 import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
+import { openTracks } from '../open-tracks'
+import { watchRows } from '../watch-rows'
 
 vi.mock('../../api/catalog-api', () => ({
 	fetchRelease: vi.fn(),
@@ -43,19 +43,14 @@ const rainbows = makeRecord({ folderId: 'living', rating: 4 })
 
 const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone', artists: [] })
 
-const writeText = vi.fn<(text: string) => Promise<void>>()
-
 beforeEach(() => {
+	watchRows()
+
 	writeCookie(SETTINGS_COOKIE, '')
 
 	vi.mocked(fetchSharedTracks).mockReset().mockResolvedValue(makeRelease().tracks)
 
 	vi.mocked(fetchRelease).mockReset()
-
-	Object.defineProperty(navigator, 'clipboard', {
-		configurable: true,
-		value: { writeText: writeText.mockReset().mockResolvedValue() },
-	})
 
 	return () => writeCookie(SETTINGS_COOKIE, '')
 })
@@ -65,73 +60,6 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 function makeClient() {
 	return new QueryClient({ defaultOptions: { queries: { staleTime: 60_000, retry: false } } })
 }
-
-describe('the page of the user', () => {
-	function setup() {
-		window.history.replaceState(null, '', '/')
-
-		render(
-			<QueryClientProvider client={makeClient()}>
-				<UIProvider>
-					<AppearanceProvider>
-						<FolderActionsProvider>
-							<RecordFinderProvider>
-								<VinylHeader user={user} />
-								<Collection
-									records={seed<VinylRecord[]>([rainbows, blues])}
-									folders={seed(FOLDERS)}
-									shareId="c1"
-								/>
-							</RecordFinderProvider>
-						</FolderActionsProvider>
-					</AppearanceProvider>
-				</UIProvider>
-			</QueryClientProvider>,
-		)
-	}
-
-	/** Opens the menu of the page, and gives its row that shares the collection. */
-	async function openShare() {
-		press('More')
-
-		// In jsdom, the open menu hides itself, so a row has no name and its text finds it.
-		const first = await screen.findByText('Select')
-
-		return within(first.closest('[role="menu"]') as HTMLElement).queryByText('Share')
-	}
-
-	it('has Share as the last row of the menu, and not in the bar', async () => {
-		setup()
-
-		expect(screen.queryByRole('button', { name: 'Share' })).toBeNull()
-
-		const row = (await openShare())?.closest('[role="menuitem"]')
-
-		const rows = row?.closest('[role="menu"]')?.querySelectorAll('[role="menuitem"]') ?? []
-
-		expect([...rows].at(-1)).toBe(row)
-	})
-
-	it('copies the link of the collection where the device has no share sheet', async () => {
-		setup()
-
-		fireEvent.click((await openShare()) as HTMLElement)
-
-		expect(await screen.findByText('Link copied')).toBeInTheDocument()
-
-		expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/collection/c1`)
-	})
-
-	it('tells that the link was not copied', async () => {
-		writeText.mockRejectedValue(new Error('refused'))
-
-		setup()
-
-		fireEvent.click((await openShare()) as HTMLElement)
-
-		expect(await screen.findByText("Couldn't copy the link.")).toBeInTheDocument()
-	})
-})
 
 describe('a shared page', () => {
 	function setup({
@@ -164,6 +92,14 @@ describe('a shared page', () => {
 
 		return client
 	}
+
+	it('shows a visitor the record of a link to its form, and no form', async () => {
+		setup({ search: '?record=r1&edit=true' })
+
+		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+		expect(screen.queryByRole('dialog', { name: /^Edit/ })).toBeNull()
+	})
 
 	it('retries a failed refresh of an empty shared collection as a visitor', async () => {
 		vi.mocked(fetchSharedRecords)
@@ -208,7 +144,7 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('checkbox')).toBeNull()
 	})
 
-	it('gives a visitor on a phone the settings and the sign-in in the menu', async () => {
+	it('gives a visitor the settings and the sign-in in the menu', async () => {
 		setup()
 
 		press('Account')
@@ -249,29 +185,24 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
 	})
 
-	it('has no condition and no checkbox in the Grid', async () => {
-		writeCookie(SETTINGS_COOKIE, '{"view":"list","hidden":[]}')
+	it('has no way to select', () => {
+		writeCookie(SETTINGS_COOKIE, '{"view":"list"}')
 
 		setup()
 
-		// Wait for the Grid only. The idle loads of the page can still be in progress.
-		await act(async () => {
-			await import('../../components/record-grid')
-		})
+		const list = within(screen.getByRole('region', { name: 'Records' }))
 
-		const grid = screen.getByRole('grid', { name: 'Records' })
+		expect(list.getByRole('button', { name: /^In Rainbows/ })).toBeInTheDocument()
 
-		expect(within(grid).getByRole('columnheader', { name: 'Format' })).toBeInTheDocument()
-
-		expect(within(grid).queryByRole('columnheader', { name: 'Record condition' })).toBeNull()
-
-		expect(within(grid).queryByRole('checkbox')).toBeNull()
+		expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
 	})
 
 	it('opens a record with the rating of the owner, and with no menu', async () => {
 		setup({ search: '?record=r1' })
 
 		const drawer = await screen.findByRole('dialog')
+
+		openTracks()
 
 		expect(await screen.findByText('15 Step')).toBeInTheDocument()
 
@@ -282,6 +213,7 @@ describe('a shared page', () => {
 
 		expect(drawer).not.toHaveTextContent('Your notes')
 
+		fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
 		const stars = screen.getByRole('img', { name: /Rating/ })
 
 		expect(stars.closest('dd')?.previousElementSibling).toHaveTextContent('Rating')
@@ -305,6 +237,10 @@ describe('a shared page', () => {
 
 		setup({ search: '?record=r1' })
 
+		await screen.findByRole('dialog')
+
+		openTracks()
+
 		fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
 
 		expect(await screen.findByText('15 Step')).toBeInTheDocument()
@@ -317,6 +253,7 @@ describe('a shared page', () => {
 
 		expect(await screen.findByRole('dialog', { name: blues.title })).toBeInTheDocument()
 
+		fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
 		const terms = screen.getAllByRole('term').map(({ textContent }) => textContent)
 
 		expect(terms).toContain('Genres')
@@ -373,13 +310,17 @@ describe('a shared page', () => {
 	it('has only the pictures of the views in its settings', async () => {
 		setup({ signedIn: true })
 
-		press('Settings')
+		press('Account')
+
+		fireEvent.click(await screen.findByRole('menuitem', { name: 'Settings' }))
 
 		fireEvent.click(await screen.findByRole('tab', { name: 'Collection' }))
 
-		expect(await screen.findByRole('combobox', { name: 'Show as' })).toBeInTheDocument()
+		expect(await screen.findByRole('combobox', { name: 'View' })).toBeInTheDocument()
 
-		expect(screen.getByRole('combobox', { name: 'List cover size' })).toBeInTheDocument()
+		expect(screen.getByRole('combobox', { name: 'Thumbnail' })).toBeInTheDocument()
+
+		expect(screen.getByRole('combobox', { name: 'Thumbnail size' })).toBeInTheDocument()
 
 		expect(screen.queryByRole('combobox', { name: 'Visibility' })).toBeNull()
 	})
@@ -404,21 +345,19 @@ describe('a shared page', () => {
 
 		fireEvent.change(field, { target: { value: 'pastel' } })
 
-		const options = await screen.findAllByRole('option')
+		const record = await screen.findByRole('option', { name: /Pastel Blues/ })
 
-		expect(options.map((option) => option.textContent)).toEqual([
-			expect.stringContaining('Pastel Blues'),
-		])
+		expect(screen.getAllByRole('option')).toEqual([record])
 
 		expect(screen.queryByRole('radio')).toBeNull()
 
-		fireEvent.click(options[0] as HTMLElement)
+		fireEvent.click(record)
 
 		expect(await screen.findByRole('dialog', { name: 'Pastel Blues' })).toBeInTheDocument()
 
 		expect(screen.queryByRole('button', { name: 'Record actions' })).toBeNull()
 
-		fireEvent.click(screen.getByRole('link', { name: 'Search' }))
+		fireEvent.click(screen.getByRole('button', { name: 'Close' }))
 
 		expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('pastel')
 	})
@@ -434,6 +373,7 @@ describe('a shared page', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
+		fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
 		fireEvent.click(await screen.findByRole('link', { name: 'Living room' }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

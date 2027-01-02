@@ -1,10 +1,14 @@
 import { getRelease } from '@/server/discogs-catalog'
-import { answerOwner } from '@/server/routes'
+import { answerOwner, mustWait } from '@/server/routes'
 import { isId } from '@/utilities/is-id'
 
 /** One pressing with its tracks, its genres, and its cover. */
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params
 
-	return answerOwner(async () => (isId(id) ? getRelease(id) : null))
+	return answerOwner(async () => {
+		if (mustWait(request)) return undefined
+
+		return isId(id) ? getRelease(id) : null
+	})
 }

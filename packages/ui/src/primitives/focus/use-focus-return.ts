@@ -3,6 +3,7 @@
 import { useIsPresent } from 'motion/react'
 import type { RefObject } from 'react'
 import { useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useRef } from 'react'
+import { topModalTarget } from '../../utilities/layer-stack'
 import { focusDropped } from './focus-dropped'
 import { takesText } from './focus-keyboard'
 import { returnFocus, returnPath } from './focus-return'
@@ -101,6 +102,17 @@ function inHiddenSurface(target: Element | null): boolean {
 }
 
 /**
+ * Gives the focus to `target`, or, when it is gone, near its old place. With a target of `<body>`,
+ * nothing had the focus as the overlay opened, as when the page opens with the overlay. The top
+ * modal overlay that stays open then gets the focus, if any.
+ */
+function focusTarget(entry: Entry, target: Element | null): void {
+	const none = target !== null && target === target.ownerDocument.body
+
+	returnFocus(none ? (topModalTarget() ?? target) : target, entry.path, { preventScroll: true })
+}
+
+/**
  * Gives the focus back to `target` for `entry`, which closed. An overlay that
  * mounted after it and is open owns the focus, so the focus stays. The element
  * that gets the focus takes no activation key until the overlay unmounts or
@@ -114,7 +126,7 @@ function giveBackAtClose(entry: Entry, target: Element | null): void {
 
 	if (!doc || !focusDropped(doc) || inHiddenSurface(target)) return
 
-	returnFocus(target, entry.path, { preventScroll: true })
+	focusTarget(entry, target)
 
 	const active = doc.activeElement
 
@@ -145,7 +157,7 @@ function giveBack(entry: Entry, target: Element | null): void {
 
 	if (!doc || !focusDropped(doc)) return
 
-	returnFocus(target, entry.path, { preventScroll: true })
+	focusTarget(entry, target)
 }
 
 /**
@@ -178,7 +190,10 @@ function giveBack(entry: Entry, target: Element | null): void {
  * open the overlay again.
  *
  * When the target is gone, the focus goes into the nearest ancestor of the
- * old focus that is still in the page.
+ * old focus that is still in the page. When nothing had the focus as the
+ * overlay opened, the focus goes to the top modal overlay that stays open, if
+ * any (`topModalTarget`). The page can open with two overlays, and the one above then
+ * opens before the one below takes the focus.
  *
  * After a press of a pointer, the focus comes back without a focus ring. After
  * a key press, the ring shows.

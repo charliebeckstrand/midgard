@@ -43,10 +43,6 @@ it('reads the text once across searches and reads a replacement with the same id
 		},
 	}
 
-	expect(searchRecords([record], '  ')).toEqual([record])
-
-	expect(title).not.toHaveBeenCalled()
-
 	expect(searchRecords([record], 'debut')).toHaveLength(1)
 
 	expect(searchRecords([record], 'tplp31')).toHaveLength(1)

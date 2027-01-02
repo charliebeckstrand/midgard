@@ -5,17 +5,20 @@ import { useMemo } from 'react'
 import type { FilterKey, RecordFilter } from '../utilities/record-filter'
 import { FILTER_KEYS, readFilter } from '../utilities/record-filter'
 
-/** The params of the address: the open record, the folder or the artist whose records the page shows, and the filter. */
-type AddressParam = 'record' | 'folder' | 'artist' | FilterKey
+/** The params of the address: the open record, the form that edits it, the folder or the artist whose records the page shows, and the filter. */
+type AddressParam = 'record' | 'edit' | 'folder' | 'artist' | FilterKey
 
 /** A change of the address. `null` removes a param, and a list writes the param once for each value. */
 type AddressChange = Partial<Record<AddressParam, string | readonly string[] | null>>
+
+/** The change that closes the open record, and its form. */
+const NO_RECORD: AddressChange = { record: null, edit: null }
 
 /** The change that removes each filter. */
 const NO_FILTER: AddressChange = Object.fromEntries(FILTER_KEYS.map((key) => [key, null]))
 
 /** The change that shows each record, and opens none. The page of a folder or of an artist starts from it. */
-const EACH_RECORD: AddressChange = { ...NO_FILTER, folder: null, artist: null, record: null }
+const EACH_RECORD: AddressChange = { ...NO_FILTER, ...NO_RECORD, folder: null, artist: null }
 
 /** An artist takes precedence over a folder in the same address. */
 function readFolder(params: URLSearchParams) {
@@ -34,6 +37,15 @@ function toHref(path: string, params: URLSearchParams, change: AddressChange) {
 
 	// One order of the params, so that the order of the changes does not show in the address.
 	next.sort()
+
+	// The form belongs to the record, so it comes after it.
+	const edit = next.get('edit')
+
+	if (edit !== null) {
+		next.delete('edit')
+
+		next.append('edit', edit)
+	}
 
 	return next.size === 0 ? path : `${path}?${next}`
 }
@@ -55,13 +67,13 @@ function walk(change: AddressChange) {
 }
 
 /**
- * The address behind the drawer. Each link sets or removes the record, so
+ * The address behind the viewer. Each link sets or removes the record, so
  * opening a record need not change the links or the filter of the page.
  */
 export function useCollectionAddress() {
 	const path = usePathname()
 
-	const search = toHref('', useSearchParams(), { record: null })
+	const search = toHref('', useSearchParams(), NO_RECORD)
 
 	return useMemo(() => pageAddress(path, new URLSearchParams(search)), [path, search])
 }
@@ -78,8 +90,10 @@ function pageAddress(path: string, params: URLSearchParams) {
 		showFiltered: (filter: RecordFilter) => walk({ ...NO_FILTER, ...filter }),
 		/** The address that opens a record, for a link. */
 		recordHref: (id: string) => toHref(path, params, { record: id }),
-		openRecord: (id: string) => walk({ record: id }),
-		closeRecord: () => walk({ record: null }),
+		openRecord: (id: string) => walk({ ...NO_RECORD, record: id }),
+		closeRecord: () => walk(NO_RECORD),
+		/** Opens or closes the form that edits the open record. */
+		setEditing: (editing: boolean) => walk({ edit: editing ? 'true' : null }),
 		/** The address of the records of an artist, for a link. It opens no record, and has no filter. */
 		artistHref: (id: string) => toHref(path, params, { ...EACH_RECORD, artist: id }),
 		showArtist: (id: string) => walk({ ...EACH_RECORD, artist: id }),

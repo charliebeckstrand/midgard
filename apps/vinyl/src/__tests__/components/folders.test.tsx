@@ -10,11 +10,12 @@ import { Collection } from '../../components/collection'
 import { FolderActionsProvider } from '../../components/folder-actions'
 // The first record that opens starts the first load of the drawer. A cold load is slow, so the
 // file loads the drawer at collection (CONVENTIONS §10.14).
-import '../../components/record-drawer'
+import '../../components/album-viewer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import { VinylHeader } from '../../components/vinyl-header'
 import type { VinylFolder } from '../../types'
 import { FOLDERS, makeRecord } from '../fixtures'
+import { openDetails } from '../open-details'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
@@ -262,10 +263,8 @@ it('names a new folder, and opens it', async () => {
 
 	expect(screen.getByText('This folder is empty.')).toBeInTheDocument()
 
-	// The bar stays, so the page does not jump. There is nothing to filter.
-	expect(screen.getByRole('tab', { name: 'Grid' })).toBeInTheDocument()
-
-	expect(screen.getByRole('button', { name: 'Filter' })).toBeDisabled()
+	// The controls stay, so the foot does not change. There is nothing to filter.
+	expect(screen.getByRole('button', { name: 'Filter' })).toHaveAttribute('aria-disabled', 'true')
 
 	const button = screen.getByRole('button', { name: 'Show all' })
 
@@ -588,9 +587,9 @@ it('moves a record into a new folder, and stays on the page', async () => {
 it('leads from a record to the others of its folder', async () => {
 	setup('/?record=r1')
 
-	const drawer = within(await screen.findByRole('dialog', { name: 'In Rainbows' }))
+	await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	const link = drawer.getByRole('link', { name: 'Office' })
+	const link = (await openDetails()).getByRole('link', { name: 'Office' })
 
 	expect(link).toHaveAttribute('href', '/?folder=office')
 

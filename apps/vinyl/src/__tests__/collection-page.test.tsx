@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Reader } from './collection-page-fixture'
 import {
@@ -22,32 +22,18 @@ describe('for its owner', () => {
 
 		expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Collection')
 
-		for (const name of ['More', 'Settings', 'Account']) {
+		for (const name of ['Search', 'Account']) {
 			expect(screen.getByRole('button', { name })).toBeInTheDocument()
+		}
+
+		// The menu of the user has the settings, and the search has the scanner.
+		for (const name of ['Settings', 'Scan', 'More']) {
+			expect(screen.queryByRole('button', { name })).toBeNull()
 		}
 
 		expect(screen.getByRole('link', { name: /In Rainbows/ })).toHaveAttribute(
 			'href',
 			`/collection/${ID}?record=r1`,
-		)
-	})
-
-	it('shares the address of the page', async () => {
-		const writeText = vi.fn(async (_text: string) => {})
-
-		Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
-
-		answer('the owner')
-
-		render(await page())
-
-		fireEvent.click(screen.getByRole('button', { name: 'More' }))
-
-		// In jsdom, the open menu hides itself, so its row has no name.
-		fireEvent.click(await screen.findByText('Share'))
-
-		await waitFor(() =>
-			expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/collection/${ID}`),
 		)
 	})
 

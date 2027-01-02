@@ -7,7 +7,6 @@ import type { ReactNode } from 'react'
 import { seed } from 'shared/queries'
 import { Collection } from '@/components/collection'
 import { CollectionSettingsProvider } from '@/components/collection-settings'
-import { DiscogsNotice } from '@/components/discogs-notice'
 import { FolderActionsProvider } from '@/components/folder-actions'
 import { RecordFinderProvider } from '@/components/record-finder'
 import { RecordsLayout } from '@/components/records-layout'
@@ -69,7 +68,7 @@ function LastView({ stored, children }: LastViewProps) {
 }
 
 /** The collection as its owner sees it: the whole app. */
-function OwnPage({ id, own }: { id: string; own: OwnCollection }) {
+function OwnPage({ own }: { own: OwnCollection }) {
 	const { records, folders } = own
 
 	return (
@@ -77,9 +76,7 @@ function OwnPage({ id, own }: { id: string; own: OwnCollection }) {
 			<FolderActionsProvider>
 				<RecordFinderProvider>
 					<RecordsLayout header={<VinylHeader user={own.user} />}>
-						<Collection records={records} folders={folders} shareId={id} />
-
-						<DiscogsNotice />
+						<Collection records={records} folders={folders} />
 					</RecordsLayout>
 				</RecordFinderProvider>
 			</FolderActionsProvider>
@@ -107,8 +104,6 @@ function SharedPage({ id, shared, user }: SharedPageProps) {
 				<RecordFinderProvider>
 					<RecordsLayout header={<VinylHeader user={user} />}>
 						<Collection records={records} folders={folders} />
-
-						<DiscogsNotice />
 					</RecordsLayout>
 				</RecordFinderProvider>
 			</ServerListsProvider>
@@ -134,7 +129,7 @@ export default async function Page({ params, searchParams }: PageProps) {
 	if (own) {
 		return (
 			<LastView stored={stored}>
-				<OwnPage id={id} own={own} />
+				<OwnPage own={own} />
 			</LastView>
 		)
 	}
