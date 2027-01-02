@@ -174,8 +174,10 @@ export const k = defineKata(
 			/**
 			 * The viewer with details. The photo rests in the middle of the screen, with the
 			 * content under it and the edge beside it. An aside makes them move to one side:
-			 * to the start on a wide screen or a short one, where the aside is beside them, and to the top
-			 * on any other, where it is under them. The move is a `translate`, so the layout
+			 * to the start on a wide screen or a short one, where the aside is beside them, and up
+			 * on any other, where it is under them. They and the aside are then one group in the
+			 * middle of the screen. `--detail-height`, from `LightboxAside`, is the height of the group
+			 * under the photo. A high group starts at the top (`--detail-edge`). The move is a `translate`, so the layout
 			 * of the photo stays the same and the browser does not paint it again.
 			 *
 			 * The photo and the edge have a fixed ratio, so content that loads does not move
@@ -202,7 +204,7 @@ export const k = defineKata(
 						'[--aside-width:calc(var(--edge-open)*var(--photo-size))]',
 						'lightbox-beside:[--aside-width:min(32rem,100vw_-_9.5rem_-_var(--edge-open)*var(--photo-size))]',
 						'[--detail-x:0px] [--detail-y:0px]',
-						'[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:calc(var(--detail-edge)_-_var(--photo-start))]',
+						'[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:calc(max(var(--detail-edge),(100dvh_-_var(--photo-size)_-_var(--detail-height,100dvh))/2)_-_var(--photo-start))]',
 						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:0px]',
 						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-x:calc((var(--aside-width)_+_2.5rem_+_(var(--edge-open)_-_var(--edge-rest))*var(--photo-size))/-2)]',
 						'[&:has([data-zoomed])_:is([data-slot=lightbox-actions],[data-slot=lightbox-details],[data-slot=lightbox-edge])]:invisible',
@@ -222,10 +224,14 @@ export const k = defineKata(
 						'absolute start-(--detail-inset) top-(--photo-start) aspect-square w-(--photo-size)',
 						makeRoom,
 					],
-					/** The content, under the photo. An aside that is under it fills the rest of the screen. */
+					/**
+					 * The content, under the photo. An aside that is under it has the room that the top
+					 * place gives, also when the content rests lower. So its height does not follow the
+					 * move, which follows its height.
+					 */
 					content: [
 						'absolute start-(--detail-inset) top-[calc(var(--photo-start)_+_var(--photo-size))] flex w-[calc(var(--edge-open)*var(--photo-size))] flex-col',
-						'has-data-[slot=lightbox-aside]:bottom-(--detail-y)',
+						'has-data-[slot=lightbox-aside]:bottom-[calc(var(--detail-edge)_-_var(--photo-start))]',
 						'lightbox-beside:has-data-[slot=lightbox-aside]:bottom-auto lightbox-beside:w-(--photo-size)',
 						makeRoom,
 					],
@@ -286,12 +292,18 @@ export const k = defineKata(
 					 * content, and the same space stays clear below it. The space takes no press, so a
 					 * press there goes to the stage.
 					 */
-					aside: [
-						'pointer-events-none order-last flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)] *:pointer-events-auto',
-						'[--close-line:calc(max(--spacing(4),env(safe-area-inset-top))_+_1.875rem)]',
-						'lightbox-beside:absolute lightbox-beside:start-[calc(var(--edge-open)*var(--photo-size)_+_2.5rem)] lightbox-beside:top-[calc(-1*(var(--photo-start)_+_var(--photo-size)))] lightbox-beside:h-dvh lightbox-beside:w-(--aside-width) lightbox-beside:flex-none',
-						'lightbox-beside:justify-center lightbox-beside:py-(--close-line)',
-					],
+					aside: {
+						base: [
+							'pointer-events-none order-last flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]',
+							'[--close-line:calc(max(--spacing(4),env(safe-area-inset-top))_+_1.875rem)]',
+							'lightbox-beside:absolute lightbox-beside:start-[calc(var(--edge-open)*var(--photo-size)_+_2.5rem)] lightbox-beside:top-[calc(-1*(var(--photo-start)_+_var(--photo-size)))] lightbox-beside:h-dvh lightbox-beside:w-(--aside-width) lightbox-beside:flex-none',
+							'lightbox-beside:justify-center lightbox-beside:py-(--close-line)',
+						],
+						slots: {
+							/** The box of the child, with its margins. It shrinks to the room of the aside. */
+							content: 'flex min-h-0 flex-col *:pointer-events-auto',
+						},
+					},
 				},
 			},
 			close: {
