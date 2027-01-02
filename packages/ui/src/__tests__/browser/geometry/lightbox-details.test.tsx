@@ -179,6 +179,13 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 
 		expect(edge.left).toBeNear(box.right, PIXEL)
 
+		const tracks = screen.getByText('Tracks')
+
+		const { left, top } = tracks.getBoundingClientRect()
+
+		// The aside lets a press through to the stage, but its child takes one.
+		expect(document.elementFromPoint(left + 5, top + 5)).toBe(tracks)
+
 		if (beside) {
 			const list = screen.getByText('Tracks').getBoundingClientRect()
 
