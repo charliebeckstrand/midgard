@@ -89,8 +89,7 @@ describe('on a phone', () => {
 		expect(screen.getByText('Released 2000').closest('.lightbox-beside\\:hidden')).not.toBeNull()
 
 		expect(screen.getByRole('button', { name: 'Record details' })).toHaveClass(
-			'hidden',
-			'lightbox-beside:flex',
+			'not-lightbox-beside:hidden',
 		)
 	})
 
@@ -129,7 +128,8 @@ describe('on a phone', () => {
 	it('lights the record whose tracks are in view, and keeps the last one past the tracks', () => {
 		render(view(['A1', 'C1']))
 
-		const lit = () => getDiscs().map((disc) => !disc.classList.contains('brightness-50'))
+		const lit = () =>
+			getDiscs().map((disc) => !disc.classList.contains('not-lightbox-beside:brightness-50'))
 
 		expect(lit()).toEqual([true, false])
 
@@ -167,7 +167,7 @@ describe('on a wide screen', () => {
 		const { matchMedia } = window
 
 		vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-			Object.assign(matchMedia(query), { matches: query.startsWith('(min-width: 56rem)') }),
+			Object.assign(matchMedia(query), { matches: query.includes('(min-width: 56rem)') }),
 		)
 	})
 

@@ -207,8 +207,7 @@ export const k = defineKata(
 						'[--photo-size:min((100vw_-_2.5rem)/var(--edge-open),max(8rem,100dvh_-_2*var(--detail-edge)_-_var(--detail-room)_-_var(--aside-room)),44dvh,27.5rem)]',
 						'lightbox-beside:[--photo-size:min(32rem,100dvh_-_2*var(--detail-edge)_-_var(--detail-room),(100vw_-_9.5rem_-_clamp(20rem,33vw,24rem))/var(--edge-open))]',
 						'[--photo-start:max(var(--detail-edge),(100dvh_-_var(--photo-size)_-_var(--detail-room))/2)]',
-						'has-data-[slot=lightbox-aside]:[--photo-start:var(--detail-edge)]',
-						'lightbox-beside:has-data-[slot=lightbox-aside]:[--photo-start:max(var(--detail-edge),(100dvh_-_var(--photo-size)_-_var(--detail-room))/2)]',
+						'not-lightbox-beside:has-data-[slot=lightbox-aside]:[--photo-start:var(--detail-edge)]',
 						'[--detail-span:max(var(--edge-open)*var(--photo-size),min(100vw_-_2.5rem,24rem))]',
 						'lightbox-beside:[--detail-span:calc(var(--edge-rest)*var(--photo-size))]',
 						'[--detail-inset:calc((100%_-_var(--detail-span))/2)]',
@@ -239,8 +238,8 @@ export const k = defineKata(
 					 */
 					content: [
 						'absolute start-(--detail-inset) top-[calc(var(--photo-start)_+_var(--photo-size))] flex w-(--detail-span) flex-col',
-						'has-data-[slot=lightbox-aside]:bottom-0',
-						'lightbox-beside:has-data-[slot=lightbox-aside]:bottom-auto lightbox-beside:w-(--photo-size)',
+						'not-lightbox-beside:has-data-[slot=lightbox-aside]:bottom-0',
+						'lightbox-beside:w-(--photo-size)',
 						makeRoom,
 					],
 					/**

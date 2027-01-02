@@ -27,12 +27,13 @@ it('has the light of the edge over the grooves, and the label over both', () => 
 	expect(label).toHaveClass('inset-[calc((100%-var(--disc-label))/2)]')
 })
 
-it('turns its label with the scroll of the tracks only when asked', () => {
-	const picture = (turns: boolean) => draw({ label: '/kid-a.jpg', turns }).disc.querySelector('img')
+it('turns its label with the scroll of the tracks only in the sleeve', () => {
+	const picture = (sleeved: boolean) =>
+		draw({ label: '/kid-a.jpg', sleeved }).disc.querySelector('img')
 
 	const turn = [
-		'motion-safe:animate-label-turn',
-		'motion-safe:[animation-timeline:auto,--tracklist]',
+		'not-lightbox-beside:motion-safe:animate-label-turn',
+		'not-lightbox-beside:motion-safe:[animation-timeline:auto,--tracklist]',
 	]
 
 	expect(picture(true)?.closest('.rounded-full')).toHaveClass(...turn)

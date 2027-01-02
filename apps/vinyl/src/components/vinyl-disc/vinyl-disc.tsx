@@ -19,7 +19,7 @@ const MEASURES: Readonly<Record<VinylFormat, DiscMeasures>> = {
 
 /** The turn of the label with the scroll of the tracks. Beside the sleeve, the tracks do not scroll as one list. */
 const TURN =
-	'motion-safe:animate-label-turn motion-safe:[animation-timeline:auto,--tracklist] lightbox-beside:animate-none'
+	'not-lightbox-beside:motion-safe:animate-label-turn not-lightbox-beside:motion-safe:[animation-timeline:auto,--tracklist]'
 
 /** The paper label, and the hole of the spindle. */
 function DiscLabel({ picture, turns }: { picture?: string; turns: boolean }) {
@@ -40,10 +40,11 @@ export type VinylDiscProps = {
 	format?: VinylFormat
 	/** Whether the user chose the record, which shows a ring around the disc. */
 	picked?: boolean
-	/** Whether the disc fills its square at each size, as in a sleeve of its own size. */
+	/**
+	 * Whether the disc comes out of the sleeve of the open album. It fills its square at each size,
+	 * and its label turns with the scroll of the tracks under the sleeve.
+	 */
 	sleeved?: boolean
-	/** Whether the label turns with the scroll of the tracks under the sleeve. */
-	turns?: boolean
 	/** The picture on the label. With none, the label is plain paper. */
 	label?: string
 	/** The square that a 12-inch record fills, such as `size-10`. A smaller record is in its center. */
@@ -55,7 +56,6 @@ export function VinylDisc({
 	format = '12-inch',
 	picked = false,
 	sleeved = false,
-	turns = false,
 	label,
 	className,
 }: VinylDiscProps) {
@@ -77,7 +77,7 @@ export function VinylDisc({
 				{/* The edge catches the light, so a black disc shows on a black page. */}
 				<span className="absolute inset-0 rounded-full bg-disc-rim forced-colors:border forced-colors:mask-none mask-[radial-gradient(closest-side,transparent_calc(100%-1.25px),black_calc(100%-0.75px))]" />
 
-				<DiscLabel picture={label} turns={turns} />
+				<DiscLabel picture={label} turns={sleeved} />
 			</span>
 		</span>
 	)

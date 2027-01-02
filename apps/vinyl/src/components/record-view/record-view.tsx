@@ -141,7 +141,7 @@ export function RecordView({
 							key={index}
 							data-disc={index}
 							className={cn(
-								'not-first:pt-4 lightbox-beside:pt-0',
+								'not-lightbox-beside:not-first:pt-4',
 								index !== at && 'lightbox-beside:hidden',
 							)}
 						>

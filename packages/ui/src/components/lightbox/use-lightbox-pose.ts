@@ -145,11 +145,12 @@ function paintedOpacity(element: HTMLElement): number {
  * A swipe to close carries the photo with the finger, and fades the scrim and
  * the controls as it travels. The stage has `data-raised` during the swipe and
  * during the return, so the photo moves over the controls. It has `data-carried`
- * only while the finger holds the photo, and `data-fading`
- * while a raise with no flight fades the photo in.
+ * only while the finger holds the photo, and `data-fading` while a raise with no
+ * flight fades the photo in.
  *
  * Each move writes only `transform` and `opacity`, a flight also the radius of
- * its clip, and a swipe to close also `--edge-tuck`. Under reduced motion, a zoom, a lift, and a restore land at once.
+ * its clip, and a swipe to close or a return also `--edge-tuck`. Under reduced
+ * motion, a zoom, a lift, and a restore land at once.
  *
  * @param trackRef - The track of the stage. The photo in its center slot moves.
  * @param dimmed - The scrim and the controls, which a swipe to close fades.
@@ -178,10 +179,8 @@ export function useLightboxPose(
 	// The view and the layout at the start of a pinch or a pan.
 	const base = useRef<{ view: LightboxView; layout: LightboxLayout } | null>(null)
 
-	// The layout and the view of the photo that a swipe to close carries, and the opacity of the scrim.
-	const carried = useRef<{ layout: LightboxLayout; view: LightboxView; opacity: number } | null>(
-		null,
-	)
+	// The layout of the photo that a swipe to close carries, and the opacity of the scrim.
+	const carried = useRef<{ layout: LightboxLayout; opacity: number } | null>(null)
 
 	// The transforms of the followers, when no tween moves them.
 	const trailed = useRef<readonly string[]>([])
@@ -463,7 +462,7 @@ export function useLightboxPose(
 
 				rest()
 
-				held = { layout, view: REST_VIEW, opacity: 1 }
+				held = { layout, opacity: 1 }
 
 				carried.current = held
 
@@ -475,8 +474,6 @@ export function useLightboxPose(
 			const { layout } = held
 
 			const { view, progress } = dismissFrame({ x: dx, y: dy }, layout.rest, layout.stage.height)
-
-			held.view = view
 
 			held.opacity = 1 - progress
 
@@ -491,7 +488,9 @@ export function useLightboxPose(
 		restore: () => {
 			const held = carried.current
 
-			if (!held) return
+			const photoFrom = posed.current?.transform
+
+			if (!held || !photoFrom) return
 
 			if (readReducedMotion()) {
 				rest()
@@ -509,10 +508,7 @@ export function useLightboxPose(
 				element ? [animate(element, { opacity: [held.opacity, 1] }, k.motion.step)] : [],
 			)
 
-			const from = [
-				viewTransform(held.view),
-				...followTransforms(held.view, held.layout.rest.height),
-			]
+			const from = [photoFrom, ...trailed.current]
 
 			const back = [held.layout.photo, ...followers()].flatMap((element, part) =>
 				element

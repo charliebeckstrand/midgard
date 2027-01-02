@@ -27,7 +27,7 @@ export function DetailsButton({ children }: DetailsButtonProps) {
 				aria-label="Record details"
 				aria-haspopup="dialog"
 				icon={Info}
-				className="hidden lightbox-beside:flex"
+				className="not-lightbox-beside:hidden"
 				onClick={() => setOpen(true)}
 			/>
 

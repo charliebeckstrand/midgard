@@ -43,17 +43,13 @@ type RecordDiscsProps = {
 	label?: string
 }
 
-/** The light on a record. Each screen dims the records that the reader is not at. */
-function discLight(lit: boolean, isPicked: boolean | undefined) {
-	return [
-		!lit && 'brightness-50',
-		// With no tracks, the bright record is the one under the pointer.
-		isPicked === undefined &&
-			'lightbox-beside:brightness-100 lightbox-beside:group-hover/discs:not-hover:brightness-50',
-		isPicked === true && 'lightbox-beside:brightness-100',
-		isPicked === false &&
-			'lightbox-beside:brightness-50 lightbox-beside:hover:brightness-75 lightbox-beside:focus-visible:brightness-75',
-	]
+/** The dim of each record but one: on a phone that of the tracks in view, and beside the sleeve that of the tracks. */
+const DIM = {
+	outOfView: 'not-lightbox-beside:brightness-50',
+	// With no tracks, the bright record is the one under the pointer.
+	noTracks: 'lightbox-beside:group-hover/discs:not-hover:brightness-50',
+	notPicked:
+		'lightbox-beside:brightness-50 lightbox-beside:hover:brightness-75 lightbox-beside:focus-visible:brightness-75',
 }
 
 /**
@@ -78,7 +74,7 @@ export function RecordDiscs({
 	return (
 		<div className="group/discs">
 			{Array.from({ length: count }, (_, index) => {
-				const isPicked = picked === undefined ? undefined : index === picked
+				const isPicked = index === picked
 
 				return (
 					<button
@@ -87,7 +83,7 @@ export function RecordDiscs({
 						key={index}
 						type="button"
 						aria-label={count > 1 ? `Tracks of record ${index + 1}` : 'Tracks'}
-						aria-expanded={beside ? isPicked === true : undefined}
+						aria-expanded={beside ? isPicked : undefined}
 						onClick={(event) => onPick(index, event.currentTarget)}
 						style={{ '--part': (index + 1) / count, zIndex: count - index } as CSSProperties}
 						className={cn(
@@ -98,10 +94,11 @@ export function RecordDiscs({
 							picked === undefined && [inSleeve, PULLED],
 							index >= first && 'starting:-translate-x-full',
 							RING,
-							discLight(index === inView, isPicked),
+							index !== inView && DIM.outOfView,
+							picked === undefined ? DIM.noTracks : !isPicked && DIM.notPicked,
 						)}
 					>
-						<VinylDisc sleeved turns format={format} label={label} className="size-full" />
+						<VinylDisc sleeved format={format} label={label} className="size-full" />
 					</button>
 				)
 			})}
