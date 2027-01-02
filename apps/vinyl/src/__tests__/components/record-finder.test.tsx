@@ -2,6 +2,7 @@
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { RequestError } from 'shared/auth'
+import { withFakeTimeouts } from 'shared/testing/fake-timeouts'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchAlbum, fetchRelease, fetchReleaseAhead, searchCatalog } from '../../api/catalog-api'
@@ -107,13 +108,11 @@ const getRipple = () => document.querySelector('[data-slot="loading-ripple"]')
 /** Types the text and advances only the typing delay. The panel opens and the results load on the real clock. */
 function typeAndSettle(field: HTMLElement, text: string, signal: AbortSignal) {
 	signal.throwIfAborted()
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+	withFakeTimeouts(() => {
+		fireEvent.change(field, { target: { value: text } })
 
-	fireEvent.change(field, { target: { value: text } })
-
-	act(() => vi.advanceTimersByTime(400))
-
-	vi.useRealTimers()
+		act(() => vi.advanceTimersByTime(400))
+	})
 }
 
 async function search(text: string, signal: AbortSignal) {
@@ -155,24 +154,22 @@ describe('the search', () => {
 		const field = await openSearch()
 
 		signal.throwIfAborted()
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+		withFakeTimeouts(() => {
+			fireEvent.change(field, { target: { value: 'rumours' } })
 
-		fireEvent.change(field, { target: { value: 'rumours' } })
+			act(() => vi.advanceTimersByTime(399))
 
-		act(() => vi.advanceTimersByTime(399))
+			expect(searchCatalog).not.toHaveBeenCalled()
 
-		expect(searchCatalog).not.toHaveBeenCalled()
+			fireEvent.change(field, { target: { value: ' rainbows ' } })
 
-		fireEvent.change(field, { target: { value: ' rainbows ' } })
+			// The first deadline passes, but the replacement still has 1 ms to go.
+			act(() => vi.advanceTimersByTime(399))
 
-		// The first deadline passes, but the replacement still has 1 ms to go.
-		act(() => vi.advanceTimersByTime(399))
+			expect(searchCatalog).not.toHaveBeenCalled()
 
-		expect(searchCatalog).not.toHaveBeenCalled()
-
-		act(() => vi.advanceTimersByTime(1))
-
-		vi.useRealTimers()
+			act(() => vi.advanceTimersByTime(1))
+		})
 
 		expect(searchCatalog).toHaveBeenCalledExactlyOnceWith('rainbows', expect.anything())
 
@@ -1029,47 +1026,45 @@ describe('the search of the collection', () => {
 		await waitFor(() => expect(rows()).toHaveLength(2))
 
 		signal.throwIfAborted()
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+		withFakeTimeouts(() => {
+			const field = screen.getByRole('combobox')
 
-		const field = screen.getByRole('combobox')
+			const type = (text: string) => fireEvent.change(field, { target: { value: text } })
 
-		const type = (text: string) => fireEvent.change(field, { target: { value: text } })
+			const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
 
-		const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms))
+			for (const text of ['k', 'ki', 'kid']) {
+				type(text)
 
-		for (const text of ['k', 'ki', 'kid']) {
-			type(text)
+				wait(199)
 
-			wait(199)
+				expect(rows()).toHaveLength(2)
 
-			expect(rows()).toHaveLength(2)
+				expect(getRipple()).toBeInTheDocument()
+			}
+
+			// The rows are still those of the last text, so a press opens none of them.
+			fireEvent.click(rows()[0] as HTMLElement)
+
+			expect(screen.queryByRole('button', { name: 'Record actions' })).toBeNull()
+
+			wait(1)
+
+			expect(rows()).toHaveLength(1)
+
+			expect(getRipple()).toBeNull()
+
+			// An empty field has nothing to wait for, also in the middle of a wait.
+			type('ki')
 
 			expect(getRipple()).toBeInTheDocument()
-		}
 
-		// The rows are still those of the last text, so a press opens none of them.
-		fireEvent.click(rows()[0] as HTMLElement)
+			type('')
 
-		expect(screen.queryByRole('button', { name: 'Record actions' })).toBeNull()
+			expect(getRipple()).toBeNull()
 
-		wait(1)
-
-		expect(rows()).toHaveLength(1)
-
-		expect(getRipple()).toBeNull()
-
-		// An empty field has nothing to wait for, also in the middle of a wait.
-		type('ki')
-
-		expect(getRipple()).toBeInTheDocument()
-
-		type('')
-
-		expect(getRipple()).toBeNull()
-
-		expect(screen.queryByRole('option')).toBeNull()
-
-		vi.useRealTimers()
+			expect(screen.queryByRole('option')).toBeNull()
+		})
 	})
 
 	it('drops the wait of a search that closes, so the next one starts empty', async ({ signal }) => {
@@ -1080,17 +1075,15 @@ describe('the search of the collection', () => {
 		const field = await screen.findByRole('combobox')
 
 		signal.throwIfAborted()
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+		withFakeTimeouts(() => {
+			fireEvent.change(field, { target: { value: 'kid' } })
 
-		fireEvent.change(field, { target: { value: 'kid' } })
+			fireEvent.keyDown(field, { key: 'Escape' })
 
-		fireEvent.keyDown(field, { key: 'Escape' })
+			fireEvent.click(screen.getByRole('button', { name: 'Search', hidden: true }))
 
-		fireEvent.click(screen.getByRole('button', { name: 'Search', hidden: true }))
-
-		act(() => vi.advanceTimersByTime(400))
-
-		vi.useRealTimers()
+			act(() => vi.advanceTimersByTime(400))
+		})
 
 		expect(await screen.findByRole('combobox')).toHaveValue('')
 

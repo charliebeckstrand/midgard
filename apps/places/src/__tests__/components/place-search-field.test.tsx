@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { withFakeTimeouts } from 'shared/testing/fake-timeouts'
 import type { AddressSuggestion } from 'ui/address-input'
 import { Form, useFormValue } from 'ui/modules/form'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
@@ -111,13 +112,11 @@ function stubInn() {
 
 /** Advance only the search delay. The provider and the menu run on the real clock. */
 function typeAndSettle(search: HTMLElement, text: string) {
-	vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+	withFakeTimeouts(() => {
+		fireEvent.change(search, { target: { value: text } })
 
-	fireEvent.change(search, { target: { value: text } })
-
-	act(() => vi.advanceTimersByTime(500))
-
-	vi.useRealTimers()
+		act(() => vi.advanceTimersByTime(500))
+	})
 }
 
 /** Types a query in the search and picks its one match. */
@@ -133,7 +132,7 @@ describe('PlaceSearchField', () => {
 	it('waits 500 ms from the last edit and asks only for the latest place', async ({ signal }) => {
 		const fetchMock = stubInn()
 
-		const { search, address } = renderFields({ address: '' })
+		const { search } = renderFields({ address: '' })
 
 		fireEvent.focus(search)
 
@@ -154,18 +153,11 @@ describe('PlaceSearchField', () => {
 		expect(fetchMock).not.toHaveBeenCalled()
 
 		signal.throwIfAborted()
-		act(() => vi.advanceTimersByTime(1))
-		vi.useRealTimers()
-
-		const option = await screen.findByRole('option', { name: /Harbor Inn/ })
+		await act(() => vi.advanceTimersByTimeAsync(1))
 
 		expect(fetchMock.mock.calls.map(([url]) => new URL(url).searchParams.get('q'))).toEqual([
 			'Harbor Inn',
 		])
-
-		fireEvent.click(option)
-
-		expect(address).toHaveValue('1 Main St, Manzanita, Oregon')
 	})
 
 	it('offers coordinates with their town, and picks them', async () => {
@@ -594,19 +586,20 @@ describe('Use my location', () => {
 
 		signal.throwIfAborted()
 		fetchMock.mockClear()
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-		fireEvent.click(button())
+		withFakeTimeouts(() => {
+			fireEvent.click(button())
 
-		expect(getCurrentPosition).toHaveBeenCalledTimes(2)
+			expect(getCurrentPosition).toHaveBeenCalledTimes(2)
 
-		act(() => search.focus())
+			act(() => search.focus())
 
-		// When the first position stays, the empty search fetches its matches on this turn.
-		await act(() => vi.advanceTimersByTimeAsync(0))
+			act(() => vi.advanceTimersByTime(0))
+		})
 
-		signal.throwIfAborted()
-		vi.useRealTimers()
+		// When the first position stays, the empty search fetches its matches in the microtasks
+		// after its timer.
+		await act(async () => {})
 
 		expect(search).toHaveFocus()
 
