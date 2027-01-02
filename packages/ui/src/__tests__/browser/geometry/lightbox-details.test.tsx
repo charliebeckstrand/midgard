@@ -11,7 +11,8 @@ import { fieldPhoto } from '../helpers/lightbox'
 
 /**
  * The layout of a `Lightbox` with details: where the content, the edge, the aside, and the
- * close button are, and the fill of the close button over a zoomed photo.
+ * close button are, and the fill of the close button over a zoomed photo. The gap of the
+ * actions on a coarse pointer is in `coarse/lightbox-actions.test.tsx`.
  *
  * Rides the real browser because jsdom lays nothing out.
  */

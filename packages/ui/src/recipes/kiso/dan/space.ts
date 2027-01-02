@@ -738,6 +738,13 @@ export const space = {
 		 * space below the pill stays the same as the gap above it.
 		 */
 		frame: 'density-py-[16.5,18,19.5,21,22.5]',
+		/**
+		 * The space from the end of the screen to the actions beside the close
+		 * button, as `--actions-end`. It is the 16 px edge, the end padding of the
+		 * close button (`button.bare`), its icon (`size.icon.base`), and the gap of
+		 * the actions (`gap.scale.lg`). So all the icons have one gap at each step.
+		 */
+		actions: 'density-set-[10.75,12.5,14.25,16,17.75]/[--actions-end]',
 	},
 	toolbar: {
 		separator: {

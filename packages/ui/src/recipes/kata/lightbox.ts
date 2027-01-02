@@ -58,10 +58,12 @@ const overPhoto = 'bg-zinc-900/90'
  * The close button, in the top corner of the screen at the end of the line. It has
  * no fill over the scrim. It takes the dark colors, because the scrim does not
  * follow the color scheme. A zoomed photo can be under it, so it has a fill then.
+ * The zoom also hides the actions, so the button has its full hit area then.
  */
 const close = [
 	'dark absolute end-4 top-[max(--spacing(4),env(safe-area-inset-top))]',
 	'in-[[data-zoomed]~*]:bg-zinc-900/90',
+	'in-[[data-zoomed]~*]:[--touch-target-gap-x:initial]',
 ]
 
 /**
@@ -161,7 +163,10 @@ export const k = defineKata(
 			 */
 			photo: [photo, 'max-h-full w-auto max-w-full'],
 			/** The layer of the close button and of the actions. Only the buttons take a press. */
-			corner: 'pointer-events-none absolute inset-0 *:data-[slot=button]:pointer-events-auto',
+			corner: [
+				'pointer-events-none absolute inset-0 *:data-[slot=button]:pointer-events-auto',
+				dan.gap.touch.lightbox,
+			],
 			/**
 			 * The layer of the controls. It is a size container with the space of a slot,
 			 * so the controls can find the box of the photo from its size (see
@@ -276,15 +281,15 @@ export const k = defineKata(
 						},
 					},
 					/**
-					 * The buttons for the photo, in the line of the close button: `--close-start` is from
-					 * the end of the screen to the icon of that button.
+					 * The buttons for the photo, in the line of the close button and one gap of the row
+					 * before its icon.
 					 */
 					actions: [
 						flex.row,
 						dan.gap.scale.lg,
-						dan.gap.touch.flush,
-						'[--close-start:2.5625rem] [--close-gap:1rem] pointer-coarse:[--close-gap:1.5rem]',
-						'pointer-events-none absolute end-[calc(var(--close-start)_+_var(--close-gap))] top-[max(--spacing(4),env(safe-area-inset-top))] h-7.5 *:pointer-events-auto',
+						dan.size.button.line,
+						dan.space.lightbox.actions,
+						'pointer-events-none absolute end-(--actions-end) top-[max(--spacing(4),env(safe-area-inset-top))] *:pointer-events-auto',
 					],
 					/**
 					 * Beside the photo, the aside has the height of the screen, with its content in the
