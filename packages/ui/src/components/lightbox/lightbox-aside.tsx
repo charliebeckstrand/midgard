@@ -6,6 +6,7 @@ import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { k } from '../../recipes/kata/lightbox'
 import { claimEscape } from '../../utilities/layer-stack'
+import { useLightboxBeside } from './use-lightbox-beside'
 
 const { aside } = k().detail
 
@@ -17,7 +18,7 @@ export type LightboxAsideProps = ComponentProps<'div'> & {
 	 * @defaultValue true
 	 */
 	open?: boolean
-	/** Called on Escape, which closes an open aside before the viewer. */
+	/** Called on Escape, which closes an open aside beside the photo before the viewer. */
 	onClose: () => void
 }
 
@@ -42,13 +43,15 @@ export function LightboxAside({
 	children,
 	...props
 }: LightboxAsideProps) {
+	const beside = useLightboxBeside()
+
 	const handleEscape = useEffectEvent(() => onClose())
 
 	useEffect(() => {
-		if (!open) return
+		if (!open || !beside) return
 
 		return claimEscape({ view: window, onEscape: handleEscape })
-	}, [open])
+	}, [open, beside])
 
 	return (
 		<div

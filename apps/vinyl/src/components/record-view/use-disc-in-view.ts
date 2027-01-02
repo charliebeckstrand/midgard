@@ -27,9 +27,10 @@ export function useDiscInView(list: HTMLElement | null, count: number): number {
 					else seen.delete(index)
 				}
 
-				if (seen.size > 0) setInView(Math.min(...seen))
+				setInView(seen.size > 0 ? Math.min(...seen) : count - 1)
 			},
-			{ root: list, rootMargin: `-${PASSED}px 0px 0px` },
+			// The records below the list count too. So only a reader past all tracks sees none.
+			{ root: list, rootMargin: `-${PASSED}px 0px 1000000px` },
 		)
 
 		for (const disc of list.querySelectorAll('[data-disc]')) observer.observe(disc)

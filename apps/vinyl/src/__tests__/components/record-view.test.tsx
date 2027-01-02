@@ -32,7 +32,7 @@ const view = (positions?: string[]) => (
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
 
-/** Tells the view which records have tracks under the first 96 px of the list. */
+/** Tells the view which records have tracks past the first 96 px of the list, or below it. */
 let scrollTo: (...inView: boolean[]) => void
 
 beforeEach(() => {
@@ -140,6 +140,9 @@ describe('on a phone', () => {
 		scrollTo(false, true)
 
 		expect(lit()).toEqual([false, true])
+
+		// A jump, such as with the End key, goes past all tracks in one step.
+		scrollTo(true, true)
 
 		scrollTo(false, false)
 

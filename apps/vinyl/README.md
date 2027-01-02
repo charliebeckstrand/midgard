@@ -203,6 +203,7 @@ On a phone, the album opens as one page.
 The cover flies to the top of the screen, and half of the last record shows.
 The tracks of all records are under the artist, and the facts follow them.
 Only this part scrolls, so the cover and the title stay in view.
+
 The record whose tracks are at the top of the list is bright, and a press on a record goes to its tracks (`src/components/record-view/use-disc-in-view.ts`).
 The picture on the label makes one turn over the whole scroll, which is a scroll timeline in `app/globals.css`.
 On a low screen the cover is smaller, so that the tracks have room.

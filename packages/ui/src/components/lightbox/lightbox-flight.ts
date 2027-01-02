@@ -298,9 +298,9 @@ export function fly(
 ): AnimationPlaybackControls[] {
 	const at = (progress: number) => mixFrames(from, to, easeOut(progress))
 
-	const steps = Array.from({ length: FLIGHT_STEPS + 1 }, (_, step) =>
-		frameTransforms(at(step / FLIGHT_STEPS), clip, rest),
-	)
+	const frames = Array.from({ length: FLIGHT_STEPS + 1 }, (_, step) => at(step / FLIGHT_STEPS))
+
+	const steps = frames.map((sample) => frameTransforms(sample, clip, rest))
 
 	// The steps carry the curve of `motion.raise`, so the tween between them is straight.
 	const options = { duration: k.motion.raise.duration, ease: 'linear' } as const
@@ -311,9 +311,7 @@ export function fly(
 
 	const photoTween = animate(photo, { transform: steps.map((step) => step.photo) }, options)
 
-	const follows = steps.map((_, step) =>
-		followTransforms(frameView(at(step / FLIGHT_STEPS), rest), rest.height),
-	)
+	const follows = frames.map((sample) => followTransforms(frameView(sample, rest), rest.height))
 
 	const followTweens = followers.flatMap((element, part) =>
 		element

@@ -189,8 +189,8 @@ export const k = defineKata(
 			 *
 			 * The photo and the edge have a fixed ratio, so content that loads does not move
 			 * the photo. `--detail-room` is the height of the content that the viewer centers
-			 * with the photo. `--edge-rest` is the width of the photo and of the edge while no aside
-			 * is beside them, as a part of the photo, and `--edge-open` is their width beside an aside.
+			 * with the photo. `--edge-open` is the width of the photo and of the edge, as a part of the
+			 * photo. On a wide or a short screen, `--edge-rest` is that width while no aside is open.
 			 * `--detail-span` is the width that the viewer centers. On a narrow screen it is also the
 			 * width of the content, which stays wide with a small photo. `--edge-room` is
 			 * the space from the photo to the margin of the page while no aside is beside it.
@@ -201,7 +201,7 @@ export const k = defineKata(
 						'dark absolute inset-0 text-zinc-50 outline-hidden scheme-dark [--surface-fill:var(--color-zinc-950)]',
 						'[--detail-edge:calc(env(safe-area-inset-top)+clamp(3.5rem,7dvh,4.75rem))]',
 						'lightbox-beside:[--detail-edge:clamp(1rem,7dvh,4.75rem)]',
-						'[--edge-rest:1.475] [--edge-open:1.475]',
+						'[--edge-open:1.475]',
 						'lightbox-beside:[--edge-rest:1.25] lightbox-beside:[--edge-open:1.5]',
 						'[--aside-room:0px] has-data-[slot=lightbox-aside]:[--aside-room:12rem]',
 						'[--photo-size:min((100vw_-_2.5rem)/var(--edge-open),max(8rem,100dvh_-_2*var(--detail-edge)_-_var(--detail-room)_-_var(--aside-room)),44dvh,27.5rem)]',
@@ -276,11 +276,9 @@ export const k = defineKata(
 							content: [
 								'absolute inset-0 [translate:calc(-100%*var(--edge-tuck,0))] rtl:[translate:calc(100%*var(--edge-tuck,0))]',
 								'transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-								'in-[[data-slot=lightbox]:not([data-restored])]:starting:-translate-x-full',
-								'rtl:in-[[data-slot=lightbox]:not([data-restored])]:starting:translate-x-full',
+								'in-[[data-slot=lightbox]:not([data-restored])]:starting:[--edge-tuck:1]',
 								'in-[[data-slot=lightbox]:has([data-fading])]:invisible in-[[data-slot=lightbox]:has([data-fading],[data-carried])]:transition-none',
-								'in-[[data-slot=lightbox]:has([data-fading])]:-translate-x-full',
-								'rtl:in-[[data-slot=lightbox]:has([data-fading])]:translate-x-full',
+								'in-[[data-slot=lightbox]:has([data-fading])]:[--edge-tuck:1]',
 								'in-[[data-slot=lightbox]:has([data-raised])]:duration-300 in-[[data-slot=lightbox]:has([data-raised])]:ease-out',
 							],
 						},
