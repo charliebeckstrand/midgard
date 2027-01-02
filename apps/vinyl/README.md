@@ -183,7 +183,8 @@ Under the pointer or with the focus, it comes out halfway between the two.
 Several records are out that far from the start, each with the same part in view, and they stay still under the pointer.
 Only the light tells which one a press picks, because a record that moves takes the next one away from the pointer.
 A press on a record shows its tracks, and the album moves to make room for them: to one side on a wide or a short screen, and up on a phone.
-On a phone, the album and a short list of tracks are in the middle of the screen as one group, and a longer list moves the album to the top.
+On a phone, the album and a short list of tracks are in the middle of the screen as one group.
+A longer list moves the album to the top.
 A second press puts the record back, and so does Escape.
 The button "Record details" opens a dialog with all the facts (`src/components/record-view/details-dialog.tsx`), and the tracks stay as they are behind it.
 The menu of the owner edits, moves, or removes the record.

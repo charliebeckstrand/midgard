@@ -175,9 +175,9 @@ export const k = defineKata(
 			 * The viewer with details. The photo rests in the middle of the screen, with the
 			 * content under it and the edge beside it. An aside makes them move to one side:
 			 * to the start on a wide screen or a short one, where the aside is beside them, and up
-			 * on any other, where it is under them. They go up by half of the height of the aside
-			 * (`--aside-height`, from `LightboxAside`), so the group stays in the middle of the screen, and
-			 * no further than to the top (`--detail-top`). The move is a `translate`, so the layout
+			 * on any other, where it is under them. They and the aside are then one group in the
+			 * middle of the screen. `--detail-height`, from `LightboxAside`, is the height of the group
+			 * under the photo. A high group starts at the top (`--detail-edge`). The move is a `translate`, so the layout
 			 * of the photo stays the same and the browser does not paint it again.
 			 *
 			 * The photo and the edge have a fixed ratio, so content that loads does not move
@@ -203,9 +203,8 @@ export const k = defineKata(
 						'[--edge-room:calc((100vw_+_var(--edge-rest)*var(--photo-size))/2_-_var(--photo-size)_-_1.25rem)]',
 						'[--aside-width:calc(var(--edge-open)*var(--photo-size))]',
 						'lightbox-beside:[--aside-width:min(32rem,100vw_-_9.5rem_-_var(--edge-open)*var(--photo-size))]',
-						'[--detail-top:calc(var(--detail-edge)_-_var(--photo-start))]',
 						'[--detail-x:0px] [--detail-y:0px]',
-						'[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:max(var(--detail-top),var(--aside-height,100dvh)/-2)]',
+						'[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:calc(max(var(--detail-edge),(100dvh_-_var(--photo-size)_-_var(--detail-height,100dvh))/2)_-_var(--photo-start))]',
 						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:0px]',
 						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-x:calc((var(--aside-width)_+_2.5rem_+_(var(--edge-open)_-_var(--edge-rest))*var(--photo-size))/-2)]',
 						'[&:has([data-zoomed])_:is([data-slot=lightbox-actions],[data-slot=lightbox-details],[data-slot=lightbox-edge])]:invisible',
@@ -232,7 +231,7 @@ export const k = defineKata(
 					 */
 					content: [
 						'absolute start-(--detail-inset) top-[calc(var(--photo-start)_+_var(--photo-size))] flex w-[calc(var(--edge-open)*var(--photo-size))] flex-col',
-						'has-data-[slot=lightbox-aside]:bottom-(--detail-top)',
+						'has-data-[slot=lightbox-aside]:bottom-[calc(var(--detail-edge)_-_var(--photo-start))]',
 						'lightbox-beside:has-data-[slot=lightbox-aside]:bottom-auto lightbox-beside:w-(--photo-size)',
 						makeRoom,
 					],

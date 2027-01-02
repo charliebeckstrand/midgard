@@ -1,5 +1,6 @@
 'use client'
 
+import { useComposedRefs } from 'motion/react'
 import type { ComponentProps } from 'react'
 import { useEffect, useEffectEvent, useRef } from 'react'
 import { cn } from '../../core/cn'
@@ -28,24 +29,34 @@ export type LightboxAsideProps = ComponentProps<'div'> & {
  * space down to the bottom of the screen. Give a long child a scroll of its own. An
  * overlay that opens over the aside takes Escape first.
  */
-export function LightboxAside({ className, onClose, children, ...props }: LightboxAsideProps) {
+export function LightboxAside({ className, onClose, children, ref, ...props }: LightboxAsideProps) {
 	const handleEscape = useEffectEvent(() => onClose())
 
 	useEffect(() => claimEscape({ view: window, onEscape: handleEscape }), [])
 
+	const asideRef = useRef<HTMLDivElement>(null)
+
+	const setAside = useComposedRefs(ref, asideRef)
+
 	const contentRef = useRef<HTMLDivElement>(null)
 
 	// The photo, the edge, and the content are in layers of their own, and each one moves by this height.
-	useResizeObserver(contentRef, () => {
+	// It is from the photo to the end of the child, so it includes the content above the aside.
+	const measure = () => {
 		const content = contentRef.current
 
 		content
 			?.closest<HTMLElement>('[data-slot=lightbox]')
-			?.style.setProperty('--aside-height', `${content.offsetHeight}px`)
-	})
+			?.style.setProperty('--detail-height', `${content.offsetTop + content.offsetHeight}px`)
+	}
+
+	useResizeObserver(contentRef, measure)
+
+	// The aside fills the rest of its box, so its height changes with the content above it.
+	useResizeObserver(asideRef, measure)
 
 	return (
-		<div {...props} data-slot="lightbox-aside" className={cn(aside.base, className)}>
+		<div {...props} ref={setAside} data-slot="lightbox-aside" className={cn(aside.base, className)}>
 			<div ref={contentRef} className={aside.content}>
 				{children}
 			</div>
