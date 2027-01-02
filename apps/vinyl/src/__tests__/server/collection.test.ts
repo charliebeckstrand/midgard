@@ -286,7 +286,7 @@ describe('readSharedCollection', () => {
 		const { mediaCondition: _media, sleeveCondition: _sleeve, notes: _notes, ...shown } = record
 
 		expect(await collection.readSharedCollection('ada')).toStrictEqual({
-			records: [shown],
+			records: [{ ...shown, albumYear: undefined }],
 			folders: FOLDERS,
 		})
 
@@ -392,4 +392,24 @@ it('reads nothing while Next renders the page before a request', async () => {
 	expect(readAccount).not.toHaveBeenCalled()
 
 	expect(readRecords).not.toHaveBeenCalled()
+})
+
+it('puts the years that the server knows on the records, also after a write', async () => {
+	signIn()
+
+	const { keepAlbumYear } = await import('../../server/album-years')
+
+	keepAlbumYear(record.albumId, 1969, Date.now())
+
+	collection.forgetOwnCollection(ACCOUNT)
+
+	const own = await collection.readOwnCollection('ada')
+
+	const shared = await collection.readSharedCollection('ada')
+
+	expect(own?.records.data).toEqual([{ ...record, albumYear: 1969 }])
+
+	expect(shared?.records).toMatchObject([{ albumYear: 1969 }])
+
+	expect(await collection.refreshRecords(ACCOUNT)).toMatchObject([{ albumYear: 1969 }])
 })

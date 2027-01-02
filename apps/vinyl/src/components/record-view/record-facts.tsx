@@ -10,6 +10,7 @@ import {
 	formatGenres,
 	releaseDateFormat,
 } from '../../utilities/pressing-text'
+import { pressingYear } from '../../utilities/record-sort'
 import type { Fact } from './fact-list'
 import { FactList } from './fact-list'
 
@@ -22,6 +23,7 @@ export type RecordFactsProps = {
 		| 'mediaCondition'
 		| 'sleeveCondition'
 		| 'releasedOn'
+		| 'albumYear'
 		| 'country'
 		| 'label'
 		| 'catalogNumber'
@@ -35,12 +37,14 @@ export type RecordFactsProps = {
 
 /** All known facts of a record or a pressing, in reading order. */
 export function RecordFacts({ record, folder }: RecordFactsProps) {
-	const { mediaCondition, sleeveCondition, releasedOn, genres } = record
+	const { mediaCondition, sleeveCondition, releasedOn, albumYear, genres } = record
 
 	const genreText = genres && (formatGenres(genres) || 'Unknown')
 
 	const facts: Fact[] = [
 		['Folder', folder],
+		// One year is enough for the first pressing.
+		['First released', albumYear !== pressingYear(record) && albumYear],
 		[
 			'Released',
 			releasedOn && <DateTime value={releasedOn} format={releaseDateFormat(releasedOn)} />,

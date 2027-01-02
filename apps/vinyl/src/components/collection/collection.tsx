@@ -13,6 +13,7 @@ import { useKeptPlace } from '../../hooks/use-kept-place'
 import { useRecordSelection } from '../../hooks/use-record-selection'
 import { useSharedId } from '../../hooks/use-shared-id'
 import { useTracksAhead } from '../../hooks/use-tracks-ahead'
+import { useAlbumYears } from '../../queries/album-years-queries'
 import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
@@ -48,6 +49,8 @@ export type CollectionProps = {
  */
 export function Collection({ records: storedRecords, folders: storedFolders }: CollectionProps) {
 	const records = useRecords(storedRecords)
+
+	useAlbumYears(records.data)
 
 	const folders = useFolders(storedFolders)
 

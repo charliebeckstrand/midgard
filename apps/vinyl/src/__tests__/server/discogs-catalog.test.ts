@@ -1,5 +1,6 @@
-import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type * as CatalogModule from '../../server/discogs-catalog'
+import { clearProcess } from '../fixtures'
 
 type Ask = (
 	credential: object,
@@ -11,7 +12,9 @@ const SERVER = { pool: 'server', authorize: () => undefined }
 
 const ask = vi.hoisted(() => vi.fn<Ask>())
 
-vi.mock('../../server/discogs-client', () => ({ askDiscogs: ask }))
+const canReadAhead = vi.hoisted(() => vi.fn(() => true))
+
+vi.mock('../../server/discogs-client', () => ({ askDiscogs: ask, canReadAhead }))
 
 const result = (id: number, title: string, fields: object = {}) => ({
 	id,
@@ -45,6 +48,10 @@ let catalog: typeof CatalogModule
 
 beforeEach(async () => {
 	ask.mockReset().mockResolvedValue({ results: [] })
+
+	canReadAhead.mockReset().mockReturnValue(true)
+
+	clearProcess()
 
 	// Each test starts with empty caches for searches, releases and tracks.
 	vi.resetModules()
@@ -372,6 +379,96 @@ it('shares a master read across pressings and keeps their own tracks first', asy
 	])
 
 	expect(ask).toHaveBeenCalledTimes(7)
+})
+
+describe('a release that lists its tracks with no lengths', () => {
+	const own = release({ master_id: 90, ...tracks('Everything') })
+
+	const master = {
+		tracklist: [{ position: '1', type_: 'track', title: 'Everything', duration: '4:11' }],
+	}
+
+	it('takes the lengths of the album', async () => {
+		ask.mockImplementation(async (_credential, path) => (path === 'masters/90' ? master : own))
+
+		expect((await catalog.getRelease(SERVER, '1'))?.tracks).toEqual([
+			{ position: 'A1', title: 'Everything', seconds: 251 },
+		])
+	})
+
+	it('shows its tracks when the read of the album fails', async () => {
+		ask.mockResolvedValueOnce(own).mockRejectedValueOnce(new Error('down'))
+
+		expect((await catalog.getRelease(SERVER, '1'))?.tracks).toMatchObject([
+			{ position: 'A1', title: 'Everything' },
+		])
+	})
+})
+
+it('reads no album for a release that lists a length', async () => {
+	const tracklist = [{ position: 'A1', type_: 'track', title: 'Everything', duration: '4:11' }]
+
+	ask.mockResolvedValue(release({ master_id: 90, tracklist }))
+
+	await catalog.getRelease(SERVER, '1')
+
+	expect(ask).toHaveBeenCalledOnce()
+})
+
+describe('readAlbumYears', () => {
+	const years: Record<string, number> = { 'masters/10': 1969, 'masters/20': 0 }
+
+	beforeEach(
+		() => void ask.mockImplementation(async (_credential, path) => ({ year: years[path] })),
+	)
+
+	it('gives the year of each album, and none for an album that has none', async () => {
+		expect(await catalog.readAlbumYears(SERVER, ['10', '20', 'r5'])).toEqual({
+			10: 1969,
+			20: null,
+			r5: null,
+		})
+
+		expect(ask).toHaveBeenCalledTimes(2)
+	})
+
+	it('reads an album again only after five hours', async () => {
+		vi.useFakeTimers({ toFake: ['Date'], now: 0 })
+
+		onTestFinished(() => void vi.useRealTimers())
+
+		await catalog.readAlbumYears(SERVER, ['10'])
+
+		vi.setSystemTime(5 * 60 * 60 * 1000 - 1)
+
+		await catalog.readAlbumYears(SERVER, ['10'])
+
+		expect(ask).toHaveBeenCalledOnce()
+
+		vi.setSystemTime(5 * 60 * 60 * 1000)
+
+		await catalog.readAlbumYears(SERVER, ['10'])
+
+		expect(ask).toHaveBeenCalledTimes(2)
+	})
+
+	it('leaves out the albums that Discogs has no room for', async () => {
+		canReadAhead.mockReturnValueOnce(true).mockReturnValue(false)
+
+		expect(await catalog.readAlbumYears(SERVER, ['10', '20'])).toEqual({ 10: 1969 })
+	})
+
+	it('leaves out an album whose read fails, and gives the others', async () => {
+		ask.mockRejectedValueOnce(new Error('down'))
+
+		expect(await catalog.readAlbumYears(SERVER, ['30', '10'])).toEqual({ 10: 1969 })
+	})
+
+	it('fails as its reads do when it has no year to give', async () => {
+		ask.mockRejectedValue(new Error('refused'))
+
+		await expect(catalog.readAlbumYears(SERVER, ['10', '20'])).rejects.toThrow('refused')
+	})
 })
 
 it('expires the tracks an hour after the master read, even for a later pressing', async () => {

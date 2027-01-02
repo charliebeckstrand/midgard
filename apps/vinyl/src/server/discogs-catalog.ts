@@ -1,8 +1,10 @@
 import type { Album, Release } from '../types'
 import { singleId } from '../utilities/is-id'
 import { readBarcode } from '../utilities/read-barcode'
+import { fillLengths } from '../utilities/track-lengths'
 import type { Credential } from './account'
-import { askDiscogs } from './discogs-client'
+import { heldAlbumYear, keepAlbumYear } from './album-years'
+import { askDiscogs, canReadAhead } from './discogs-client'
 import type { ReleaseJson, ResultJson } from './discogs-reader'
 import {
 	byOwners,
@@ -141,10 +143,14 @@ const getPressing = remember(
 const getMasterTracks = remember(
 	RELEASE_SPAN,
 	async ({ credential, value: id }: CatalogKey) => {
+		const readAt = Date.now()
+
 		const master = (await askDiscogs(credential, `masters/${id}`)) as Pick<
 			ReleaseJson,
-			'tracklist'
+			'tracklist' | 'year'
 		> | null
+
+		keepAlbumYear(id, master?.year, readAt)
 
 		return readTracks(master?.tracklist)
 	},
@@ -153,14 +159,53 @@ const getMasterTracks = remember(
 
 /**
  * One pressing with its tracks and its cover, or `null` for no such release.
- * Pressings that list no tracks share the tracks of their master. Keep the
- * reads separate so that a later pressing does not extend the life of those tracks.
+ * A pressing that lists no tracks has those of its master, and one that lists no lengths
+ * has the lengths of its master. Keep the reads separate so that a later pressing does not
+ * extend the life of those tracks.
  */
 export async function getRelease(credential: Credential, id: string): Promise<Release | null> {
 	const release = await getPressing({ credential, value: id })
 
-	if (release === null || release.tracks.length > 0 || singleId(release.albumId) !== undefined)
+	if (
+		release === null ||
+		release.tracks.some(({ seconds }) => seconds !== undefined) ||
+		singleId(release.albumId) !== undefined
+	)
 		return release
 
-	return { ...release, tracks: await getMasterTracks({ credential, value: release.albumId }) }
+	const master = getMasterTracks({ credential, value: release.albumId })
+
+	if (release.tracks.length === 0) return { ...release, tracks: await master }
+
+	// The tracks are of use with no length, so a failure of the master does not hide them.
+	return { ...release, tracks: fillLengths(release.tracks, await master.catch(() => [])) }
+}
+
+/**
+ * The years when the albums came out first, by their ids. It leaves out each album that Discogs has
+ * no room for now. It also leaves out an album whose read fails, and fails only when it has no year to give.
+ */
+export async function readAlbumYears(
+	credential: Credential,
+	ids: readonly string[],
+): Promise<Record<string, number | null>> {
+	// Each read takes its turn when it starts, so the next check counts it.
+	const reads = ids.map((id) =>
+		heldAlbumYear(id) === undefined && canReadAhead(credential)
+			? getMasterTracks({ credential, value: id }, 'refresh')
+			: undefined,
+	)
+
+	const results = await Promise.allSettled(reads)
+
+	const years = ids
+		.map((id) => [id, heldAlbumYear(id)] as const)
+		.filter((one): one is [string, number | null] => one[1] !== undefined)
+
+	const failure = results.find(({ status }) => status === 'rejected')
+
+	// A token that the user took back fails each read, and the error ends the session.
+	if (years.length === 0 && failure?.status === 'rejected') throw failure.reason
+
+	return Object.fromEntries(years)
 }

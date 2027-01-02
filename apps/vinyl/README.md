@@ -148,7 +148,14 @@ A record must match at least one pick in each of those fields.
 The choices come from the records of the page and from the filter.
 "Clear filters" shows only while a field has a pick.
 The address holds the filter, as `?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
-The year is that of the pressing, because the collection of Discogs does not give that of the album.
+The year is the one when the album came out first, and the details of a record also show the date of its pressing.
+The collection of Discogs gives only the year of the pressing, so the server reads the other one from the master of each album (`src/server/album-years.ts`).
+It keeps the year for five hours in memory, apart from the lists, so an edit does not drop it.
+The page of the owner asks for the years that are missing, 10 at a time (`src/queries/album-years-queries.ts`).
+These reads and the tracks ahead of a reader share half of the requests of a minute.
+A collection of 100 albums thus takes some minutes, after a deployment and each time the years expire.
+Until the server has the year of an album, and for an album with none, the year is that of the pressing.
+A visitor gets the years that the server has, and asks for none, because all visitors share the requests of the app.
 One cookie holds the view, the picture of a record and its size, and the sort (`src/utilities/collection-settings.ts`).
 The server reads it, and renders the page as the user left it.
 
@@ -240,6 +247,7 @@ They take at most half of the requests of a minute, and the server answers the o
 The hook then rests for 15 seconds.
 In the search, the row under the mouse or the highlight of the keyboard loads its tracks after a short rest (`src/components/record-search/use-search-ahead.ts`).
 When a pressing lists no tracks, the viewer shows the tracks of its master on Discogs, if it has one.
+When a pressing lists its tracks with no lengths, each track has the length of the track of the master with the same title (`src/utilities/track-lengths.ts`).
 The server keeps these tracks for an hour from the start of the master read.
 Other pressings of the same master can use that read, but they do not extend the hour.
 

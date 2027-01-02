@@ -1,6 +1,6 @@
 import { RequestError } from 'shared/auth'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { fetchAlbum, fetchRelease, searchCatalog } from '../../api/catalog-api'
+import { fetchAlbum, fetchAlbumYears, fetchRelease, searchCatalog } from '../../api/catalog-api'
 
 const request = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 
@@ -17,10 +17,13 @@ it('asks the route of the app for each part of the catalog', async () => {
 
 	await fetchRelease('100')
 
+	await fetchAlbumYears(['7', 'r8'])
+
 	expect(request.mock.calls.map(([url]) => url)).toEqual([
 		'/api/catalog/search?q=AC%2FDC+%26+friends',
 		'/api/catalog/albums/r7',
 		'/api/catalog/releases/100',
+		'/api/catalog/years?album=7&album=r8',
 	])
 })
 
