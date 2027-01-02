@@ -138,7 +138,7 @@ it('gives a new form at the next visit', async () => {
 it('tells why the last sign-in ended', () => {
 	open('expired')
 
-	expect(screen.getByText('Discogs ended your access. Sign in again.')).toBeInTheDocument()
+	expect(screen.getByRole('alert')).toHaveTextContent('Discogs ended your access. Sign in again.')
 })
 
 it('names the app in the heading', () => {
@@ -150,5 +150,8 @@ it('names the app in the heading', () => {
 it('tells a guest why the link of a collection opens the sign-in', () => {
 	open('hidden')
 
-	expect(screen.getByText('This collection is private or does not exist.')).toBeInTheDocument()
+	const reason = screen.getByText('This collection is private or does not exist.')
+
+	// It is no failure, so a screen reader does not interrupt for it.
+	expect(reason.closest('[role="status"]')).toBeInTheDocument()
 })
