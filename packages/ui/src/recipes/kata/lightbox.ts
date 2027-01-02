@@ -70,8 +70,11 @@ const close = [
  * The move of the photo and its details that makes room for an aside (see `detail`).
  * The photo takes its flight from the `transform`, so this is a `translate`.
  */
+const shift = '[translate:var(--detail-x)] rtl:[translate:calc(-1*var(--detail-x))]'
+
+/** The {@link shift} with its transition. The content has a transition of its own, which also fades it. */
 const makeRoom = [
-	'[translate:var(--detail-x)] rtl:[translate:calc(-1*var(--detail-x))]',
+	shift,
 	'transition-[translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
 ]
 
@@ -235,12 +238,19 @@ export const k = defineKata(
 					/**
 					 * The content, under the photo. With an aside under it, it goes down to the bottom
 					 * of the screen.
+					 *
+					 * It can be a large part of the screen, so it shows only while the scrim is dark, and
+					 * its text is never over that of the page. It comes in late in the flight to the stage.
+					 * It is gone early in the return, and at a third of a swipe to close (`--tuck`).
 					 */
 					content: [
 						'absolute start-(--detail-inset) top-[calc(var(--photo-start)_+_var(--photo-size))] flex w-(--detail-span) flex-col',
 						'not-lightbox-beside:has-data-[slot=lightbox-aside]:bottom-0',
 						'lightbox-beside:w-(--photo-size)',
-						makeRoom,
+						'opacity-[calc(1-3*var(--tuck,0))] in-[[data-slot=lightbox]:not([data-restored])]:starting:opacity-0',
+						'[--reveal:200ms_ease-out_150ms] in-[[data-slot=lightbox]:has([data-raised])]:[--reveal:75ms_ease-out]',
+						shift,
+						'[transition:translate_500ms_cubic-bezier(0.22,1,0.36,1),opacity_var(--reveal)] motion-reduce:transition-none',
 					],
 					/**
 					 * The place of what comes out from behind the end edge of the photo. It starts
@@ -268,17 +278,17 @@ export const k = defineKata(
 							 * The content. It starts behind the photo, and it comes out while the photo
 							 * flies to its place, so the two are one motion. With no flight the photo fades
 							 * in (`data-fading`), and the content waits for it. A swipe to close puts it back
-							 * as far as the finger travels (`--edge-tuck`), with no transition while the finger
+							 * as far as the finger travels (`--tuck`), with no transition while the finger
 							 * holds the photo (`data-carried`). It goes the rest of the way, or comes out
 							 * again, while the photo moves, in the time and with the curve of the flight. In a
 							 * viewer that the page opened with (`data-restored`), it is out from the first paint.
 							 */
 							content: [
-								'absolute inset-0 [translate:calc(-100%*var(--edge-tuck,0))] rtl:[translate:calc(100%*var(--edge-tuck,0))]',
+								'absolute inset-0 [translate:calc(-100%*var(--tuck,0))] rtl:[translate:calc(100%*var(--tuck,0))]',
 								'transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-								'in-[[data-slot=lightbox]:not([data-restored])]:starting:[--edge-tuck:1]',
+								'in-[[data-slot=lightbox]:not([data-restored])]:starting:[--tuck:1]',
 								'in-[[data-slot=lightbox]:has([data-fading])]:invisible in-[[data-slot=lightbox]:has([data-fading],[data-carried])]:transition-none',
-								'in-[[data-slot=lightbox]:has([data-fading])]:[--edge-tuck:1]',
+								'in-[[data-slot=lightbox]:has([data-fading])]:[--tuck:1]',
 								'in-[[data-slot=lightbox]:has([data-raised])]:duration-300 in-[[data-slot=lightbox]:has([data-raised])]:ease-out',
 							],
 						},

@@ -10,7 +10,7 @@ import { pause } from '../helpers/wall-clock'
 /**
  * The moves of the details of a `Lightbox` and of the photo: the edge comes out and goes back while
  * the two fly, it waits for a photo that fades in, and a swipe puts it back as far as it travels.
- * The content stays under the photo. A close stops the move that makes room for an aside.
+ * The content stays under the photo, and fades before the page shows through the scrim. A close stops the move that makes room for an aside.
  *
  * Rides the real browser because jsdom runs no animation.
  */
@@ -71,6 +71,9 @@ function getMoves() {
 			/** The space between the photo and the content under it. */
 			under: body.getBoundingClientRect().top - bottom,
 			width,
+			/** The opacity of the content under the photo. */
+			text: Number(getComputedStyle(body).opacity),
+			scrim: Number(getComputedStyle(getSlot(document, 'lightbox-backdrop')).opacity),
 		}
 	}
 
@@ -116,6 +119,13 @@ it('comes out and goes back while it flies with the photo', async () => {
 	}
 
 	expect(first.hidden).toBeNear(1, 0.01)
+
+	// The text is not over the page: it comes after the scrim, and it is gone before it.
+	expect(first.text).toBe(0)
+
+	expect(opening.some(({ text, scrim }) => text === 0 && scrim > 0.3)).toBe(true)
+
+	expect(closing.some(({ text, scrim }) => text === 0 && scrim > 0.1)).toBe(true)
 
 	for (const moves of [opening, closing]) {
 		// The record is on its way while the photo flies, and no frame has a space between the two.
@@ -238,6 +248,9 @@ it.each([
 	// The finger rests before it lifts, so the lift is no flick.
 	await pause(200)
 
+	// The content is gone at a third of the travel that puts the edge away.
+	expect(read().text).toBeNear(Math.max(1 - (3 * dy) / 400, 0), 0.01)
+
 	touch(stage, 'pointerup', dy)
 
 	if (closes) rerender(viewer(null))
@@ -261,7 +274,7 @@ it.each([
 		expect(under).toBeNear(0, 1)
 	}
 
-	if (!closes) await expect.poll(() => read().hidden).toBe(0)
+	if (!closes) await expect.poll(() => [read().hidden, read().text]).toEqual([0, 1])
 })
 
 it('holds the move that makes room for an aside from the close on, and ends it on a reopen', async () => {
