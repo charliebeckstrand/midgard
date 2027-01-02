@@ -113,8 +113,7 @@ export function useTracksAhead(
 		root.addEventListener('pointerover', readFirst, { signal })
 		root.addEventListener('focusin', readFirst, { signal })
 
-		// The list scrolls in a box of its own, and a scroll does not bubble.
-		document.addEventListener('scroll', settleInView, { capture: true, passive: true, signal })
+		document.addEventListener('scroll', settleInView, { passive: true, signal })
 
 		return () => {
 			leave.abort()

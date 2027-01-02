@@ -27,7 +27,7 @@ export function CollectionFoot({ children }: CollectionFootProps) {
 			// The bar at the bottom of an iPhone does not cover the button.
 			className="sticky bottom-0 mt-auto shrink-0 bg-(--surface-fill) px-6 pt-4 pb-[max(--spacing(4),env(safe-area-inset-bottom))]"
 		>
-			{/* The fixed height lets the card of the selection stay above the foot. */}
+			{/* The fixed height lets the card of the selection stand on the foot. */}
 			<Flex justify="between" align="center" gap="md" className="h-6">
 				<Button variant="flush" size="sm" aria-haspopup="dialog" onClick={() => setOpen(true)}>
 					Data provided by Discogs.

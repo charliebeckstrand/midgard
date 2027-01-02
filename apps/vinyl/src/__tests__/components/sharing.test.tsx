@@ -11,12 +11,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
 import { fetchSharedFolders, fetchSharedRecords, fetchSharedTracks } from '../../api/shared-api'
 import { Collection } from '../../components/collection'
-// A press or a render starts the first load of the drawer, of the Grid, and of the search. A cold
+// A press or a render starts the first load of the drawer and of the search. A cold
 // load is slow, so the file loads them at collection (CONVENTIONS §10.14).
 import '../../components/album-viewer'
 import { RecordFinderProvider } from '../../components/record-finder'
 import '../../components/record-finder/shared-panels'
-import '../../components/record-grid'
 import { VinylHeader } from '../../components/vinyl-header'
 import { SharedCollectionProvider } from '../../hooks/use-shared-id'
 import { recordKeys } from '../../queries/records-queries'
@@ -24,6 +23,7 @@ import type { VinylRecord } from '../../types'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 import { openTracks } from '../open-tracks'
+import { watchRows } from '../watch-rows'
 
 vi.mock('../../api/catalog-api', () => ({
 	fetchRelease: vi.fn(),
@@ -44,6 +44,8 @@ const rainbows = makeRecord({ folderId: 'living', rating: 4 })
 const blues = makeRecord({ id: 'r2', title: 'Pastel Blues', artist: 'Nina Simone', artists: [] })
 
 beforeEach(() => {
+	watchRows()
+
 	writeCookie(SETTINGS_COOKIE, '')
 
 	vi.mocked(fetchSharedTracks).mockReset().mockResolvedValue(makeRelease().tracks)
@@ -183,23 +185,16 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
 	})
 
-	it('has no condition and no checkbox in the Grid', async () => {
-		writeCookie(SETTINGS_COOKIE, '{"view":"list","hidden":[]}')
+	it('has no way to select', () => {
+		writeCookie(SETTINGS_COOKIE, '{"view":"list"}')
 
 		setup()
 
-		// Wait for the Grid only. The idle loads of the page can still be in progress.
-		await act(async () => {
-			await import('../../components/record-grid')
-		})
+		const list = within(screen.getByRole('region', { name: 'Records' }))
 
-		const grid = screen.getByRole('grid', { name: 'Records' })
+		expect(list.getByRole('button', { name: /^In Rainbows/ })).toBeInTheDocument()
 
-		expect(within(grid).getByRole('columnheader', { name: 'Format' })).toBeInTheDocument()
-
-		expect(within(grid).queryByRole('columnheader', { name: 'Record condition' })).toBeNull()
-
-		expect(within(grid).queryByRole('checkbox')).toBeNull()
+		expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
 	})
 
 	it('opens a record with the rating of the owner, and with no menu', async () => {
@@ -323,9 +318,9 @@ describe('a shared page', () => {
 
 		expect(await screen.findByRole('combobox', { name: 'View' })).toBeInTheDocument()
 
-		expect(screen.getByRole('combobox', { name: 'Show as' })).toBeInTheDocument()
+		expect(screen.getByRole('combobox', { name: 'Thumbnail' })).toBeInTheDocument()
 
-		expect(screen.getByRole('combobox', { name: 'List cover size' })).toBeInTheDocument()
+		expect(screen.getByRole('combobox', { name: 'Thumbnail size' })).toBeInTheDocument()
 
 		expect(screen.queryByRole('combobox', { name: 'Visibility' })).toBeNull()
 	})

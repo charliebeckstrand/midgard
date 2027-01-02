@@ -2,31 +2,16 @@
 
 import type { RefObject } from 'react'
 import { useLayoutEffect, useRef } from 'react'
-import type { GridHandle } from 'ui/modules/grid'
-import type { VinylRecord } from '../types'
 import type { CollectionView } from '../utilities/collection-settings'
-
-/** The bottom of the header and of the sticky headers of the list. */
-function visibleEdge(page: HTMLElement): number {
-	const bar = page.ownerDocument.querySelector('[data-view="bar"]')
-
-	const list = page.querySelector('[data-view="list"]')
-
-	// A header sticks, and its row does not. A phone hides the headers, and their bottom is then 0.
-	return Math.max(
-		bar?.getBoundingClientRect().bottom ?? 0,
-		list?.getBoundingClientRect().top ?? 0,
-		list?.querySelector('th')?.getBoundingClientRect().bottom ?? 0,
-	)
-}
 
 /**
  * The number of the first record in view, or `undefined` for none. The header covers the records
- * that scroll under it, and in the list, the headers do too. A record counts only when more
- * than half of it clears that bar and the headers.
+ * that scroll under it. A record counts only when more than half of it clears that bar.
  */
 function findFirstInView(page: HTMLElement): number | undefined {
-	const edge = visibleEdge(page)
+	const bar = page.ownerDocument.querySelector('[data-view="bar"]')
+
+	const edge = bar?.getBoundingClientRect().bottom ?? 0
 
 	const rows = page.querySelectorAll<HTMLElement>('[data-row-index]')
 
@@ -76,17 +61,12 @@ function findFirstInView(page: HTMLElement): number | undefined {
  * start of the collection, the other view starts there too.
  *
  * @param page - The box that holds the records.
- * @param grid - The commands of the Grid of the list. A long Grid renders only the rows in
- * view, so it scrolls to a record itself.
- * @param records - The records, in the order that both views show.
  * @param view - The view that the user chose.
  * @param inList - The view that shows. It is a deferred copy of the choice, so the page still has
  * the last view in the commit that changes `view`, and the hook reads the place there.
  */
 export function useKeptPlace(
 	page: RefObject<HTMLElement | null>,
-	grid: RefObject<GridHandle | null>,
-	records: readonly VinylRecord[],
 	view: CollectionView,
 	inList: boolean,
 ): void {
@@ -105,20 +85,15 @@ export function useKeptPlace(
 
 		place.current = undefined
 
-		// The first wall card can still be in view at an offset that hides a whole phone row.
-		if (index === 0 && inList && !grid.current && window.scrollY > 0) {
+		// The first wall card can still be in view at an offset that hides a whole row of the list.
+		if (index === 0 && inList && window.scrollY > 0) {
 			window.scrollTo({ top: 0, behavior: 'instant' })
 		}
 
-		const record = index ? records[index] : undefined
+		if (!index) return
 
-		if (!record) return
-
-		if (inList && grid.current) grid.current.scrollToRow(record.id)
-		else {
-			page.current
-				?.querySelector(`[data-row-index="${index}"]`)
-				?.scrollIntoView({ block: 'start', behavior: 'instant' })
-		}
-	}, [inList, page, grid, records])
+		page.current
+			?.querySelector(`[data-row-index="${index}"]`)
+			?.scrollIntoView({ block: 'start', behavior: 'instant' })
+	}, [inList, page])
 }

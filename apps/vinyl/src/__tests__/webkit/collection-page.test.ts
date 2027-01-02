@@ -9,8 +9,6 @@ import { beforeAll, expect, it } from 'vitest'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { answer, page, requestCookies } from '../collection-page-fixture'
 import { makeRecord } from '../fixtures'
-// The List loads the Grid on the first render. Keep the cold import outside the test budget.
-import '../../components/record-grid'
 
 let tab: Page
 
@@ -21,7 +19,7 @@ beforeAll(async () => {
 	return () => browser.close()
 })
 
-it('paints the cached phone cover across reloads with the wide Grid still in the page', async () => {
+it('paints the cached cover of a row across reloads', async () => {
 	const image = await readFile('app/icon.png')
 	let requests = 0
 	let html = ''
@@ -61,16 +59,14 @@ it('paints the cached phone cover across reloads with the wide Grid still in the
 	const stream = await renderToReadableStream(await page())
 	await stream.allReady
 
-	// Apply the phone layout to the server markup before hydration.
+	// The markup has no style sheet, so give the cover a place and a size.
 	html = `<!doctype html><meta name="viewport" content="width=device-width">
 		<style>
-			[data-view="list"] { display: none }
 			section[aria-label="Records"] img { position: static !important; width: 40px !important; height: 40px !important }
 		</style>${await new Response(stream).text()}`
 
 	await tab.goto(origin)
 
-	expect(await tab.getByRole('grid', { includeHidden: true }).count()).toBe(1)
 	const picture = tab.getByRole('region', { name: 'Records' }).locator('img')
 	await picture.evaluate((node: HTMLImageElement) => node.decode())
 	const painted = await picture.screenshot()

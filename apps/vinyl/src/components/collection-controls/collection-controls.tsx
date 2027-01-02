@@ -1,6 +1,6 @@
 'use client'
 
-import { Columns3, ListFilter } from 'lucide-react'
+import { CircleCheck, ListFilter } from 'lucide-react'
 import type { Ref } from 'react'
 import { useA11yAnnouncements } from 'ui/hooks'
 import { IconButton } from 'ui/icon-button'
@@ -16,37 +16,43 @@ export type CollectionControlsProps = {
 	/** Opens the filter. Leave it out while the page has no record to filter. */
 	onFilter?: () => void
 	filterButton: Ref<HTMLButtonElement>
-	/** Opens the column manager of the Grid. Leave it out while no row shows, because the manager is a part of the Grid. */
-	onManageColumns?: () => void
+	/** The user selects records. */
+	selecting: boolean
+	/** Starts the selection, or ends it. A shared page has none, because its reader changes nothing. */
+	onSelecting?: (selecting: boolean) => void
+	selectButton: Ref<HTMLButtonElement>
 }
 
-/**
- * The controls of the records in the foot of the page: their order and their filter. Each is
- * an icon. On a wide screen, the headers of the list sort it, so the columns are in the place
- * of the sort. A row on a phone has only the cover, the title, the artist, and the stars, so
- * a phone has no button for the columns.
- */
+/** The controls of the records in the foot of the page: the selection, their order, and their filter. Each is an icon. */
 export function CollectionControls({
 	result,
 	filtered,
 	onFilter,
 	filterButton,
-	onManageColumns,
+	selecting,
+	onSelecting,
+	selectButton,
 }: CollectionControlsProps) {
 	const { settings, changeSettings } = useCollectionSettings()
-
-	const isList = settings.view === 'list'
 
 	// The foot stays while the chips come and go, so it tells the result of each filter.
 	useA11yAnnouncements(filtered ? result : undefined)
 
 	return (
 		<>
-			<SortMenu
-				sort={settings.sort}
-				onSort={(sort) => changeSettings({ sort })}
-				className={isList ? 'sm:hidden' : undefined}
-			/>
+			{onSelecting && (
+				<IconButton
+					ref={selectButton}
+					variant="flush"
+					icon={CircleCheck}
+					color={selecting ? 'blue' : undefined}
+					aria-label="Select"
+					pressed={selecting}
+					onPressedChange={onSelecting}
+				/>
+			)}
+
+			<SortMenu sort={settings.sort} onSort={(sort) => changeSettings({ sort })} />
 
 			<IconButton
 				ref={filterButton}
@@ -57,16 +63,6 @@ export function CollectionControls({
 				disabled={onFilter === undefined}
 				onClick={onFilter}
 			/>
-
-			{isList && onManageColumns && (
-				<IconButton
-					variant="flush"
-					icon={Columns3}
-					aria-label="Columns"
-					onClick={onManageColumns}
-					className="max-sm:hidden"
-				/>
-			)}
 		</>
 	)
 }

@@ -15,7 +15,6 @@ import {
 } from 'react'
 import type { Seed } from 'shared/queries'
 import { useA11yAnnouncements } from 'ui/hooks'
-import type { GridHandle } from 'ui/modules/grid'
 import { MotionRoot } from 'ui/primitives/motion'
 import { useCollectionAddress } from '../../hooks/use-collection-address'
 import { useFailedRefresh } from '../../hooks/use-failed-refresh'
@@ -42,7 +41,6 @@ import { NoRecords } from './no-records'
 import { OpenRecord, recordOrigin } from './open-record'
 import { RefreshWarning } from './refresh-warning'
 import { ShownRecords } from './shown-records'
-import { usePhoneList } from './use-phone-list'
 
 /** Props for {@link Collection}. */
 export type CollectionProps = {
@@ -120,8 +118,12 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 	)
 }
 
-/** The box of the page, which takes the focus when a button in it goes. */
-const PAGE_BOX = 'flex min-h-0 grow flex-col outline-none'
+/**
+ * The box of the page, which takes the focus when a button in it goes. Its space at the top
+ * holds the focus ring of the first records, which the header would cover. The header gives
+ * up the same space at its bottom (`VinylHeader`).
+ */
+const PAGE_BOX = 'flex grow flex-col pt-1 outline-none'
 
 /** Props for {@link CollectionBody}. */
 type CollectionBodyProps = {
@@ -148,25 +150,21 @@ const CollectionBody = memo(function CollectionBody({
 
 	const { settings } = useCollectionSettings()
 
-	const [managing, setManaging] = useState(false)
-
 	const [filtering, setFiltering] = useState(false)
 
 	const filterButton = useRef<HTMLButtonElement>(null)
 
-	const grid = useRef<GridHandle>(null)
+	const selectButton = useRef<HTMLButtonElement>(null)
 
 	/** The records with no filter. */
 	const { records: all, emptyText } = scopeRecords(address, records, folders)
 
 	const shown = sortRecords(filterRecords(all, filter), settings.sort)
 
-	// The wall stays until the Grid is ready, also while its code loads. The setting changes at once.
+	// The setting changes at once, and the page follows. `useKeptPlace` reads the place between the two.
 	const inList = useDeferredValue(settings.view) === 'list'
 
-	useKeptPlace(page, grid, shown, settings.view, inList)
-
-	const phone = usePhoneList()
+	useKeptPlace(page, settings.view, inList)
 
 	useTracksAhead(page, shown)
 
@@ -179,7 +177,10 @@ const CollectionBody = memo(function CollectionBody({
 	useLayoutEffect(() => {
 		// Return focus only when the card closes on the same page.
 		if (!selection.active && selectingOn.current === selectionPage) {
-			page.current?.focus({ preventScroll: true })
+			// The button that starts the next selection. It goes with the last record.
+			const next = selectButton.current ?? page.current
+
+			next?.focus({ preventScroll: true })
 		}
 
 		selectingOn.current = selection.active ? selectionPage : undefined
@@ -201,7 +202,13 @@ const CollectionBody = memo(function CollectionBody({
 			filtered={isFiltered}
 			onFilter={all.length === 0 && !isFiltered ? undefined : () => setFiltering(true)}
 			filterButton={filterButton}
-			onManageColumns={shown.length === 0 ? undefined : () => setManaging(true)}
+			selecting={selection.active}
+			onSelecting={
+				isShared || shown.length === 0
+					? undefined
+					: (selecting) => (selecting ? selection.select([]) : selection.clear())
+			}
+			selectButton={selectButton}
 		/>
 	)
 
@@ -260,16 +267,12 @@ const CollectionBody = memo(function CollectionBody({
 					/>
 				) : (
 					<ShownRecords
-						ref={grid}
-						phone={phone}
 						records={shown}
 						inList={inList}
 						sort={settings.sort.by}
 						recordHref={recordHref}
 						onOpen={openRecord}
 						selection={isShared ? undefined : selection}
-						managing={managing}
-						onManagingChange={setManaging}
 					/>
 				)}
 

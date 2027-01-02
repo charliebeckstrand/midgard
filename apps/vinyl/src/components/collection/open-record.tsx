@@ -11,19 +11,9 @@ const loadViewer = () => import('../album-viewer')
 
 const AlbumViewer = lazy(() => loadViewer().then((module) => ({ default: module.AlbumViewer })))
 
-/**
- * What opened a record: the control that takes the focus back, and the cover that the viewer
- * raises. Enter comes from the table of the Grid, whose active cell tells the row.
- */
+/** What opened a record: the control that takes the focus back, and the cover that the viewer raises. */
 export function recordOrigin(id: string, trigger: HTMLElement | null) {
-	const active = trigger?.getAttribute('aria-activedescendant')
-	const row = active ? document.getElementById(active)?.closest('tr') : trigger
-
-	return {
-		id,
-		trigger: trigger?.closest('table') ?? trigger ?? undefined,
-		thumbnail: findCover(row),
-	}
+	return { id, trigger: trigger ?? undefined, thumbnail: findCover(trigger) }
 }
 
 /** Props for {@link OpenRecord}. */

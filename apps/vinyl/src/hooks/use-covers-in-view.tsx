@@ -82,7 +82,7 @@ export function findInView(items: HTMLCollection | NodeListOf<Element>): string 
  * when the page opens and at the end of each scroll.
  *
  * @param container - The box that holds the records.
- * @param view - The phone list groups its rows and fits more covers on the first screen.
+ * @param view - The list groups its rows and fits more covers on the first screen.
  * @returns Whether a cover or a group of covers overlaps the saved range.
  */
 export function useCoversInView(
@@ -101,8 +101,7 @@ export function useCoversInView(
 		const save = () => {
 			const box = container.current
 
-			// The server also renders the phone list on wide screens, where CSS hides it.
-			if (!box || (list && !box.getBoundingClientRect().height)) return
+			if (!box) return
 
 			const inView = findInView(list ? box.querySelectorAll('[data-row-index]') : box.children)
 

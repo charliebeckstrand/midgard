@@ -1,17 +1,19 @@
 'use client'
 
+import type { KeyboardEvent } from 'react'
 import { Fragment, memo, useRef } from 'react'
-import { FOCUS_RING } from 'shared/focus-ring'
 import { inPlaceClick } from 'shared/in-place-click'
 import { cn } from 'ui/core'
 import { Link } from 'ui/link'
+import type { ColumnsProps } from 'ui/structure/columns'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
+import { Flex } from 'ui/structure/flex'
 import { Stack } from 'ui/structure/stack'
 import { Text } from 'ui/text'
 import { useCoversInView } from '../../hooks/use-covers-in-view'
 import type { RecordSelection } from '../../hooks/use-record-selection'
 import type { VinylRecord } from '../../types'
-import type { RecordPicture } from '../../utilities/collection-settings'
+import type { CoverSize, RecordPicture } from '../../utilities/collection-settings'
 import type { RecordSection } from '../../utilities/record-sections'
 import { useCollectionSettings } from '../collection-settings'
 import { CoverArt } from '../cover-art'
@@ -55,13 +57,21 @@ const RecordCard = memo(function RecordCard({
 	const { id, title, artist, cover, format } = record
 	const link = useRef<HTMLAnchorElement>(null)
 
+	/** Selects with Space, which scrolls the page from a link. Enter clicks the link. */
+	const pressSpace = (event: KeyboardEvent) => {
+		if (event.key !== ' ') return
+
+		event.preventDefault()
+
+		if (!event.repeat) onToggle?.(id)
+	}
+
 	return (
 		<div
 			data-row-index={index}
-			// The page keeps the focus clear of the header. The margins of the link and of the
-			// circle keep it clear of the header, and of the foot of the page. The
-			// margin of the card does the same for the header when the page scrolls to the card.
-			className="group relative min-w-0 scroll-mt-4 *:scroll-mt-4 *:scroll-mb-14"
+			// The page keeps the focus clear of the header. The margins of the link keep it clear of
+			// the header, and of the foot of the page. The margin of the card does the same for the header when the page scrolls to the card.
+			className="min-w-0 scroll-mt-4 *:scroll-mt-4 *:scroll-mb-14"
 		>
 			<Link
 				ref={link}
@@ -69,6 +79,7 @@ const RecordCard = memo(function RecordCard({
 				onClick={inPlaceClick(() => (selecting ? onToggle?.(id) : onOpen(id, link.current)))}
 				// A long press selects the record, so it must not lift the link.
 				draggable={false}
+				{...(selecting && { role: 'checkbox', 'aria-checked': picked, onKeyDown: pressSpace })}
 				className="block"
 			>
 				<Stack gap="sm">
@@ -82,45 +93,34 @@ const RecordCard = memo(function RecordCard({
 						/>
 					)}
 
-					<div>
-						<Text as="div" className="truncate font-medium">
-							{title}
-						</Text>
+					<Flex gap="sm" align="center">
+						{selecting && <PickMark picked={picked} />}
 
-						<Text as="div" tone="muted" className="truncate">
-							{artist}
-						</Text>
-					</div>
+						<div className="min-w-0">
+							<Text as="div" className="truncate font-medium">
+								{title}
+							</Text>
+
+							<Text as="div" tone="muted" className="truncate">
+								{artist}
+							</Text>
+						</div>
+					</Flex>
 				</Stack>
 			</Link>
-
-			{onToggle && (
-				<button
-					type="button"
-					aria-pressed={picked}
-					aria-label={`Select ${title}`}
-					onClick={({ nativeEvent }) => {
-						// On a laptop with a touch screen, a finger does not see the circle before the
-						// selection starts, so it opens the record there.
-						const isBlindTap = !selecting && (nativeEvent as PointerEvent).pointerType === 'touch'
-
-						if (isBlindTap) onOpen(id, link.current)
-						else onToggle(id)
-					}}
-					className={cn(
-						FOCUS_RING,
-						'absolute end-0 top-0 cursor-pointer rounded-full p-1.5 focus-visible:outline-offset-0',
-						// A finger holds the picture, so its tap on the corner is for the picture.
-						!selecting &&
-							'pointer-coarse:pointer-events-none opacity-0 focus-visible:opacity-100 group-hover:opacity-100',
-					)}
-				>
-					<PickMark picked={picked} className="size-6" />
-				</button>
-			)}
 		</div>
 	)
 })
+
+/** The records in a row of the wall for each size of the pictures: a smaller picture puts more in a row. */
+const TRACKS: Readonly<Record<CoverSize, Pick<ColumnsProps, 'columns' | 'className'>>> = {
+	sm: {
+		columns: { initial: 3, sm: 4, lg: 6 },
+		className: 'xl:grid-cols-8 min-[120rem]:grid-cols-10',
+	},
+	md: { columns: { initial: 2, sm: 3, lg: 4, xl: 6 }, className: 'min-[120rem]:grid-cols-8' },
+	lg: { columns: { initial: 1, sm: 2, lg: 3, xl: 4 }, className: 'min-[120rem]:grid-cols-6' },
+}
 
 /** Props for {@link RecordWall}. */
 export type RecordWallProps = {
@@ -138,12 +138,14 @@ export type RecordWallProps = {
 
 /**
  * The records of the collection, each as its cover or as its disc, with its title and its artist. A press
- * opens the record, or selects it while the user selects. A mouse over a record
- * shows the circle that selects it. A muted subtitle is above the first record of
+ * opens the record. While the user selects, each title has a circle, and a press
+ * selects the record. A muted subtitle is above the first record of
  * each section, and starts a new row.
  */
 export function RecordWall({ records, section, recordHref, onOpen, selection }: RecordWallProps) {
-	const { picture } = useCollectionSettings().settings
+	const { picture, coverSize } = useCollectionSettings().settings
+
+	const { columns, className } = TRACKS[coverSize]
 
 	const wall = useRef<HTMLDivElement>(null)
 
@@ -152,13 +154,8 @@ export function RecordWall({ records, section, recordHref, onOpen, selection }: 
 	const selected = new Set(selection?.records.map(({ id }) => id))
 
 	return (
-		// No space of its own at the top, so the header has the same space below its content as above it.
-		<Columns
-			ref={wall}
-			columns={{ initial: 2, sm: 3, lg: 4, xl: 6 }}
-			gap="xl"
-			className="px-6 pb-6 min-[120rem]:grid-cols-8"
-		>
+		// No space of its own at the top or the bottom, because the header and the foot have theirs.
+		<Columns ref={wall} columns={columns} gap="xl" className={cn('px-6', className)}>
 			{records.map((record, index) => {
 				const subtitle = section?.(record)
 

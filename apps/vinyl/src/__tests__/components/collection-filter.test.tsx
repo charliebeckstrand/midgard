@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { seed } from 'shared/queries'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -8,12 +8,8 @@ import { Collection } from '../../components/collection'
 import { CollectionSettingsProvider, ViewField } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
-// The first row that the List shows starts the first load of the Grid. A cold load is slow, so the
-// file loads the Grid at collection (CONVENTIONS §10.14).
-import '../../components/record-grid'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord } from '../fixtures'
-import { showView } from '../show-view'
 
 vi.mock('../../api/records-api', () => ({
 	fetchRecords: vi.fn(),
@@ -253,23 +249,6 @@ it('tells that no record matches the address, and clears the filter', () => {
 	expect(screen.getByRole('button', { name: 'Filter' })).toHaveFocus()
 })
 
-it('has no columns to manage while no row shows', async () => {
-	setup('/?decade=1950')
-
-	await showView('List')
-
-	expect(screen.queryByRole('button', { name: 'Columns' })).not.toBeInTheDocument()
-
-	fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }))
-
-	// Wait for the Grid only. The idle loads of the page can still be in progress.
-	await act(async () => {
-		await import('../../components/record-grid')
-	})
-
-	expect(screen.getByRole('button', { name: 'Columns' })).toBeInTheDocument()
-})
-
 it('filters the records of an artist', () => {
 	setup('/?artist=nina&decade=1960')
 
@@ -290,7 +269,7 @@ it('makes no step in the history for the filter that is on', async () => {
 	expect(window.history.length).toBe(steps)
 })
 
-it('has the sort and the filter as icons at the end of the foot', () => {
+it('has the selection, the sort and the filter as icons at the end of the foot', () => {
 	setup()
 
 	const foot = document.querySelector<HTMLElement>('[data-slot="collection-foot"]') as HTMLElement
@@ -299,6 +278,7 @@ it('has the sort and the filter as icons at the end of the foot', () => {
 
 	expect(buttons.map((button) => button.getAttribute('aria-label'))).toEqual([
 		null,
+		'Select',
 		'Sort: Date added, Newest first',
 		'Filter',
 	])

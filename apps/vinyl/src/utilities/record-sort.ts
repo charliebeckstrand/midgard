@@ -16,7 +16,7 @@ export const SORT_KEYS = [
 
 export type SortKey = (typeof SORT_KEYS)[number]
 
-/** The sort key, and the column of the Grid, that a shared page leaves out, because Discogs shows the condition only to its owner. */
+/** The sort key that a shared page leaves out, because Discogs shows the condition only to its owner. */
 export const PRIVATE_KEY = 'condition' satisfies SortKey
 
 export type SortDirection = 'asc' | 'desc'

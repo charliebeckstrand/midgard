@@ -8,14 +8,15 @@ export const PICKED_RING = 'outline-2 outline-offset-2 outline-blue-600 dark:out
 
 /** Props for {@link PickMark}. */
 export type PickMarkProps = {
-	/** Whether the user chose the picture. One that the user can choose has an empty circle. */
+	/** Whether the user chose the record. One that the user can choose has an empty circle. */
 	picked: boolean
-	/** The place and the size of the mark, such as `end-1.5 top-1.5 size-6`. */
-	className?: string
 }
 
-/** The mark on a picture that the user chose, or can choose. It has no text, so the control around it tells the state. */
-export function PickMark({ picked, className }: PickMarkProps) {
+/**
+ * The circle at the start of the title of a record while the user selects, with a check in it for a
+ * record that the user chose. It has no text, so the control around it tells the state.
+ */
+export function PickMark({ picked }: PickMarkProps) {
 	return (
 		<Flex
 			as="span"
@@ -23,12 +24,8 @@ export function PickMark({ picked, className }: PickMarkProps) {
 			align="center"
 			aria-hidden="true"
 			className={cn(
-				'rounded-full',
-				// The dark fill and the dark edge keep the circle clear on a white cover.
-				picked
-					? 'bg-blue-600 text-white'
-					: 'border-2 border-white bg-zinc-950/40 ring-1 ring-zinc-950/25',
-				className,
+				'size-5 shrink-0 rounded-full',
+				picked ? 'bg-blue-600 text-white' : 'border-2 border-zinc-500',
 			)}
 		>
 			{picked && <Icon icon={<Check />} size="sm" />}

@@ -53,11 +53,10 @@ const SHARED_KEYS = KEYS.filter((key) => key !== PRIVATE_KEY)
 export type SortMenuProps = {
 	sort: RecordSort
 	onSort: (sort: RecordSort) => void
-	className?: string
 }
 
 /** The menu that orders the collection. Its button is an icon, whose name tells the order. */
-export function SortMenu({ sort, onSort, className }: SortMenuProps) {
+export function SortMenu({ sort, onSort }: SortMenuProps) {
 	const keys = useSharedId() !== undefined ? SHARED_KEYS : KEYS
 
 	const { label, directions } = CHOICES[sort.by]
@@ -69,7 +68,6 @@ export function SortMenu({ sort, onSort, className }: SortMenuProps) {
 					variant="flush"
 					icon={sort.direction === 'asc' ? ArrowUpNarrowWide : ArrowDownWideNarrow}
 					aria-label={`Sort: ${label}, ${directions[sort.direction]}`}
-					className={className}
 				/>
 			</MenuTrigger>
 

@@ -8,9 +8,6 @@ import { Icon } from 'ui/icon'
 import { Flex } from 'ui/structure/flex'
 import { COVER_EDGE } from './cover-edge'
 
-/** A clear picture, for the list that does not show. */
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
-
 /** Props for {@link CoverArt}. */
 export type CoverArtProps = {
 	/** The address of the picture. A record with no cover has none. */
@@ -19,15 +16,13 @@ export type CoverArtProps = {
 	className?: string
 	/** The cover is on screen when the page opens, so its picture loads before the others. */
 	eager?: boolean
-	/** The list that uses this picture. The server sends both lists. */
-	only?: 'phone' | 'grid'
 }
 
 /**
  * The cover of a record beside its title, so it has no text of its own. A
  * record whose picture does not load shows an empty sleeve.
  */
-export function CoverArt({ src, className, eager = false, only }: CoverArtProps) {
+export function CoverArt({ src, className, eager = false }: CoverArtProps) {
 	const [failed, setFailed] = useState<string>()
 
 	const image = src !== undefined && failed !== src && (
@@ -35,7 +30,7 @@ export function CoverArt({ src, className, eager = false, only }: CoverArtProps)
 		<Image
 			key={src}
 			data-cover=""
-			src={only === 'grid' ? PIXEL : src}
+			src={src}
 			alt=""
 			fill
 			unoptimized
@@ -55,22 +50,6 @@ export function CoverArt({ src, className, eager = false, only }: CoverArtProps)
 		/>
 	)
 
-	// A picture has no automatic preload. Give its preload the same breakpoint as the list.
-	const picture =
-		image && only ? (
-			<>
-				{eager && only === 'phone' && (
-					<link rel="preload" as="image" href={src} media="(width < 40rem)" fetchPriority="high" />
-				)}
-				<picture className="relative block size-full rounded-[inherit]">
-					<source media="(width >= 40rem)" srcSet={only === 'grid' ? src : PIXEL} />
-					{image}
-				</picture>
-			</>
-		) : (
-			image
-		)
-
 	return (
 		<Flex
 			as="span"
@@ -83,7 +62,7 @@ export function CoverArt({ src, className, eager = false, only }: CoverArtProps)
 				className,
 			)}
 		>
-			{picture || (
+			{image || (
 				// The disc grows with the sleeve. It is thin and pale, so a large one stays quiet.
 				<Icon icon={<Disc3 />} className="size-[max(--spacing(5),35%)] stroke-1 opacity-60" />
 			)}

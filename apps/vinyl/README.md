@@ -80,34 +80,28 @@ A new record goes into the folder that the page shows.
 
 The header stays at the top in each view, and has the title, the search, and the menu of the account.
 The settings are in that menu.
-The foot stays at the bottom, and has the credit of Discogs and the controls of the records: the sort, the filter, and the columns (`src/components/collection-controls`).
+The foot stays at the bottom, and has the credit of Discogs and the controls of the records: the selection, the sort, and the filter (`src/components/collection-controls`).
 Each control is an icon, and its name tells its state.
 
 The collection shows as a wall of pictures, or as a list.
-The server renders both lists.
-CSS shows the phone list below 40rem and the Grid on wide screens (`src/components/record-grid`).
-After hydration, React removes the hidden list.
-In the List that the server sends, only the phone list renders the phone thumbnails.
-A second, lazy copy in the hidden Grid can remove the image from the WebKit cache.
-The next page load can then show an empty sleeve before the cover.
-The phone list uses a `picture` and a preload with a media query for each visible cover.
-On a wide screen, the browser selects a local pixel for the hidden phone picture.
-The Grid uses that query for its cover and a local pixel on a phone.
-On a phone, the list scrolls with the page like the wall, so a tap on the status bar can return to the top.
-Each record keeps its button, accessible name, and space on the page (`src/components/collection/phone-list.tsx`).
+The list is the same on each screen (`src/components/collection/record-list.tsx`).
+The page scrolls in both views, so a tap on the status bar of a phone can return to the top.
+Each record of the list keeps its button, accessible name, and space on the page.
 The server draws the first group and the groups in view at the last scroll, including their pictures, text, and stars.
 After hydration, the list also draws groups near the screen.
 The setting "View" picks one of them.
 The page names the views "Grid" and "List", and the cookie of the settings names them `wall` and `list`.
 An older cookie names the list `grid`.
-The setting "Show as" picks what the two views show of each record: its cover, or [the disc itself](#the-drawing-of-a-record).
+The setting "Thumbnail" picks what the two views show of each record: its cover, or [the disc itself](#the-drawing-of-a-record).
+The setting "Thumbnail size" sets the size of that picture.
+On the wall, a smaller picture puts more records in a row.
 A press on the picture or on the row opens the same album viewer.
-On a phone, a row of the list has the title, the artist, and the stars, each on a line of its own.
+A row of the list has the title, the artist, and the stars, each on a line of its own.
 A record with no stars has two lines.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
 A binary search finds the row at the header, then the page checks each card in that row because their heights can differ.
 The covers that the reader last had in view load before the others, because a page that loads again opens at the same scroll (`src/hooks/use-covers-in-view.tsx`).
-At the end of a scroll, the wall or phone list uses a binary search to find the bottom of the view.
+At the end of a scroll, the page uses a binary search to find the bottom of the view.
 It checks the rows back to the top of the screen.
 A cookie holds their place, so the server can name them.
 With no cookie, the first covers load before the others.
@@ -115,7 +109,6 @@ With no cookie, the first covers load before the others.
 It checks for a failed image on mount and listens for later errors in the capture phase.
 Thus Next does not set the image address again to repeat a missed error.
 The viewer of a record loads in idle time.
-On wide screens the Grid does too.
 A press on a record starts the load of the viewer as soon as the finger touches the wall or the list.
 Only the click opens the record, so a scroll or a long press does not open it.
 When the reader opens a record, the viewer can show it as soon as its code is ready.
@@ -124,11 +117,11 @@ When Next finishes the history update, the viewer follows the latest address.
 The viewer uses `Lightbox` from `ui`.
 It raises the cover from the wall or the row and returns it there on close.
 With no thumbnail, or with reduced motion, the cover fades in place.
-A page that starts in the Grid, or with an open record, loads the code that it needs at once.
+A page that starts with an open record loads the code that it needs at once.
 `src/utilities/record-sort.ts` sorts the records for both, and a record with no value for the sort comes last.
 The year, the rating, the format, and the condition put the records under muted subtitles in both, such as a decade for the year (`src/utilities/record-sections.ts`).
 The other sorts, such as the date added, show one list with no subtitle.
-A menu sets the sort, and in the Grid of a wide screen the headers do.
+A menu sets the sort.
 A dialog filters the collection by decade, genre, format, condition, and rating (`src/components/filter-dialog`).
 The filter checks which fields have picks once for the list.
 A record must match at least one pick in each of those fields.
@@ -136,22 +129,21 @@ The choices come from the records of the page and from the filter.
 "Clear filters" shows only while a field has a pick.
 The address holds the filter, as `?decade=1970&genre=jazz`, and `src/utilities/record-filter.ts` has its rules.
 The year is that of the pressing, because the collection of Discogs does not give that of the album.
-The label, the folder, the number, the format, and the condition start as hidden columns.
-One cookie holds the view, the picture of a record, the sort, the columns, and the size of the covers in the Grid (`src/utilities/collection-settings.ts`).
+One cookie holds the view, the picture of a record and its size, and the sort (`src/utilities/collection-settings.ts`).
 The server reads it, and renders the page as the user left it.
 
 The user selects records to move or remove together, in the same way in the two views (`src/components/selection-bar`).
-A long press of a finger selects a record (`src/hooks/use-hold-to-select.ts`), and so does the circle on a picture of the wall under a mouse.
-The header of the Grid has a checkbox that takes each record of the page.
+A button in the foot starts the selection and ends it.
+A long press of a finger also starts it, with the record under the finger (`src/hooks/use-hold-to-select.ts`).
 While the user selects, a press on a record selects it and does not open it.
-The picture has the mark (`src/components/pick-mark`).
-On a wide screen, the Grid has checkboxes in place of the mark.
+Each record is then a checkbox, with a circle before its title and its artist (`src/components/pick-mark`).
 A card at the bottom of the page has the first three covers, a count of the others, and the actions.
+With no record selected, the card has only the button that ends the selection.
 Where the page shows covers, those of the card have the same size, so the browser has most of them.
 When the user selects each record of a page with more than three, the card has empty sleeves in place of the covers.
-The card is above the foot, so the filter stays in reach.
+The card stands on the foot, so the filter stays in reach.
 It slides in from the bottom of the screen, and out again.
-The selection ends with "Done" or with a change of the filter, the folder, or the artist.
+The selection ends with "Done", with the button in the foot, or with a change of the filter, the folder, or the artist.
 A successful move or removal ends only the selection that started it.
 It stays when the user lets go of the last record.
 
@@ -224,6 +216,8 @@ Other pressings of the same master can use that read, but they do not extend the
 Two sides are on each record, so `C1` is on the second one.
 When a position names no side, such as `1`, the album shows one record with all its tracks, because a wrong split is worse than none.
 The sleeve shows one record while the tracks load, and the others come out when they are there.
+A record with the keyboard focus comes 75% out, or to the margin of the page.
+When its tracks show, it goes back to its place with the others, in the time of the album that moves.
 The list has a heading for each side.
 Beside the cover, it is in the middle of the height of the screen, with the line of the close button clear above it and the same space clear below it.
 It scrolls only when it does not fit, and it then fades at each edge with more tracks past it.

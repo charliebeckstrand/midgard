@@ -6,9 +6,9 @@ import { renderToString } from 'react-dom/server'
 import { seed } from 'shared/queries'
 import { readCookie, writeCookie } from 'ui/core'
 import { UIProvider } from 'ui/providers/ui'
-import { beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest'
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import { Collection } from '../../components/collection'
-import { PhoneList } from '../../components/collection/phone-list'
+import { RecordList } from '../../components/collection/record-list'
 import {
 	CollectionSettingsProvider,
 	CoverSizeField,
@@ -17,20 +17,13 @@ import {
 } from '../../components/collection-settings'
 import { FolderActionsProvider } from '../../components/folder-actions'
 import { RecordFinderProvider } from '../../components/record-finder'
-// The first render of the List starts the first load of the Grid. A cold load can take longer than
-// the limit of a hook, so the file loads the Grid at collection (CONVENTIONS §10.14).
-import '../../components/record-grid'
 import { CoversInViewProvider } from '../../hooks/use-covers-in-view'
 import type { CollectionSettings } from '../../utilities/collection-settings'
-import {
-	COLUMN_IDS,
-	SETTINGS_COOKIE,
-	formatSettings,
-	parseSettings,
-} from '../../utilities/collection-settings'
+import { SETTINGS_COOKIE, formatSettings, parseSettings } from '../../utilities/collection-settings'
 import { COVERS_COOKIE } from '../../utilities/covers-cookie'
 import { FOLDERS, makeCover, makeRecord } from '../fixtures'
 import { showView } from '../show-view'
+import { watchRows } from '../watch-rows'
 
 // jsdom has no animation engine for the selection card.
 MotionGlobalConfig.skipAnimations = true
@@ -73,6 +66,8 @@ const blues = makeRecord({
 })
 
 beforeEach(() => {
+	watchRows()
+
 	window.history.replaceState(null, '', '/')
 
 	// The end of the life of the cookie, so that no test starts with the settings of another.
@@ -113,34 +108,12 @@ function setup(...args: Parameters<typeof collection>) {
 	render(collection(...args))
 }
 
-// `lazy` holds back the first render of the Grid also when its code is there, so the tests start after it.
-beforeAll(async () => {
-	setup({ view: 'list' })
+/** The rows of the list, from the first to the last. */
+const rows = (list: HTMLElement = document.body) =>
+	within(within(list).getByRole('region', { name: 'Records' })).getAllByRole('button')
 
-	// Wait for the Grid only. The idle loads of the page can still be in progress.
-	await act(async () => {
-		await import('../../components/record-grid')
-	})
-
-	screen.getByRole('grid')
-
-	cleanup()
-})
-
-/** The titles of the rows, from the first to the last. */
-const rowTitles = () =>
-	screen
-		.getAllByRole('gridcell', { name: /^(In Rainbows|Pastel Blues)$/ })
-		.map((cell) => cell.textContent)
-
-/** The headers after that of the checkboxes, which is first at all times. */
-function headers() {
-	const [first, ...rest] = screen.getAllByRole('columnheader').map((header) => header.textContent)
-
-	expect(first).toBe('Select all rows')
-
-	return rest
-}
+/** The box of the record that holds an element. */
+const box = (element?: Element) => element?.closest('[data-row-index]')
 
 /** The title and the artist of each cover, from the first to the last. */
 const tiles = () => screen.getAllByRole('link').map((link) => link.textContent)
@@ -155,15 +128,13 @@ it('changes from the covers to the list, and keeps the choice', async () => {
 
 	await showView('List')
 
-	// The foot of the page has the space under the rows.
-	expect(
-		screen.getByRole('grid', { name: 'Records' }).closest('[data-view="list"]'),
-	).not.toHaveClass('pb-6')
-
 	// The title of the page has the count, so no view has one.
 	expect(screen.queryByText('2 records')).toBeNull()
 
-	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
+	expect(rows().map((row) => row.textContent)).toEqual([
+		'Pastel BluesNina Simone',
+		'In RainbowsRadiohead',
+	])
 
 	expect(document.cookie).toContain(encodeURIComponent('"view":"list"'))
 })
@@ -173,7 +144,7 @@ it('shows the records in the place of the covers from the setting', async () => 
 
 	expect(document.querySelectorAll('a img')).toHaveLength(1)
 
-	fireEvent.click(screen.getByRole('combobox', { name: 'Show as' }))
+	fireEvent.click(screen.getByRole('combobox', { name: 'Thumbnail' }))
 
 	fireEvent.click(await screen.findByRole('option', { name: 'Record' }))
 
@@ -193,19 +164,15 @@ it('shows the records in the place of the covers from the setting', async () => 
 it('shows the records in the list too, with no viewer', () => {
 	setup({ view: 'list', picture: 'record' })
 
-	const sizes = (title: string) => {
-		const row = screen.getAllByRole('row').find(({ textContent }) => textContent?.includes(title))
+	expect(
+		rows().map((row) =>
+			row
+				.querySelector<HTMLElement>('[style*="--disc-size"]')
+				?.style.getPropertyValue('--disc-size'),
+		),
+	).toEqual(['58%', '100%'])
 
-		return [...(row?.querySelectorAll<HTMLElement>('[style*="--disc-size"]') ?? [])].map((disc) =>
-			disc.style.getPropertyValue('--disc-size'),
-		)
-	}
-
-	expect(sizes('Pastel Blues')).toEqual(['58%'])
-
-	expect(sizes('In Rainbows')).toEqual(['100%'])
-
-	expect(screen.getByRole('grid', { name: 'Records' }).querySelector('img')).toBeNull()
+	expect(screen.getByRole('region', { name: 'Records' }).querySelector('img')).toBeNull()
 
 	expect(screen.queryByRole('button', { name: /cover/i })).toBeNull()
 })
@@ -222,9 +189,6 @@ it.each([
 	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 		const index = this.getAttribute('data-row-index')
 
-		// The list scrolls in a box of its own, which starts over the first record in view.
-		if (this.getAttribute('data-slot') === 'grid-scroll') return new DOMRect(0, -50, 100, 100)
-
 		return index === null
 			? readRect.call(this)
 			: new DOMRect(0, (Number(index) - first) * 100, 100, 100)
@@ -239,170 +203,19 @@ it.each([
 
 	await showView('List')
 
-	expect(document.querySelector('[data-slot="grid-scroll"]')?.scrollTop).toBe(first ? 50 : 0)
+	const places = () => scrolled.map((card) => card.getAttribute('data-row-index'))
 
-	expect(scrolled).toEqual([])
+	expect(places()).toEqual(first ? ['1'] : [])
 
 	await showView('Grid')
 
-	expect(scrolled.map((card) => card.getAttribute('data-row-index'))).toEqual(first ? ['1'] : [])
+	expect(places()).toEqual(first ? ['1', '1'] : [])
 
-	if (first) {
-		expect(scrolled[0]).toHaveTextContent(tiles()[1] ?? '')
-
-		// The bar covers the top of the page.
-		expect(scrolled[0]).toHaveClass('scroll-mt-4')
-	}
+	// The bar covers the top of the page.
+	for (const card of scrolled) expect(card).toHaveClass('scroll-mt-4')
 })
 
-it('hides the optional columns until the user turns them on', async () => {
-	setup({ view: 'list' })
-
-	expect(headers()).toEqual(['Cover', 'Title', 'Artist', 'Year', 'Rating', 'Date added'])
-
-	fireEvent.click(screen.getByRole('button', { name: 'Columns' }))
-
-	const manager = within(await screen.findByRole('dialog', { name: 'Manage columns' }))
-
-	for (const name of ['Folder', 'Number', 'Format', 'Record condition']) {
-		expect(manager.getByRole('checkbox', { name: `Show ${name}` })).not.toBeChecked()
-	}
-
-	fireEvent.click(manager.getByRole('checkbox', { name: 'Show Label' }))
-
-	expect(screen.getByText('TBD Records')).toBeInTheDocument()
-
-	expect(document.cookie).toContain(
-		encodeURIComponent('"hidden":["folder","number","format","condition"]'),
-	)
-})
-
-it('shows the value of each optional column', () => {
-	setup({ view: 'list', hidden: [] })
-
-	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
-
-	for (const text of ['TBD Records', 'Office', 'TBD0001', '2 × 12-inch', 'Near mint']) {
-		expect(within(row).getByText(text)).toBeInTheDocument()
-	}
-})
-
-it('sorts by a header, and gives the newest first when the sort clears', () => {
-	setup({ view: 'list' })
-
-	const header = within(screen.getByRole('columnheader', { name: 'Artist' }))
-
-	const press = () => fireEvent.click(header.getByRole('button'))
-
-	press()
-
-	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
-
-	press()
-
-	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
-
-	press()
-
-	expect(document.cookie).toContain(encodeURIComponent('"sort":["added","desc"]'))
-})
-
-it('starts with the newest first, which the header of the date turns', () => {
-	setup({ view: 'list' })
-
-	const header = screen.getByRole('columnheader', { name: 'Date added' })
-
-	const press = () => fireEvent.click(within(header).getByRole('button'))
-
-	expect(header).toHaveAttribute('aria-sort', 'descending')
-
-	press()
-
-	expect(header).toHaveAttribute('aria-sort', 'ascending')
-
-	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
-
-	press()
-
-	expect(header).toHaveAttribute('aria-sort', 'descending')
-
-	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
-})
-
-it('sorts by the header of a press with Shift, because the setting has one key', () => {
-	setup({ view: 'list', sort: { by: 'artist', direction: 'desc' } })
-
-	expect(rowTitles()).toEqual(['In Rainbows', 'Pastel Blues'])
-
-	const header = within(screen.getByRole('columnheader', { name: 'Year' }))
-
-	fireEvent.click(header.getByRole('button'), { shiftKey: true })
-
-	expect(rowTitles()).toEqual(['Pastel Blues', 'In Rainbows'])
-
-	expect(document.cookie).toContain(encodeURIComponent('"sort":["year","asc"]'))
-})
-
-it('has the columns in the order and at the edges that the user gave them', () => {
-	setup({ view: 'list', order: COLUMN_IDS.toReversed(), pins: { title: 'left' } })
-
-	expect(headers()).toEqual(['Title', 'Date added', 'Rating', 'Year', 'Artist', 'Cover'])
-})
-
-it('keeps the pin of a column, and has no export in the menu of a header', async () => {
-	setup({ view: 'list' })
-
-	fireEvent.contextMenu(screen.getByRole('columnheader', { name: 'Rating' }))
-
-	const pin = await screen.findByRole('menuitem', { name: 'Pin' })
-
-	// jsdom gives each box no size, so the menu counts as out of view.
-	const items = screen.getAllByRole('menuitem', { hidden: true })
-
-	expect(items.map((item) => item.textContent)).not.toContain('Export')
-
-	fireEvent.click(pin)
-
-	fireEvent.click(await screen.findByRole('menuitem', { name: 'Pin left' }))
-
-	expect(headers()[0]).toBe('Rating')
-
-	expect(document.cookie).toContain(encodeURIComponent('"pins":{"rating":"left"}'))
-})
-
-it('does not sort by the cover', () => {
-	setup({ view: 'list' })
-
-	const header = within(screen.getByRole('columnheader', { name: 'Cover' }))
-
-	expect(header.queryByRole('button')).toBeNull()
-})
-
-it('shows one cover in the wide row when the column is visible or pinned', () => {
-	setup({ view: 'list' })
-
-	const row = screen.getByText('In Rainbows').closest('tr') as HTMLElement
-
-	expect(row.querySelectorAll('img')).toHaveLength(1)
-
-	expect(screen.getByRole('columnheader', { name: 'Year' })).toBeInTheDocument()
-
-	cleanup()
-
-	setup({ view: 'list', hidden: ['Cover'] })
-
-	expect(document.querySelectorAll('td img')).toHaveLength(0)
-
-	cleanup()
-
-	// The Grid shows a pinned column, also when it is hidden.
-	setup({ view: 'list', hidden: ['Cover'], pins: { Cover: 'left' } })
-
-	expect(document.querySelectorAll('td img')).toHaveLength(1)
-})
-
-it('shows the title and artist on a phone, with stars only for a rated record', () => {
-	onPhone()
+it('shows the title and artist in a row, with stars only for a rated record', () => {
 	setup({ view: 'list' })
 
 	const rated = screen.getByRole('button', { name: 'In Rainbows, Radiohead, 4 out of 5 stars' })
@@ -417,8 +230,7 @@ it('shows the title and artist on a phone, with stars only for a rated record', 
 	expect(within(unrated).queryByRole('img')).toBeNull()
 })
 
-it('has one control for the sort on a phone', () => {
-	onPhone()
+it('has the sort menu in the list too', () => {
 	setup({ view: 'list', sort: { by: 'artist', direction: 'asc' } })
 
 	expect(screen.getAllByRole('button', { name: /^Sort/ })).toEqual([
@@ -465,9 +277,11 @@ it('puts the covers and the rows under the subtitles of the sort', () => {
 
 	setup({ view: 'list', sort })
 
-	const rows = [...document.querySelectorAll('tbody tr')].map((row) => row.textContent)
+	const list = screen.getByRole('region', { name: 'Records' })
 
-	expect(rows).toEqual([
+	const lines = [...list.querySelectorAll('h2, [data-row-index]')].map((line) => line.textContent)
+
+	expect(lines).toEqual([
 		'1960s',
 		expect.stringContaining('Pastel Blues'),
 		'2000s',
@@ -475,129 +289,58 @@ it('puts the covers and the rows under the subtitles of the sort', () => {
 	])
 })
 
-/** The Grid, which can reveal its active cell. jsdom has no scroller for that. */
-function getGrid() {
-	const grid = screen.getByRole('grid')
+it('raises the cover of a row that the user opens, and then gives the focus to the row', async () => {
+	const { rerender } = render(collection({ view: 'list' }))
+	const row = screen.getByRole('button', { name: /^In Rainbows/ })
+	const cover = row.querySelector('img')
+	const push = vi.spyOn(window.history, 'pushState')
 
-	for (const cell of grid.querySelectorAll('td')) cell.scrollIntoView = vi.fn()
+	fireEvent.click(row)
 
-	return grid
-}
+	expect(window.location.search).toBe('?record=r1')
 
-it('raises the selected cover when Enter opens a record from the Grid', async () => {
-	setup({ view: 'list' }, [rainbows, { ...blues, cover: makeCover('blues') }])
+	expect(push).toHaveBeenCalledOnce()
 
-	const grid = getGrid()
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	const first = screen.getByText('Pastel Blues')
-	const second = screen.getByText('In Rainbows')
+	expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toBeInTheDocument()
 
-	fireEvent.mouseDown(first)
-	fireEvent.keyDown(grid, { key: 'ArrowDown' })
+	expect(cover?.style.visibility).toBe('hidden')
 
-	fireEvent.keyDown(grid, { key: 'Enter' })
+	fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
 
-	await screen.findByRole('dialog', { name: 'In Rainbows' })
+	// Next renders the page again when the address changes.
+	rerender(collection({ view: 'list' }))
 
-	expect(first.closest('tr')?.querySelector('img')?.style.visibility).toBe('')
-
-	expect(second.closest('tr')?.querySelector('img')?.style.visibility).toBe('hidden')
+	// The click gave the row no focus, as in Safari.
+	await waitFor(() => expect(row).toHaveFocus())
 })
 
-it.each(['cover', 'row'])(
-	'opens one record from its %s, and then gives the focus to the Grid',
-	async (part) => {
-		const { rerender } = render(collection({ view: 'list' }))
-		const grid = getGrid()
-		const title = screen.getByText('In Rainbows')
-		const cover = title.closest('tr')?.querySelector('img')
-		if (!cover) throw new Error('Missing row cover')
-		const push = vi.spyOn(window.history, 'pushState')
-		fireEvent.click(part === 'cover' ? cover : title)
-		expect(window.location.search).toBe('?record=r1')
+it.each([
+	['list', () => rows().at(-1)?.querySelector('img')?.parentElement, 'size-15', 'size-20'],
+	// A larger picture puts fewer in a row.
+	['wall', () => box(screen.getAllByRole('link')[0])?.parentElement, 'grid-cols-2', 'grid-cols-1'],
+] as const)('sizes the pictures of the %s from the setting', async (view, sized, medium, large) => {
+	setup({ view })
 
-		expect(push).toHaveBeenCalledOnce()
-		const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
-		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
+	expect(sized()).toHaveClass(medium)
 
-		expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toBeInTheDocument()
-
-		expect(cover.style.visibility).toBe('hidden')
-
-		fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
-
-		// Next renders the page again when the address changes.
-		rerender(collection({ view: 'list' }))
-
-		// The click gave the Grid no focus, as in Safari. The Grid gets it, so the arrow keys work.
-		await waitFor(() => expect(grid).toHaveFocus())
-	},
-)
-
-it('sizes the covers of the list from the setting', async () => {
-	setup({ view: 'list' })
-
-	const cover = () =>
-		screen.getByText('In Rainbows').closest('tr')?.querySelector('picture')?.parentElement
-
-	expect(cover()).toHaveClass('size-15')
-
-	fireEvent.click(screen.getByRole('combobox', { name: 'List cover size' }))
+	fireEvent.click(screen.getByRole('combobox', { name: 'Thumbnail size' }))
 
 	fireEvent.click(await screen.findByRole('option', { name: 'Large' }))
 
-	await waitFor(() => expect(cover()).toHaveClass('size-20'))
+	await waitFor(() => expect(sized()).toHaveClass(large))
 
 	expect(document.cookie).toContain(encodeURIComponent('"coverSize":"lg"'))
 })
 
-/** jsdom has no scroll. Each group can cross the edge of the screen on demand. */
-const visits = new Map<Element, (near: boolean) => void>()
+it('gives the ring of the first records a space that the header does not cover', () => {
+	setup()
 
-function onPhone() {
-	vi.stubGlobal(
-		'IntersectionObserver',
-		class {
-			private readonly report: (entries: Partial<IntersectionObserverEntry>[]) => void
+	expect(box(screen.getAllByRole('link')[0])?.closest('[tabindex="-1"]')).toHaveClass('pt-1')
+})
 
-			constructor(report: (entries: Partial<IntersectionObserverEntry>[]) => void) {
-				this.report = report
-			}
-
-			observe(target: Element) {
-				visits.set(target, (isIntersecting) => this.report([{ target, isIntersecting }]))
-			}
-
-			unobserve(target: Element) {
-				visits.delete(target)
-			}
-		},
-	)
-
-	const match = window.matchMedia.bind(window)
-
-	vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
-		query === '(width < 40rem)'
-			? Object.assign(new EventTarget(), {
-					matches: true,
-					media: query,
-					onchange: null,
-					addListener() {},
-					removeListener() {},
-				})
-			: match(query),
-	)
-
-	return (row: HTMLElement, near: boolean) => {
-		for (const [group, visit] of visits) {
-			if (group.contains(row)) act(() => visit(near))
-		}
-	}
-}
-
-it('keeps the server row and its cover when the list hydrates on a phone', async () => {
-	onPhone()
-
+it('keeps the server row and its cover when the list hydrates', async () => {
 	const tree = collection({ view: 'list' }, [rainbows])
 
 	const container = document.body.appendChild(document.createElement('div'))
@@ -609,26 +352,22 @@ it('keeps the server row and its cover when the list hydrates on a phone', async
 
 	const list = within(markup.getByRole('region', { name: 'Records' }))
 
-	const row = list.getByRole('button', { name: /In Rainbows/ })
+	const row = list.getByRole('button', { name: /^In Rainbows/ })
 
 	const cover = row.querySelector('img')
 
 	expect(cover).toHaveAttribute('loading', 'eager')
 
-	expect(markup.getByRole('grid')).toBeInTheDocument()
-
 	// Testing Library calls hydrateRoot and unmounts it after the test.
 	render(tree, { container, hydrate: true })
 
-	await waitFor(() => expect(markup.queryByRole('grid')).toBeNull())
-
-	expect(markup.getByRole('button', { name: /In Rainbows/ })).toBe(row)
+	expect(markup.getByRole('button', { name: /^In Rainbows/ })).toBe(row)
 
 	expect(row.querySelector('img')).toBe(cover)
 })
 
-it('restores the text and covers across two phone groups before the observer runs', async () => {
-	const visit = onPhone()
+it('restores the text and covers across two groups before the observer runs', async () => {
+	const visit = watchRows()
 	const records = Array.from({ length: 107 }, (_, index) => ({
 		...rainbows,
 		id: String(index),
@@ -644,8 +383,8 @@ it('restores the text and covers across two phone groups before the observer run
 	container.innerHTML = renderToString(tree)
 	const markup = within(container)
 	const list = markup.getByRole('region', { name: 'Records' })
-	const rows = within(list).getAllByRole('button')
-	const last = rows[106] as HTMLElement
+	const drawn = rows(container)
+	const last = drawn[106] as HTMLElement
 	const cover = last.querySelector('img')
 	const writes = [...list.querySelectorAll('img')].map((image) => vi.spyOn(image, 'src', 'set'))
 
@@ -653,15 +392,14 @@ it('restores the text and covers across two phone groups before the observer run
 
 	expect(cover).toHaveAttribute('loading', 'eager')
 
-	expect(rows[94]?.querySelector('img')).toHaveAttribute('fetchpriority', 'high')
+	expect(drawn[94]?.querySelector('img')).toHaveAttribute('fetchpriority', 'high')
 
-	expect(rows[93]?.querySelector('img')).toHaveAttribute('loading', 'lazy')
+	expect(drawn[93]?.querySelector('img')).toHaveAttribute('loading', 'lazy')
 
-	expect(rows[50]?.querySelector('img')).toBeNull()
+	expect(drawn[50]?.querySelector('img')).toBeNull()
 
 	render(tree, { container, hydrate: true })
 
-	await waitFor(() => expect(markup.queryByRole('grid')).toBeNull())
 	visit(last, true)
 
 	expect(last).toBeInTheDocument()
@@ -677,7 +415,7 @@ it('restores the text and covers across two phone groups before the observer run
 it.each([
 	{ cookie: undefined, count: 16 },
 	{ cookie: '0-106', count: 32 },
-])('loads only $count phone covers early with a range of $cookie', ({ cookie, count }) => {
+])('loads only $count covers of the list early with a range of $cookie', ({ cookie, count }) => {
 	const records = Array.from({ length: 50 }, (_, index) => ({ ...rainbows, id: String(index) }))
 	const container = document.createElement('div')
 	container.innerHTML = renderToString(
@@ -692,47 +430,31 @@ it.each([
 	expect(list.querySelector(`[data-row-index="${count}"] img`)).toBeNull()
 })
 
-it('skips row measurements when CSS hides the phone list', () => {
-	onPhone()
-	setup({ view: 'list' }, [rainbows])
-	const list = screen.getByRole('region', { name: 'Records' })
-	const row = within(list).getByRole('button')
-	const measure = vi.spyOn(row, 'getBoundingClientRect')
-
-	// A hidden list has no height. Every row would otherwise report the same zero bounds.
-	list.hidden = true
-	fireEvent(document, new Event('scrollend'))
-
-	expect(measure).not.toHaveBeenCalled()
-})
-
-it('divides phone rows only within a section, even across a batch of rows', () => {
-	onPhone()
+it('divides the rows only within a section, even across a batch of rows', () => {
 	setup({ view: 'list', sort: { by: 'year', direction: 'desc' } }, [
 		...Array.from({ length: 17 }, (_, index) => ({ ...rainbows, id: String(index) })),
 		blues,
 	])
 
 	const list = within(screen.getByRole('region', { name: 'Records' }))
-	const rows = list.getAllByRole('button')
+	const lines = rows().map(box)
 
 	expect(list.getByRole('heading', { name: '2000s' })).toHaveClass('py-2')
 
 	expect(list.getByRole('heading', { name: '1960s' })).toHaveClass('py-2')
 
-	expect(rows[0]).not.toHaveClass('border-t')
+	expect(lines[0]).not.toHaveClass('border-t')
 
-	expect(rows[16]).toHaveClass('border-t')
+	expect(lines[16]).toHaveClass('border-t')
 
-	expect(rows[16]).not.toHaveClass('border-b')
+	expect(lines[16]).not.toHaveClass('border-b')
 
-	expect(rows[17]).not.toHaveClass('border-t')
+	expect(lines[17]).not.toHaveClass('border-t')
 
-	expect(rows[17]).not.toHaveClass('border-b')
+	expect(lines[17]).not.toHaveClass('border-b')
 })
 
-it('saves the phone rows in view across a group boundary at the end of a scroll', () => {
-	onPhone()
+it('saves the rows in view across a group boundary at the end of a scroll', () => {
 	setup(
 		{ view: 'list' },
 		Array.from({ length: 40 }, (_, index) => ({ ...rainbows, id: String(index) })),
@@ -750,8 +472,7 @@ it('saves the phone rows in view across a group boundary at the end of a scroll'
 	}
 })
 
-it('scrolls the page in both phone views and keeps the first visible record', async () => {
-	onPhone()
+it('scrolls the page in both views and keeps the first visible record', async () => {
 	setup()
 
 	const read = Element.prototype.getBoundingClientRect
@@ -765,42 +486,28 @@ it('scrolls the page in both phone views and keeps the first visible record', as
 	Element.prototype.scrollIntoView = scroll
 	await showView('List')
 
-	expect(document.querySelector('[data-slot="grid-scroll"], [data-view="list"]')).toBeNull()
 	const list = within(screen.getByRole('region', { name: 'Records' }))
 
-	expect(list.getAllByRole('button')).toHaveLength(2)
+	expect(rows()).toHaveLength(2)
 
 	// The sort by the date added has no subtitles.
 	expect(list.queryByRole('heading')).toBeNull()
 
-	const row = list.getByRole('button', { name: /In Rainbows/ })
+	const row = list.getByRole('button', { name: /^In Rainbows/ })
 
 	expect(row).toHaveTextContent('Radiohead')
 
 	expect(row.querySelector('img')).toHaveAttribute('src', rainbows.cover?.thumbnail)
 
-	expect(scroll.mock.contexts).toEqual([row])
+	expect(scroll.mock.contexts).toEqual([box(row)])
 
 	await showView('Grid')
 
 	expect(scroll.mock.contexts[1]).toBe(screen.getByText('In Rainbows').closest('[data-row-index]'))
 })
 
-it('respects hidden and pinned columns on the phone and opens the tapped record', () => {
-	onPhone()
-	setup({ view: 'list', hidden: ['Cover', 'artist', 'rating'], pins: { Cover: 'left' } })
-	const row = screen.getByRole('button', { name: 'In Rainbows' })
-
-	expect(row.querySelector('img')).toBeInTheDocument()
-
-	expect(row).not.toHaveTextContent('Radiohead')
-	fireEvent.click(row)
-
-	expect(new URLSearchParams(window.location.search).get('record')).toBe(rainbows.id)
-})
-
-it('keeps a distant phone record reachable and draws its cover only near the screen', () => {
-	const visit = onPhone()
+it('keeps a distant record reachable and draws its cover only near the screen', () => {
+	const visit = watchRows()
 	setup(
 		{ view: 'list' },
 		Array.from({ length: 80 }, (_, index) => ({
@@ -809,8 +516,7 @@ it('keeps a distant phone record reachable and draws its cover only near the scr
 			title: `Album ${index}`,
 		})),
 	)
-	const rows = within(screen.getByRole('region', { name: 'Records' })).getAllByRole('button')
-	const last = rows.at(-1) as HTMLElement
+	const last = rows().at(-1) as HTMLElement
 
 	expect(last).toHaveAccessibleName(/Radiohead, 4 out of 5 stars/)
 
@@ -826,8 +532,8 @@ it('keeps a distant phone record reachable and draws its cover only near the scr
 	expect(last).toHaveFocus()
 })
 
-it('keeps the phone rows in view and their covers when a record before them goes', () => {
-	const visit = onPhone()
+it('keeps the rows in view and their covers when a record before them goes', () => {
+	const visit = watchRows()
 	const records = Array.from({ length: 48 }, (_, index) => ({
 		...rainbows,
 		id: String(index),
@@ -835,7 +541,7 @@ it('keeps the phone rows in view and their covers when a record before them goes
 	}))
 	const list = (shown: typeof records) => (
 		<CollectionSettingsProvider cookie={undefined}>
-			<PhoneList records={shown} onOpen={vi.fn()} />
+			<RecordList records={shown} onOpen={vi.fn()} />
 		</CollectionSettingsProvider>
 	)
 	const { rerender } = render(list(records))
@@ -851,37 +557,39 @@ it('keeps the phone rows in view and their covers when a record before them goes
 	expect(row.querySelector('img')).toBe(cover)
 })
 
-it.each([true, false])(
-	'marks a held phone row and toggles the next one with covers shown: %s',
-	(covers) => {
-		vi.useFakeTimers()
-		onPhone()
-		setup({ view: 'list', hidden: covers ? [] : ['Cover'] })
-		const first = screen.getByRole('button', { name: /In Rainbows/ })
-		const next = screen.getByRole('button', { name: /Pastel Blues/ })
-		const finger = { pointerType: 'touch', isPrimary: true }
-		fireEvent.pointerDown(first, finger)
-		act(() => vi.advanceTimersByTime(600))
-		fireEvent.pointerUp(first, finger)
-		fireEvent.click(first)
+it('marks a held row, and selects the next one with a press', () => {
+	vi.useFakeTimers()
+	setup({ view: 'list' })
 
-		expect(first).toHaveAttribute('aria-pressed', 'true')
+	const first = screen.getByRole('button', { name: /^In Rainbows/ })
+	const next = screen.getByRole('button', { name: /^Pastel Blues/ })
+	const finger = { pointerType: 'touch', isPrimary: true }
 
-		expect(first.querySelector('.bg-blue-600.rounded-full')).toBeInTheDocument()
+	fireEvent.pointerDown(first, finger)
+	act(() => vi.advanceTimersByTime(600))
+	fireEvent.pointerUp(first, finger)
+	fireEvent.click(first)
 
-		expect(next.querySelector('.bg-blue-600.rounded-full')).toBeNull()
-		fireEvent.click(next)
+	expect(first).toBeChecked()
 
-		expect(next).toHaveAttribute('aria-pressed', 'true')
-		fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-		expect(first.querySelector('.bg-blue-600.rounded-full')).toBeNull()
+	expect(first.querySelector('.bg-blue-600')).toBeInTheDocument()
 
-		expect(window.location.search).toBe('')
-	},
-)
+	expect(next).not.toBeChecked()
 
-it('returns to the start if a partly covered first card becomes a shorter phone row', async () => {
-	onPhone()
+	expect(next.querySelector('.bg-blue-600')).toBeNull()
+
+	fireEvent.click(next)
+
+	expect(next).toBeChecked()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+
+	expect(first.querySelector('.bg-blue-600')).toBeNull()
+
+	expect(window.location.search).toBe('')
+})
+
+it('returns to the start if a partly covered first card becomes a shorter row', async () => {
 	setup()
 	const read = Element.prototype.getBoundingClientRect
 	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
@@ -898,7 +606,6 @@ it('returns to the start if a partly covered first card becomes a shorter phone 
 })
 
 it('measures only a few rows when changing views deep in the collection', async () => {
-	onPhone()
 	setup(
 		undefined,
 		Array.from({ length: 80 }, (_, index) => ({
@@ -910,7 +617,7 @@ it('measures only a few rows when changing views deep in the collection', async 
 
 	const read = Element.prototype.getBoundingClientRect
 	let cards = 0
-	let buttons = 0
+	let lines = 0
 
 	vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
 		const value = this.getAttribute('data-row-index')
@@ -920,8 +627,8 @@ it('measures only a few rows when changing views deep in the collection', async 
 		const index = Number(value)
 
 		// In the list, row 65 is exactly half covered.
-		if (this.tagName === 'BUTTON') {
-			buttons++
+		if (this.closest('section')) {
+			lines++
 
 			return new DOMRect(0, (index - 65) * 80 - 40, 100, 80)
 		}
@@ -942,10 +649,12 @@ it('measures only a few rows when changing views deep in the collection', async 
 
 	expect(cards).toBeLessThan(16)
 
-	// The wall can measure its covers again on mount. Count only the outgoing rows.
+	// The list measures its rows on mount too. Count only the outgoing ones.
+	lines = 0
+
 	await showView('Grid')
 
 	expect(scroll.mock.contexts[1]).toHaveAttribute('data-row-index', '66')
 
-	expect(buttons).toBeLessThan(16)
+	expect(lines).toBeLessThan(16)
 })

@@ -12,7 +12,7 @@ export function PictureField() {
 
 	return (
 		<SettingField
-			label="Show as"
+			label="Thumbnail"
 			names={PICTURES}
 			value={settings.picture}
 			onValueChange={(picture) => changeSettings({ picture })}
