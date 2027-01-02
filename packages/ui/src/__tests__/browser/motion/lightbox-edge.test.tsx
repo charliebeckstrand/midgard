@@ -9,8 +9,8 @@ import { pause } from '../helpers/wall-clock'
 
 /**
  * The moves of the details of a `Lightbox` and of the photo: the edge comes out and goes back while
- * the two fly, it waits for a photo that fades in, and it follows a swipe. A close stops the move
- * that makes room for an aside.
+ * the two fly, it waits for a photo that fades in, and a swipe puts it back as far as it travels.
+ * The content stays under the photo. A close stops the move that makes room for an aside.
  *
  * Rides the real browser because jsdom runs no animation.
  */
@@ -56,16 +56,20 @@ function getMoves() {
 
 	const content = present(edge.firstElementChild, 'the content of the edge')
 
+	const body = getSlot(document, 'lightbox-details')
+
 	const read = () => {
 		const box = edge.getBoundingClientRect()
 
-		const { right, width } = photo.getBoundingClientRect()
+		const { right, bottom, width } = photo.getBoundingClientRect()
 
 		return {
 			/** How far the content is behind the photo, from 0 to 1. */
 			hidden: (box.left - content.getBoundingClientRect().left) / box.width,
 			/** The space between the photo and the edge. */
 			gap: box.left - right,
+			/** The space between the photo and the content under it. */
+			under: body.getBoundingClientRect().top - bottom,
 			width,
 		}
 	}
@@ -119,7 +123,11 @@ it('comes out and goes back while it flies with the photo', async () => {
 			moves.filter(({ hidden, width }) => hidden > 0 && hidden < 1 && width < rest).length,
 		).toBeGreaterThan(1)
 
-		for (const { gap } of moves) expect(gap).toBeNear(0, 1)
+		for (const { gap, under } of moves) {
+			expect(gap).toBeNear(0, 1)
+
+			expect(under).toBeNear(0, 1)
+		}
 	}
 })
 
@@ -207,14 +215,25 @@ it.each([
 
 	touch(stage, 'pointermove', 20)
 
-	touch(stage, 'pointermove', dy)
+	const tucked = [dy / 2, dy].map((travel) => {
+		touch(stage, 'pointermove', travel)
+
+		return read().hidden
+	})
 
 	const held = read()
+
+	// The edge is behind the photo as far as the finger travels: all of it at half the height of the stage.
+	expect(tucked[0]).toBeNear(dy / 2 / 400, 0.01)
+
+	expect(tucked[1]).toBeNear(dy / 400, 0.01)
 
 	// The photo is smaller under the finger, and the edge is still against it.
 	expect(held.width).toBeLessThan(rest.width)
 
 	expect(held.gap).toBeNear(0, 1)
+
+	expect(held.under).toBeNear(0, 1)
 
 	// The finger rests before it lifts, so the lift is no flick.
 	await pause(200)
@@ -233,7 +252,16 @@ it.each([
 
 	expect(moves.length).toBeGreaterThan(3)
 
-	for (const { gap } of moves) expect(gap).toBeNear(0, 1)
+	// The lift starts from the place that the finger left, and no frame jumps.
+	expect(moves[0]?.hidden).toBeNear(held.hidden, 0.1)
+
+	for (const { gap, under } of moves) {
+		expect(gap).toBeNear(0, 1)
+
+		expect(under).toBeNear(0, 1)
+	}
+
+	if (!closes) await expect.poll(() => read().hidden).toBe(0)
 })
 
 it('holds the move that makes room for an aside from the close on, and ends it on a reopen', async () => {

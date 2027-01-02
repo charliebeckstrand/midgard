@@ -24,6 +24,7 @@ import {
 	ZOOM_DOUBLE_TAP,
 	constrainView,
 	dismissFrame,
+	followTransforms,
 	panView,
 	restingFrame,
 	viewTransform,
@@ -143,7 +144,8 @@ function paintedOpacity(element: HTMLElement): number {
  *
  * A swipe to close carries the photo with the finger, and fades the scrim and
  * the controls as it travels. The stage has `data-raised` during the swipe and
- * during the return, so the photo moves over the controls. It has `data-fading`
+ * during the return, so the photo moves over the controls. It has `data-carried`
+ * only while the finger holds the photo, and `data-fading`
  * while a raise with no flight fades the photo in.
  *
  * Each move writes only `transform` and `opacity`, and a flight also the radius
@@ -151,14 +153,15 @@ function paintedOpacity(element: HTMLElement): number {
  *
  * @param trackRef - The track of the stage. The photo in its center slot moves.
  * @param dimmed - The scrim and the controls, which a swipe to close fades.
- * @param edgeRef - The layer of what is beside the photo (see `LightboxEdge`). It moves with
- * the photo in a flight and in a swipe to close.
+ * @param followers - The layer of what is beside the photo (see `LightboxEdge`), and the content
+ * under it. They move with the photo in a flight and in a swipe to close (see `followTransforms`).
+ * The edge also goes behind the photo, as far as the swipe travels (`--edge-tuck`).
  * @internal
  */
 export function useLightboxPose(
 	trackRef: RefObject<HTMLElement | null>,
 	dimmed: () => readonly (HTMLElement | null)[],
-	edgeRef: RefObject<HTMLElement | null>,
+	followers: () => readonly (HTMLElement | null)[],
 ): LightboxPose {
 	const readReducedMotion = usePrefersReducedMotionReader()
 
@@ -175,27 +178,38 @@ export function useLightboxPose(
 	// The view and the layout at the start of a pinch or a pan.
 	const base = useRef<{ view: LightboxView; layout: LightboxLayout } | null>(null)
 
-	// The layout of the photo that a swipe to close carries, and the opacity of the scrim.
-	const carried = useRef<{ layout: LightboxLayout; opacity: number } | null>(null)
+	// The layout and the view of the photo that a swipe to close carries, and the opacity of the scrim.
+	const carried = useRef<{ layout: LightboxLayout; view: LightboxView; opacity: number } | null>(
+		null,
+	)
 
-	// The transform of what is beside the photo, when no tween moves it.
-	const trailed = useRef('')
+	// The transforms of the followers, when no tween moves them.
+	const trailed = useRef<readonly string[]>([])
 
 	const measure = () => measureCenter(trackRef.current)
 
-	const stamp = (name: 'data-zoomed' | 'data-raised' | 'data-fading', on: boolean) =>
-		trackRef.current?.parentElement?.toggleAttribute(name, on)
+	const stamp = (
+		name: 'data-zoomed' | 'data-raised' | 'data-carried' | 'data-fading',
+		on: boolean,
+	) => trackRef.current?.parentElement?.toggleAttribute(name, on)
 
 	// Paints the scrim and the controls at `opacity`, or at rest with `''`.
 	const dim = (opacity: string) => {
 		for (const element of dimmed()) if (element) element.style.opacity = opacity
 	}
 
-	// Moves what is beside the photo to `transform`, or back to rest with `''`.
-	const trail = (transform: string) => {
-		trailed.current = transform
+	// Moves the followers to `transforms`, or back to rest with none.
+	const trail = (transforms: readonly string[] = []) => {
+		trailed.current = transforms
 
-		edgeRef.current?.style.setProperty('transform', transform)
+		for (const [part, element] of followers().entries()) {
+			if (element) element.style.transform = transforms[part] ?? ''
+		}
+	}
+
+	// Puts the edge behind the photo, from 0 for out to 1 for hidden.
+	const tuck = (share: number) => {
+		followers()[0]?.style.setProperty('--edge-tuck', String(share))
 	}
 
 	// Takes the styles of a move off, except the styles in `keep`. A photo that
@@ -236,14 +250,14 @@ export function useLightboxPose(
 
 		clear(move)
 
-		trail('')
+		trail()
 
 		frame.postRender(() => {
 			const next = running.current
 
 			clear(move, next?.photo === move.photo ? next.channels : [])
 
-			// A swipe to close carries the edge with no tween.
+			// A swipe to close carries the followers with no tween.
 			if (!next) trail(trailed.current)
 		})
 	}
@@ -263,13 +277,17 @@ export function useLightboxPose(
 
 		if (last) clear(last)
 
-		trail('')
+		trail()
+
+		tuck(0)
 
 		dim('')
 
 		stamp('data-zoomed', false)
 
 		stamp('data-raised', false)
+
+		stamp('data-carried', false)
 	}
 
 	// Runs `tweens` as the move of the photo. `land` runs after Motion writes the
@@ -388,7 +406,7 @@ export function useLightboxPose(
 			run(
 				layout,
 				['slot', 'photo'],
-				fly(layout, start, restingFrame(layout.rest), edgeRef.current),
+				fly(layout, start, restingFrame(layout.rest), followers()),
 				end,
 			)
 		},
@@ -413,7 +431,9 @@ export function useLightboxPose(
 			// photo goes back to its thumbnail over the controls.
 			paintFrame(layout, from)
 
-			trail(viewTransform(frameView(from, layout.rest)))
+			trail(followTransforms(frameView(from, layout.rest), layout.rest.height))
+
+			tuck(1)
 
 			for (const [at, element] of dimmed().entries()) {
 				if (element) element.style.opacity = String(shades[at])
@@ -422,7 +442,7 @@ export function useLightboxPose(
 			stamp('data-raised', true)
 
 			if (landing) {
-				return run(layout, ['slot', 'photo'], fly(layout, from, landing, edgeRef.current))
+				return run(layout, ['slot', 'photo'], fly(layout, from, landing, followers()))
 			}
 
 			photo.style.opacity = String(opacity)
@@ -443,35 +463,35 @@ export function useLightboxPose(
 
 				rest()
 
-				held = { layout, opacity: 1 }
+				held = { layout, view: REST_VIEW, opacity: 1 }
 
 				carried.current = held
 
 				stamp('data-raised', true)
+
+				stamp('data-carried', true)
 			}
 
 			const { layout } = held
 
-			const { transform, opacity } = dismissFrame(
-				{ x: dx, y: dy },
-				layout.rest,
-				layout.stage.height,
-			)
+			const { view, progress } = dismissFrame({ x: dx, y: dy }, layout.rest, layout.stage.height)
 
-			held.opacity = opacity
+			held.view = view
 
-			pose(layout, transform)
+			held.opacity = 1 - progress
 
-			trail(transform)
+			pose(layout, viewTransform(view))
 
-			dim(String(opacity))
+			trail(followTransforms(view, layout.rest.height))
+
+			tuck(progress)
+
+			dim(String(held.opacity))
 		},
 		restore: () => {
 			const held = carried.current
 
-			const from = posed.current?.transform
-
-			if (!held || !from) return
+			if (!held) return
 
 			if (readReducedMotion()) {
 				rest()
@@ -481,12 +501,23 @@ export function useLightboxPose(
 
 			carried.current = null
 
+			stamp('data-carried', false)
+
+			tuck(0)
+
 			const fades = dimmed().flatMap((element) =>
 				element ? [animate(element, { opacity: [held.opacity, 1] }, k.motion.step)] : [],
 			)
 
-			const back = [held.layout.photo, edgeRef.current].flatMap((element) =>
-				element ? [animate(element, { transform: [from, RESTING_TRANSFORM] }, k.motion.step)] : [],
+			const from = [
+				viewTransform(held.view),
+				...followTransforms(held.view, held.layout.rest.height),
+			]
+
+			const back = [held.layout.photo, ...followers()].flatMap((element, part) =>
+				element
+					? [animate(element, { transform: [from[part] ?? '', RESTING_TRANSFORM] }, k.motion.step)]
+					: [],
 			)
 
 			run(held.layout, ['photo'], [...back, ...fades], rest)

@@ -268,17 +268,20 @@ export const k = defineKata(
 							/**
 							 * The content. It starts behind the photo, and it comes out while the photo
 							 * flies to its place, so the two are one motion. With no flight the photo fades
-							 * in (`data-fading`), and the content waits for it. It goes back while the photo
-							 * leaves its place, in the time and with the curve of the flight. In a viewer that
-							 * the page opened with (`data-restored`), it is out from the first paint.
+							 * in (`data-fading`), and the content waits for it. A swipe to close puts it back
+							 * as far as the finger travels (`--edge-tuck`), with no transition while the finger
+							 * holds the photo (`data-carried`). It goes the rest of the way, or comes out
+							 * again, while the photo moves, in the time and with the curve of the flight. In a
+							 * viewer that the page opened with (`data-restored`), it is out from the first paint.
 							 */
 							content: [
-								'absolute inset-0 transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+								'absolute inset-0 [translate:calc(-100%*var(--edge-tuck,0))] rtl:[translate:calc(100%*var(--edge-tuck,0))]',
+								'transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
 								'in-[[data-slot=lightbox]:not([data-restored])]:starting:-translate-x-full',
 								'rtl:in-[[data-slot=lightbox]:not([data-restored])]:starting:translate-x-full',
-								'in-[[data-slot=lightbox]:has([data-fading])]:invisible in-[[data-slot=lightbox]:has([data-fading])]:transition-none',
-								'in-[[data-slot=lightbox]:has([data-fading],[data-raised])]:-translate-x-full',
-								'rtl:in-[[data-slot=lightbox]:has([data-fading],[data-raised])]:translate-x-full',
+								'in-[[data-slot=lightbox]:has([data-fading])]:invisible in-[[data-slot=lightbox]:has([data-fading],[data-carried])]:transition-none',
+								'in-[[data-slot=lightbox]:has([data-fading])]:-translate-x-full',
+								'rtl:in-[[data-slot=lightbox]:has([data-fading])]:translate-x-full',
 								'in-[[data-slot=lightbox]:has([data-raised])]:duration-300 in-[[data-slot=lightbox]:has([data-raised])]:ease-out',
 							],
 						},

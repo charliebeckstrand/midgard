@@ -15,7 +15,8 @@ export type LightboxEdgeProps = ComponentProps<'div'>
  * What comes out from behind the end edge of the photo, such as a record from its sleeve.
  * Put it in the `content` of the `details` of a `Lightbox`. It comes out while the photo flies
  * from the thumbnail, or after a photo with no thumbnail fades in. When the viewer closes, it
- * goes back behind the photo while the two fly to the thumbnail.
+ * goes back behind the photo while the two fly to the thumbnail. A swipe to close puts it back as
+ * far as the finger travels.
  *
  * @remarks Its box starts at the edge of the photo. It clips there, at the top, and at the
  * bottom, and not at its end. While no aside shows, a wide screen centers the photo with 25% of

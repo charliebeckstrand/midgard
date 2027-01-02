@@ -339,6 +339,8 @@ export function LightboxStage(props: LightboxStageProps) {
 
 	const actionsRef = useRef<HTMLDivElement>(null)
 
+	const bodyRef = useRef<HTMLDivElement>(null)
+
 	const [edgeLayer, setEdgeLayer] = useState<HTMLElement | null>(null)
 
 	const setEdge = useComposedRefs(edgeRef, setEdgeLayer)
@@ -346,7 +348,7 @@ export function LightboxStage(props: LightboxStageProps) {
 	const pose = useLightboxPose(
 		trackRef,
 		() => [backdropRef.current, cornerRef.current, controlsRef.current],
-		edgeRef,
+		() => [edgeRef.current, bodyRef.current],
 	)
 
 	const visible = missing ? [] : photos
@@ -366,8 +368,6 @@ export function LightboxStage(props: LightboxStageProps) {
 	// Whether the photo is in its thumbnail, or on its way back to it. The photo
 	// starts in its thumbnail, except when the viewer is restored at rest.
 	const leaving = useRef(!restore)
-
-	const bodyRef = useRef<HTMLDivElement>(null)
 
 	// The return flies from the place of the track. An aside can move the track at that time, so
 	// the track, the edge, and the details stay where they paint. `false` lets them go again.

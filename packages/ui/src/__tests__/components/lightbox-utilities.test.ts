@@ -67,18 +67,18 @@ describe('dismissFrame', () => {
 
 	it('holds the photo at rest, with the scrim dark, before the finger moves', () => {
 		expect(dismissFrame({ x: 0, y: 0 }, photo, 800)).toEqual({
-			transform: 'translate(0px, 0px) scale(1)',
-			opacity: 1,
+			view: { x: 0, y: 0, scale: 1 },
+			progress: 0,
 		})
 	})
 
 	it('shrinks the photo around its center and clears the scrim at half the stage height', () => {
-		const { transform, opacity } = dismissFrame({ x: 10, y: 400 }, photo, 800)
+		const { view, progress } = dismissFrame({ x: 10, y: 400 }, photo, 800)
 
 		// A quarter less: 50 px and 37.5 px of the size go, half on each side.
-		expect(transform).toBe('translate(60px, 437.5px) scale(0.75)')
+		expect(view).toEqual({ x: 60, y: 437.5, scale: 0.75 })
 
-		expect(opacity).toBe(0)
+		expect(progress).toBe(1)
 	})
 })
 

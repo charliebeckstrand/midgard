@@ -338,11 +338,11 @@ const DISMISS_DISTANCE = 0.12
 const DISMISS_SHRINK = 0.25
 
 /**
- * The frame of a photo that a swipe to close holds, and the opacity of the
- * scrim and the controls at that point. The photo follows the finger, and it
- * shrinks around its center as it travels. At half the height of the stage
- * from its start, in any direction, the photo is at its least size and the
- * scrim is clear.
+ * The view of a photo that a swipe to close holds, and the progress of the swipe
+ * from 0 to 1. The photo follows the finger, and it shrinks around its center as
+ * it travels. At half the height of the stage from its start, in any direction,
+ * the progress is 1: the photo is at its least size, the scrim is clear, and the
+ * edge is behind the photo.
  *
  * The transform origin of the photo must be its top left corner.
  *
@@ -355,7 +355,7 @@ export function dismissFrame(
 	travel: Vector,
 	photo: Size,
 	height: number,
-): { transform: string; opacity: number } {
+): { view: LightboxView; progress: number } {
 	const progress = Math.min(Math.hypot(travel.x, travel.y) / (height / 2), 1)
 
 	const scale = 1 - DISMISS_SHRINK * progress
@@ -364,7 +364,7 @@ export function dismissFrame(
 
 	const y = travel.y + (photo.height * (1 - scale)) / 2
 
-	return { transform: `translate(${x}px, ${y}px) scale(${scale})`, opacity: 1 - progress }
+	return { view: { x, y, scale }, progress }
 }
 
 /**
@@ -494,6 +494,21 @@ export type LightboxTap = LightboxPoint & { at: number }
 /** The transform that paints `view`. Its parts are the parts of {@link RESTING_TRANSFORM}. @internal */
 export function viewTransform(view: LightboxView): string {
 	return `translate(${view.x}px, ${view.y}px) scale(${view.scale})`
+}
+
+/**
+ * The transforms that keep the edge and the content with a photo that paints `view`. The edge is a
+ * part of the photo, so it takes the same scale. The content keeps its size and stays at the
+ * bottom of the photo, so the photo does not move over it.
+ *
+ * @param height - The height of the photo at rest.
+ * @internal
+ */
+export function followTransforms(view: LightboxView, height: number): [edge: string, body: string] {
+	return [
+		viewTransform(view),
+		viewTransform({ x: view.x, y: view.y + height * (view.scale - 1), scale: 1 }),
+	]
 }
 
 /**
