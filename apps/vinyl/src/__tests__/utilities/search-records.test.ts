@@ -33,6 +33,28 @@ it.each([
 	expect(find(text)).toEqual(ids)
 })
 
+it.each([
+	['a word of the color', 'splatter', ['clear', 'dreamsicle']],
+	['the start of a word, and not its end', 'red', ['bored', 'clear']],
+	['two words with a mark between them', 'clear/red', ['clear']],
+	['a word of the label', 'sumerian', ['dreamsicle']],
+	['a word of the title and one of the color', 'rainbows splatter', ['clear']],
+	['a color that the app does not know', 'dreamsicle', ['dreamsicle']],
+])('matches %s, after the records with the text in the name', (_, text, ids) => {
+	const records = [
+		makeRecord({ id: 'clear', color: 'Clear/Red Splatter' }),
+		makeRecord({ id: 'bored', title: 'Bored' }),
+		makeRecord({
+			id: 'dreamsicle',
+			title: 'Empty Hands',
+			label: 'Sumerian Records',
+			pressing: 'Dreamsicle Splattered',
+		}),
+	]
+
+	expect(searchRecords(records, text).map((record) => record.id)).toEqual(ids)
+})
+
 it('reads the text once across searches and reads a replacement with the same id', () => {
 	const title = vi.fn(() => 'Début')
 

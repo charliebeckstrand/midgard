@@ -58,6 +58,7 @@ const blues = makeRecord({
 	color: 'Red',
 	format: '7-inch',
 	id: 'r2',
+	albumId: 'pastel-blues',
 	createdAt: '2026-12-02T00:00:00.000Z',
 	title: 'Pastel Blues',
 	artist: 'Nina Simone',
@@ -132,8 +133,8 @@ it('changes from the covers to the list, and keeps the choice', async () => {
 	expect(screen.queryByText('2 records')).toBeNull()
 
 	expect(rows().map((row) => row.textContent)).toEqual([
-		'Pastel BluesNina Simone',
-		'In RainbowsRadiohead',
+		'Pastel BluesNina SimoneRed1965',
+		'In RainbowsRadiohead2007',
 	])
 
 	expect(document.cookie).toContain(encodeURIComponent('"view":"list"'))
@@ -218,8 +219,10 @@ it.each([
 it('shows the title and artist in a row, with stars only for a rated record', () => {
 	setup({ view: 'list' })
 
-	const rated = screen.getByRole('button', { name: 'In Rainbows, Radiohead, 4 out of 5 stars' })
-	const unrated = screen.getByRole('button', { name: 'Pastel Blues, Nina Simone' })
+	const rated = screen.getByRole('button', {
+		name: 'In Rainbows, Radiohead, 2007, 4 out of 5 stars',
+	})
+	const unrated = screen.getByRole('button', { name: 'Pastel Blues, Nina Simone, Red, 1965' })
 
 	expect(rated).toHaveTextContent('In RainbowsRadiohead')
 
@@ -229,6 +232,50 @@ it('shows the title and artist in a row, with stars only for a rated record', ()
 
 	expect(within(unrated).queryByRole('img')).toBeNull()
 })
+
+it('shows the color under the artist only for an album in two colors', async () => {
+	const clear = { ...blues, id: 'r3', color: 'Clear', rating: 4 }
+
+	setup({ sort: { by: 'title', direction: 'desc' } }, [rainbows, blues, clear])
+
+	expect(tiles()).toEqual([
+		'Pastel BluesNina SimoneRed',
+		'Pastel BluesNina SimoneClear',
+		'In RainbowsRadiohead',
+	])
+
+	await showView('List')
+
+	const [red, rated, other] = rows()
+
+	// The color at the end of a wide row takes the place of the one under the artist.
+	expect(within(red as HTMLElement).getAllByText('Red')).toEqual([
+		expect.objectContaining({ className: expect.stringContaining('md:hidden') }),
+		expect.objectContaining({ className: expect.stringContaining('max-md:hidden') }),
+	])
+
+	expect(within(red as HTMLElement).getByText('1965')).toHaveClass('max-md:hidden')
+
+	expect(red).toHaveClass('h-21', 'md:h-16')
+
+	expect(rated).toHaveClass('h-[6.4375rem]', 'md:h-[5.1875rem]')
+
+	expect(other).toHaveClass('h-[5.1875rem]')
+})
+
+it.each(['format=7-inch', 'folder=none'])(
+	'keeps the color of a copy when ?%s hides the other one',
+	(query) => {
+		window.history.replaceState(null, '', `/?${query}`)
+
+		setup(undefined, [
+			blues,
+			{ ...blues, id: 'r3', color: 'Clear', format: '12-inch', folderId: 'office' },
+		])
+
+		expect(tiles()).toEqual(['Pastel BluesNina SimoneRed'])
+	},
+)
 
 it('has the sort menu in the list too', () => {
 	setup({ view: 'list', sort: { by: 'artist', direction: 'asc' } })
@@ -518,7 +565,7 @@ it('keeps a distant record reachable and draws its cover only near the screen', 
 	)
 	const last = rows().at(-1) as HTMLElement
 
-	expect(last).toHaveAccessibleName(/Radiohead, 4 out of 5 stars/)
+	expect(last).toHaveAccessibleName(/Radiohead, 2007, 4 out of 5 stars/)
 
 	expect(last.querySelector('img')).toBeNull()
 	visit(last, true)
@@ -541,7 +588,7 @@ it('keeps the rows in view and their covers when a record before them goes', () 
 	}))
 	const list = (shown: typeof records) => (
 		<CollectionSettingsProvider cookie={undefined}>
-			<RecordList records={shown} onOpen={vi.fn()} />
+			<RecordList records={shown} colors={new Map()} onOpen={vi.fn()} />
 		</CollectionSettingsProvider>
 	)
 	const { rerender } = render(list(records))

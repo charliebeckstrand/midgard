@@ -105,7 +105,7 @@ The foot stays at the bottom, and has the credit of Discogs and the controls of 
 Each control is an icon, and its name tells its state.
 
 The collection shows as a wall of pictures, or as a list.
-The list is the same on each screen (`src/components/collection/record-list.tsx`).
+The list has the same rows on each screen, and a wide one shows more of each record (`src/components/collection/record-list.tsx`).
 The page scrolls in both views, so a tap on the status bar of a phone can return to the top.
 Each record of the list keeps its button, accessible name, and space on the page.
 The server draws the first group and the groups in view at the last scroll, including their pictures, text, and stars.
@@ -118,7 +118,10 @@ The setting "Thumbnail size" sets the size of that picture.
 On the wall, a smaller picture puts more records in a row.
 A press on the picture or on the row opens the same album viewer.
 A row of the list has the title, the artist, and the stars, each on a line of its own.
-A record with no stars has two lines.
+A record with no stars has no line for them.
+On a wide screen, the row also has the color and the year at its end.
+Copies of one album in different colors look the same, so each one shows the fact "Color" under the artist, also in the search (`src/utilities/distinct-colors.ts`).
+A wide row of the list does not, because its end has the color.
 The first record in view stays in view when the user changes the view (`src/hooks/use-kept-place.ts`).
 A binary search finds the row at the header, then the page checks each card in that row because their heights can differ.
 The covers that the reader last had in view load before the others, because a page that loads again opens at the same scroll (`src/hooks/use-covers-in-view.tsx`).
@@ -330,7 +333,9 @@ Until the rows are there, the field has a ripple.
 The rows change only when the reader stops typing (`src/components/record-search/use-settled-text.ts`).
 A collection with no record starts with every record, and so does a barcode that the scan did not find.
 The browser has the list of the collection, so that search takes the same kinds of text with no request (`src/utilities/search-records.ts`).
-The first search with text keeps each title, artist and catalog number in lower case and without accents for later searches.
+It also finds a record by the words of its label and of its note, such as `splatter`.
+Those records come after the ones that match by title, artist or number.
+The first search with text keeps the text of each record in lower case and without accents for later searches.
 A search by the start of a catalog number uses the same text without spaces or hyphens.
 A change to a record replaces it, so the search reads its new text.
 

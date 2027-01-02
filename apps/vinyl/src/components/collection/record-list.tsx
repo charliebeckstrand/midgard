@@ -8,6 +8,7 @@ import { Text } from 'ui/text'
 import { useCoversInView } from '../../hooks/use-covers-in-view'
 import type { VinylRecord } from '../../types'
 import type { CollectionSettings, CoverSize } from '../../utilities/collection-settings'
+import { recordYear } from '../../utilities/record-sort'
 import { useCollectionSettings } from '../collection-settings'
 import { CoverArt } from '../cover-art'
 import { PickMark } from '../pick-mark'
@@ -26,9 +27,16 @@ const SIZES: Readonly<Record<CoverSize, { picture: string; row: string }>> = {
 	lg: { picture: 'size-20', row: 'min-h-24' },
 }
 
+/** The height of a row: one line per field, and room above and below. A wide row has its color at its end. */
+const ROW_HEIGHT = {
+	plain: { unrated: 'h-16', rated: 'h-[5.1875rem]' },
+	color: { unrated: 'h-21 md:h-16', rated: 'h-[6.4375rem] md:h-[5.1875rem]' },
+} as const
+
 /**
  * The records of the collection as rows, each with its picture, its title, its artist, and its
- * stars. The page scrolls, so a phone can take it back to the top.
+ * stars. A wide row has the color and the year at its end. On a narrow screen, only a copy that
+ * the user also has in another color shows its color, under the artist. The page scrolls, so a phone can take it back to the top.
  */
 export function RecordList(props: RecordListProps) {
 	const { settings } = useCollectionSettings()
@@ -62,6 +70,7 @@ export function RecordList(props: RecordListProps) {
 /** A group of rows. It draws what they hold only near the screen. */
 function Rows({
 	records,
+	colors,
 	section,
 	selection,
 	onOpen,
@@ -96,6 +105,7 @@ function Rows({
 
 						<Row
 							record={record}
+							distinctColor={colors.get(record.id)}
 							index={index}
 							draw={start === 0 || near}
 							eager={isEager(index)}
@@ -116,6 +126,8 @@ function Rows({
 /** Props for {@link Row}. */
 type RowProps = {
 	record: VinylRecord
+	/** The color, where the title and the artist do not tell the record from another one. */
+	distinctColor?: string
 	/** The place of the record in the list, from 0. */
 	index: number
 	/** The row is near the screen, so it shows what it holds. */
@@ -138,7 +150,8 @@ type RowProps = {
  * screen. Focus, a jump from the wall and a fast scroll can all reach an unpainted record.
  */
 function Row({
-	record: { id, title, artist, rating, cover, format },
+	record,
+	distinctColor,
 	index,
 	draw,
 	eager,
@@ -149,6 +162,10 @@ function Row({
 	onOpen,
 	onToggle,
 }: RowProps) {
+	const { id, title, artist, rating, cover, format, color } = record
+
+	const year = recordYear(record)
+
 	const button = useRef<HTMLButtonElement>(null)
 
 	const size = SIZES[coverSize]
@@ -158,15 +175,16 @@ function Row({
 			ref={button}
 			type="button"
 			data-row-index={index}
-			aria-label={[title, artist, rating && `${rating} out of 5 stars`].filter(Boolean).join(', ')}
+			aria-label={[title, artist, color, year, rating && `${rating} out of 5 stars`]
+				.filter(Boolean)
+				.join(', ')}
 			{...(selecting && { role: 'checkbox', 'aria-checked': picked })}
 			onClick={() => (selecting ? onToggle?.(id) : onOpen(id, button.current))}
 			className={cn(
 				FOCUS_RING,
 				'flex w-full cursor-pointer scroll-mt-4 scroll-mb-14 items-center rounded-none border-zinc-950/5 text-start text-sm leading-5 dark:border-white/10',
 				divided && 'border-t',
-				// One line per field and room above and below the picture.
-				rating ? 'h-[5.1875rem]' : 'h-16',
+				ROW_HEIGHT[distinctColor ? 'color' : 'plain'][rating ? 'rated' : 'unrated'],
 				size.row,
 			)}
 		>
@@ -180,15 +198,33 @@ function Row({
 
 					{selecting && <PickMark picked={picked} />}
 
-					<span className="min-w-0">
+					<span className="min-w-0 grow">
 						<span className="block truncate text-base font-medium">{title}</span>
 
 						<Text as="span" tone="muted" className="block truncate">
 							{artist}
 						</Text>
 
+						{distinctColor && (
+							<Text as="span" tone="muted" className="block truncate md:hidden">
+								{distinctColor}
+							</Text>
+						)}
+
 						{!!rating && <Rating readOnly size="sm" value={rating} className="flex" />}
 					</span>
+
+					<Text as="span" tone="muted" className="w-64 shrink-0 truncate max-md:hidden lg:w-80">
+						{color}
+					</Text>
+
+					<Text
+						as="span"
+						tone="muted"
+						className="w-10 shrink-0 text-end tabular-nums max-md:hidden"
+					>
+						{year}
+					</Text>
 				</Flex>
 			)}
 		</button>

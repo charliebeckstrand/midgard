@@ -17,6 +17,7 @@ import { useFolders } from '../../queries/folders-queries'
 import { useRecords } from '../../queries/records-queries'
 import type { VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
+import { distinctColors } from '../../utilities/distinct-colors'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
 import { sortRecords } from '../../utilities/record-sort'
@@ -197,6 +198,9 @@ const CollectionBody = memo(function CollectionBody({
 	/** The records with no filter. */
 	const { records: all, emptyText } = scopeRecords(address, records, folders)
 
+	// Each record of the collection counts, so a filter or a folder does not change what a record shows.
+	const colors = distinctColors(records)
+
 	const shown = sortRecords(filterRecords(all, filter), settings.sort)
 
 	// The setting changes at once, and the page follows. `useKeptPlace` reads the place between the two.
@@ -306,6 +310,7 @@ const CollectionBody = memo(function CollectionBody({
 				) : (
 					<ShownRecords
 						records={shown}
+						colors={colors}
 						inList={inList}
 						sort={settings.sort.by}
 						recordHref={recordHref}

@@ -5,6 +5,7 @@ import { CommandPaletteItem, CommandPaletteItems, CommandPaletteLabel } from 'ui
 import { Icon } from 'ui/icon'
 import { useHeldRecords } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
+import { distinctColors } from '../../utilities/distinct-colors'
 import { recordYear } from '../../utilities/record-sort'
 import { searchRecords } from '../../utilities/search-records'
 import { SearchNote } from './search-note'
@@ -40,11 +41,14 @@ function RecordRows({ query, asked, onPick, onReach, onSearchAll }: LibraryRowsP
 	const records = searchRecords(held, asked)
 
 	if (records.length > 0) {
+		const colors = distinctColors(held)
+
 		return (
 			<CommandPaletteItems items={records} getKey={(record) => record.id}>
 				{(record) => (
 					<SearchResult
 						record={record}
+						color={colors.get(record.id)}
 						year={recordYear(record)}
 						cover={record.cover}
 						onReach={() => onReach(record.id)}
