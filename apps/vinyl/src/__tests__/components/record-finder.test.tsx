@@ -18,7 +18,6 @@ import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, VinylRecord } from '../../types'
 import { FOLDERS, makeAlbum, makeCover, makePressing, makeRecord, makeRelease } from '../fixtures'
-import { openTracks } from '../open-tracks'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -191,8 +190,6 @@ describe('the search', () => {
 		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
 
 		expect(panel).toBeInTheDocument()
-
-		openTracks()
 
 		expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
@@ -376,8 +373,6 @@ describe('the search', () => {
 
 		fireEvent.click(row)
 
-		openTracks()
-
 		expect(await screen.findByRole('list', { name: 'Side A' })).toBeInTheDocument()
 
 		expect(makeAlbum().pressings.map((pressing) => pressing.id)).toContain(id)
@@ -556,8 +551,6 @@ describe('a scan', () => {
 
 		const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 		expect(viewer).toHaveAttribute('data-slot', 'lightbox')
-
-		openTracks()
 
 		expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
@@ -924,8 +917,6 @@ describe('the search of the collection', () => {
 
 		fireEvent.click(row)
 
-		openTracks()
-
 		expect(await screen.findByRole('list', { name: 'Side A' })).toBeInTheDocument()
 
 		expect(fetchRelease).not.toHaveBeenCalled()
@@ -982,7 +973,6 @@ describe('the search of the collection', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /Kid A/ }))
 
-		fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
 		fireEvent.click(await screen.findByRole('link', { name: 'Office' }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

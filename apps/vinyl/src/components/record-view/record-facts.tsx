@@ -31,12 +31,10 @@ export type RecordFactsProps = {
 	> & { discs?: number; genres?: readonly string[] }
 	/** The folder of a record of the collection. */
 	folder?: ReactNode
-	/** The stars of a record of the collection. */
-	rating?: ReactNode
 }
 
 /** All known facts of a record or a pressing, in reading order. */
-export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
+export function RecordFacts({ record, folder }: RecordFactsProps) {
 	const { mediaCondition, sleeveCondition, releasedOn, genres } = record
 
 	const genreText = genres && (formatGenres(genres) || 'Unknown')
@@ -50,7 +48,6 @@ export function RecordFacts({ record, folder, rating }: RecordFactsProps) {
 		['Country', countryName(record.country)],
 		['Label', record.label],
 		['Genres', genreText],
-		['Rating', rating],
 		['Record', mediaCondition && GRADES[mediaCondition]],
 		['Sleeve', sleeveCondition && GRADES[sleeveCondition]],
 		['Number', record.catalogNumber],

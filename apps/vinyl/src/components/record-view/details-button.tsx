@@ -14,7 +14,8 @@ export type DetailsButtonProps = {
 
 /**
  * The button for the facts of the open record, in the corner of the viewer. They open in a dialog
- * over the viewer, so the record and its tracks stay as they are.
+ * over the viewer, so the record and its tracks stay as they are. On a phone the facts follow the
+ * tracks, so the button does not show.
  */
 export function DetailsButton({ children }: DetailsButtonProps) {
 	const [open, setOpen] = useState(false)
@@ -26,6 +27,7 @@ export function DetailsButton({ children }: DetailsButtonProps) {
 				aria-label="Record details"
 				aria-haspopup="dialog"
 				icon={Info}
+				className="not-lightbox-beside:hidden"
 				onClick={() => setOpen(true)}
 			/>
 

@@ -26,7 +26,7 @@ const ROOM = 68
 const CLOSE_LINE = 46
 
 /** Renders the open viewer, and gives its photo, its content, and its close button. */
-function renderViewer(asideHeight?: number, contentHeight = ROOM) {
+function renderViewer(asideHeight?: number, contentHeight = ROOM, open = true) {
 	renderUI(
 		<ReducedMotionContext value={createFixedStore(true)}>
 			<Lightbox
@@ -57,7 +57,7 @@ function renderViewer(asideHeight?: number, contentHeight = ROOM) {
 								</button>
 							</LightboxEdge>
 							{asideHeight !== undefined && (
-								<LightboxAside onClose={() => {}}>
+								<LightboxAside open={open} onClose={() => {}}>
 									<div style={{ overflowY: 'auto' }}>
 										<button type="button" style={{ height: asideHeight }}>
 											Tracks
@@ -206,43 +206,44 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 	})
 
 	// The second content is higher than its room, as a title of many lines is.
-	it.for([ROOM, 200])('centers a short aside with a content of %s px', async (contentHeight) => {
-		const { cover } = renderViewer(40, contentHeight)
+	it.for([ROOM, 200])(
+		'keeps the photo in its place with a content of %s px',
+		async (contentHeight) => {
+			const { cover } = renderViewer(40, contentHeight)
+
+			const { top, bottom } = await settle(cover)
+
+			if (beside) {
+				expect(top).toBeNear(height - bottom - ROOM, 2 * PIXEL)
+
+				return
+			}
+
+			// The place under the close button, for a short aside and for a long one.
+			const start = Math.min(76, Math.max(56, height * 0.07))
+
+			expect(top).toBeNear(start, PIXEL)
+
+			screen.getByText('Tracks').style.height = '2000px'
+
+			expect((await settle(cover)).top).toBeNear(start, PIXEL)
+
+			const list = present(screen.getByText('Tracks').parentElement, 'the list')
+
+			// The whole list is on the screen, so the reader can scroll to its end.
+			expect(list.getBoundingClientRect().bottom).toBeNear(height, PIXEL)
+		},
+	)
+
+	it('hides a closed aside only beside the photo', async () => {
+		const { cover } = renderViewer(40, ROOM, false)
 
 		const box = await settle(cover)
 
-		const end = beside
-			? box.bottom + ROOM
-			: screen.getByText('Tracks').getBoundingClientRect().bottom
+		expect(screen.getByText('Tracks').checkVisibility()).toBe(!beside)
 
-		expect(box.top).toBeNear(height - end, 2 * PIXEL)
-
-		if (beside) return
-
-		// The content can change while the aside shows.
-		screen.getByText('Title').style.height = '100px'
-
-		await expect
-			.poll(async () => {
-				const { top } = await settle(cover)
-
-				return top - (height - screen.getByText('Tracks').getBoundingClientRect().bottom)
-			})
-			.toBeNear(0, 2 * PIXEL)
-
-		screen.getByText('Title').style.height = `${contentHeight}px`
-
-		// A longer aside moves the photo up, and no further than to its place under the close button.
-		screen.getByText('Tracks').style.height = '2000px'
-
-		const top = Math.min(76, Math.max(56, height * 0.07))
-
-		await expect.poll(async () => (await settle(cover)).top).toBeNear(top, PIXEL)
-
-		const list = present(screen.getByText('Tracks').parentElement, 'the list')
-
-		// The whole list is on the screen, so the reader can scroll to its end.
-		expect(list.getBoundingClientRect().bottom).toBeNear(height, PIXEL)
+		// The photo does not make room for it.
+		if (beside) expect(box.left).toBeNear(width - box.left - box.width * 1.25, PIXEL)
 	})
 
 	it.for([undefined, 2000])(
@@ -291,12 +292,29 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 
 		expect(list.scrollHeight).toBe(2000)
 
-		// On a narrow screen, the longer list moves up first.
 		await expect
 			.poll(async () => (await settle(list)).bottom)
 			.toBeNear(beside ? height - CLOSE_LINE : height, PIXEL)
 
 		if (beside) expect(list.getBoundingClientRect().top).toBeNear(CLOSE_LINE, PIXEL)
+	})
+})
+
+describe('Lightbox details on a small phone (real browser)', () => {
+	beforeAll(() => page.viewport(375, 553))
+
+	it('makes the photo smaller for the aside, and keeps the width of the content', async () => {
+		const { cover, panel } = renderViewer(2000)
+
+		const box = await settle(cover)
+
+		expect(box.width).toBeLessThan((375 - 40) / 1.475)
+
+		expect(getSlot(document, 'lightbox-aside').clientHeight).toBeGreaterThanOrEqual(192)
+
+		expect(box.left).toBeNear(20, PIXEL)
+
+		expect(panel.getBoundingClientRect().width).toBeNear(335, PIXEL)
 	})
 })
 

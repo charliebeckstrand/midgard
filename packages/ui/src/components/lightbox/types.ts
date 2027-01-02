@@ -16,7 +16,8 @@ export type LightboxDetails = {
 	actions?: ReactNode
 	/**
 	 * The height of the content, as a CSS length. The viewer keeps it free under the photo,
-	 * and centers the photo and the content as one.
+	 * and centers the photo and the content as one. With a `LightboxAside` under the photo, the
+	 * photo is at the top instead.
 	 * @defaultValue `'4.25rem'`, the height of a title and a line of text.
 	 */
 	room?: string

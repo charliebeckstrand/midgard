@@ -27,6 +27,20 @@ it('has the light of the edge over the grooves, and the label over both', () => 
 	expect(label).toHaveClass('inset-[calc((100%-var(--disc-label))/2)]')
 })
 
+it('turns its label with the scroll of the tracks only in the sleeve', () => {
+	const picture = (sleeved: boolean) =>
+		draw({ label: '/kid-a.jpg', sleeved }).disc.querySelector('img')
+
+	const turn = [
+		'not-lightbox-beside:motion-safe:animate-label-turn',
+		'not-lightbox-beside:motion-safe:[animation-timeline:auto,--tracklist]',
+	]
+
+	expect(picture(true)?.closest('.rounded-full')).toHaveClass(...turn)
+
+	expect(picture(false)?.closest('.rounded-full')).not.toHaveClass(...turn)
+})
+
 it('is smaller for a smaller record, with a larger label', () => {
 	const measure = (name: string, format?: VinylDiscProps['format']) =>
 		Number.parseInt(draw({ format }).disc.style.getPropertyValue(name), 10)

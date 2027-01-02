@@ -37,7 +37,11 @@ function setup() {
 	const observers = stubResizeObserver()
 
 	const { result } = renderHook(() =>
-		useLightboxPose({ current: track }, () => [], { current: null }),
+		useLightboxPose(
+			{ current: track },
+			() => [],
+			() => [],
+		),
 	)
 
 	/** The scale that the photo paints, or `null` for no transform. */

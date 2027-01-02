@@ -4,13 +4,13 @@ import { k } from '../../recipes/kata/lightbox'
 import { clamp } from '../../utilities/clamp'
 import type { LightboxBox, LightboxFrame, LightboxView } from './lightbox-utilities'
 import {
+	followTransforms,
 	frameTransforms,
 	getOverlap,
 	mixFrames,
 	paintedFrame,
 	raisedFrame,
 	slotRadius,
-	viewTransform,
 } from './lightbox-utilities'
 
 /**
@@ -285,22 +285,22 @@ export function thumbnailFrame(
  * do not drift apart.
  *
  * The transform origin of the photo and of its slot must be the top left corner. That of
- * `edge` is the same corner of the photo.
+ * the edge is the same corner of the photo.
  *
- * @param edge - What is beside the photo, which moves and scales with it.
+ * @param followers - The edge and the content, which stay with the photo (see `followTransforms`).
  * @internal
  */
 export function fly(
 	{ slot, photo, clip, rest }: LightboxLayout,
 	from: LightboxFrame,
 	to: LightboxFrame,
-	edge?: HTMLElement | null,
+	followers: readonly (HTMLElement | null)[],
 ): AnimationPlaybackControls[] {
 	const at = (progress: number) => mixFrames(from, to, easeOut(progress))
 
-	const steps = Array.from({ length: FLIGHT_STEPS + 1 }, (_, step) =>
-		frameTransforms(at(step / FLIGHT_STEPS), clip, rest),
-	)
+	const frames = Array.from({ length: FLIGHT_STEPS + 1 }, (_, step) => at(step / FLIGHT_STEPS))
+
+	const steps = frames.map((sample) => frameTransforms(sample, clip, rest))
 
 	// The steps carry the curve of `motion.raise`, so the tween between them is straight.
 	const options = { duration: k.motion.raise.duration, ease: 'linear' } as const
@@ -311,9 +311,13 @@ export function fly(
 
 	const photoTween = animate(photo, { transform: steps.map((step) => step.photo) }, options)
 
-	if (!edge) return [slotTween, photoTween]
+	const follows = frames.map((sample) => followTransforms(frameView(sample, rest), rest.height))
 
-	const views = steps.map((_, step) => viewTransform(frameView(at(step / FLIGHT_STEPS), rest)))
+	const followTweens = followers.flatMap((element, part) =>
+		element
+			? [animate(element, { transform: follows.map((follow) => follow[part] ?? '') }, options)]
+			: [],
+	)
 
-	return [slotTween, photoTween, animate(edge, { transform: views }, options)]
+	return [slotTween, photoTween, ...followTweens]
 }

@@ -33,6 +33,17 @@ export function ReleaseViewer({
 	const { pressing, release } = choice
 	const { data, isError, failureCount, refetch } = release
 
+	const facts = pressing && (
+		<RecordFacts
+			record={{
+				...pressing,
+				color: splitNote(pressing).color,
+				discs: data?.discs,
+				genres: data?.genres,
+			}}
+		/>
+	)
+
 	const content = (
 		<RecordView
 			key={album.id}
@@ -60,6 +71,7 @@ export function ReleaseViewer({
 			}}
 			format={pressing?.format}
 			label={(data?.cover ?? album.cover)?.thumbnail}
+			facts={facts}
 			footer={
 				<AddRecord
 					albumId={album.id}
@@ -71,20 +83,7 @@ export function ReleaseViewer({
 		/>
 	)
 
-	const actions = (
-		<DetailsButton key={album.id}>
-			{pressing && (
-				<RecordFacts
-					record={{
-						...pressing,
-						color: splitNote(pressing).color,
-						discs: data?.discs,
-						genres: data?.genres,
-					}}
-				/>
-			)}
-		</DetailsButton>
-	)
+	const actions = <DetailsButton key={album.id}>{facts}</DetailsButton>
 
 	return (
 		<AlbumViewer

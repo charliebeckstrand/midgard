@@ -6,6 +6,8 @@ import type { RecordChange, VinylGrade, VinylRecord } from '../../types'
  * the reader clears gives `undefined`.
  */
 export type RecordValues = {
+	/** The stars, or `undefined` with none. */
+	rating?: number
 	mediaCondition?: VinylGrade
 	sleeveCondition?: VinylGrade
 	notes: string
@@ -13,11 +15,12 @@ export type RecordValues = {
 
 /** The values that the form starts with. */
 export function recordValues({
+	rating,
 	mediaCondition,
 	sleeveCondition,
 	notes,
 }: VinylRecord): RecordValues {
-	return { mediaCondition, sleeveCondition, notes: notes ?? '' }
+	return { rating: rating || undefined, mediaCondition, sleeveCondition, notes: notes ?? '' }
 }
 
 /**
@@ -31,7 +34,7 @@ export function recordChange(values: RecordValues, record: VinylRecord): RecordC
 
 	const names = Object.keys(values) as (keyof RecordValues)[]
 
-	const after = { ...values, notes: values.notes.trim() }
+	const after = { ...values, rating: values.rating ?? 0, notes: values.notes.trim() }
 
 	return Object.fromEntries(
 		names.filter((name) => values[name] !== before[name]).map((name) => [name, after[name]]),

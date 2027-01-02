@@ -6,20 +6,23 @@ import { cn } from 'ui/core'
 import type { VinylFormat } from '../../types'
 import { VinylDisc } from '../vinyl-disc'
 
-/** How much of the last record shows past the edge of the sleeve: of one alone, of several, and beside the tracks. */
+/**
+ * How much of the last record shows past the edge of the sleeve: with its tracks, which a phone
+ * always has, and with none beside the sleeve, of one alone and of several.
+ */
 const REACH = {
-	// One record comes out to meet the pointer.
-	alone: '[--reach:25%] hover:[--reach:37.5%]',
-	// Several are out already and stay there, so the one that the reader goes to does not move away.
-	several: '[--reach:37.5%]',
 	tracks: '[--reach:50%]',
+	// One record comes out to meet the pointer.
+	alone: 'lightbox-beside:[--reach:25%] lightbox-beside:hover:[--reach:37.5%]',
+	// Several are out already and stay there, so the one that the reader goes to does not move away.
+	several: 'lightbox-beside:[--reach:37.5%]',
 }
 
 /**
  * The record that has the keyboard focus comes out this far, or to the margin of the page. It
  * goes back in as its tracks come, in the time of the album that makes room for them.
  */
-const PULLED = 'focus-visible:[--out:min(75%,var(--edge-room))]'
+const PULLED = 'lightbox-beside:focus-visible:[--out:min(75%,var(--edge-room))]'
 
 /** The focus ring, on a box over the picture of the disc, which would cover the ring of the button. */
 const RING =
@@ -28,19 +31,41 @@ const RING =
 /** Props for {@link RecordDiscs}. */
 type RecordDiscsProps = {
 	count: number
-	/** The index of the record whose tracks show. The album then made room, so the records come out further. */
+	/** The index of the record whose tracks show beside the sleeve. The album then made room, so the records come out further. */
 	picked?: number
+	/** The index of the record whose tracks are in view on a phone, which has the tracks of each one. */
+	inView: number
+	/** Whether the tracks are beside the sleeve, where a press shows and hides them. On a phone, it goes to them. */
+	beside: boolean
 	onPick: (index: number, disc: HTMLElement) => void
 	format?: VinylFormat
 	/** The picture on the labels. */
 	label?: string
 }
 
+/** The dim of each record but one: on a phone that of the tracks in view, and beside the sleeve that of the tracks. */
+const DIM = {
+	outOfView: 'not-lightbox-beside:brightness-50',
+	// With no tracks, the bright record is the one under the pointer.
+	noTracks: 'lightbox-beside:group-hover/discs:not-hover:brightness-50',
+	notPicked:
+		'lightbox-beside:brightness-50 lightbox-beside:hover:brightness-75 lightbox-beside:focus-visible:brightness-75',
+}
+
 /**
  * The records of an album, which come out of its sleeve when the viewer opens. Each one is a
- * button that shows its tracks. The first record is on top, and the same part of each one shows.
+ * button that shows or goes to its tracks. The first record is on top, and the same part of each
+ * one shows.
  */
-export function RecordDiscs({ count, picked, onPick, format, label }: RecordDiscsProps) {
+export function RecordDiscs({
+	count,
+	picked,
+	inView,
+	beside,
+	onPick,
+	format,
+	label,
+}: RecordDiscsProps) {
 	// The records that come with the tracks slide out on their own. The sleeve lets out the others.
 	const [first] = useState(count)
 
@@ -58,20 +83,19 @@ export function RecordDiscs({ count, picked, onPick, format, label }: RecordDisc
 						key={index}
 						type="button"
 						aria-label={count > 1 ? `Tracks of record ${index + 1}` : 'Tracks'}
-						aria-expanded={isPicked}
+						aria-expanded={beside ? isPicked : undefined}
 						onClick={(event) => onPick(index, event.currentTarget)}
 						style={{ '--part': (index + 1) / count, zIndex: count - index } as CSSProperties}
 						className={cn(
 							'pointer-events-auto absolute start-0 top-[2.5cqh] size-[95cqh] cursor-pointer rounded-full',
 							// The sleeve hides the part that is not out.
 							'[--out:calc(var(--part)*var(--reach))] translate-x-[calc(var(--out)-100%)] transition-[translate,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-							picked === undefined ? [inSleeve, PULLED] : REACH.tracks,
+							REACH.tracks,
+							picked === undefined && [inSleeve, PULLED],
 							index >= first && 'starting:-translate-x-full',
 							RING,
-							// The record of the tracks is bright. With none, it is the one under the pointer.
-							picked === undefined
-								? 'group-hover/discs:not-hover:brightness-50'
-								: !isPicked && 'brightness-50 hover:brightness-75 focus-visible:brightness-75',
+							index !== inView && DIM.outOfView,
+							picked === undefined ? DIM.noTracks : !isPicked && DIM.notPicked,
 						)}
 					>
 						<VinylDisc sleeved format={format} label={label} className="size-full" />
