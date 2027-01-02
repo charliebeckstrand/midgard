@@ -23,8 +23,11 @@ name: Preview
 # picker, and serves only an app that has a tick at that time. Each app has one
 # concurrency group, and its newest job cancels the one before. Thus the last
 # job to start reads the newest ticks, and the order of two fast edits has no
-# effect. The job of a stop event serves nothing, so it only cancels. A tick
-# that comes some seconds after a stop event can lose to it.
+# effect. The job of a stop event serves nothing, so it only cancels.
+#
+# Two limits stay. A tick and a stop event some seconds apart can take effect in
+# the other order. When a person deletes the picker, a stop misses an app that
+# still builds, and that app stops when its time ends.
 #
 # The label tells a push whether to start the ticked apps again. It goes when the
 # time of the last live preview ends. An app that builds at that time puts it
@@ -38,39 +41,38 @@ name: Preview
 on:
   pull_request:
     types: [labeled, unlabeled, synchronize, closed]
-  # A checkbox of the picker edits the comment. zizmor flags `issue_comment` as
-  # a dangerous trigger, because the run has the token of `main`. Only a person
-  # with write access can edit a comment of the job token. The job of an app
-  # serves nothing for a fork, and the workflow uses no secret.
-  issue_comment: # zizmor: ignore[dangerous-triggers]
-    types: [edited]
+  # `preview-tick.yml` sends this for a checkbox of the picker. `apps` holds the
+  # apps whose tick changed, with a space between them.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The number of the pull request
+        required: true
+        type: string
+      apps:
+        description: The apps to examine, such as `docs vinyl`
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
   plan:
-    # An edit that the job token makes starts no run, so the picker that this
-    # job writes does not start the workflow again. A close needs no label,
-    # because the label can be gone while an app builds.
+    # A close needs no label, because the label can be gone while an app builds.
     if: >-
-      (github.event_name == 'pull_request'
-        && github.event.pull_request.head.repo.full_name == github.repository
+      github.event_name == 'workflow_dispatch'
+      || (github.event.pull_request.head.repo.full_name == github.repository
         && (github.event.action == 'closed'
           || github.event.label.name == 'preview'
-          || (github.event.action != 'labeled' && github.event.action != 'unlabeled'
+          || (github.event.action == 'synchronize'
             && contains(github.event.pull_request.labels.*.name, 'preview'))))
-      || (github.event_name == 'issue_comment'
-        && github.event.issue.pull_request
-        && github.event.issue.state == 'open'
-        && github.event.comment.user.login == 'github-actions[bot]'
-        && startsWith(github.event.comment.body, '<!-- preview -->'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Two labels in a row must not write two pickers. GitHub keeps only the
     # newest job that waits in a group. That is correct for the events of a pull
-    # request, because each one examines all the ticked apps. An edit examines
-    # only the apps that it changes, so each edit gets a group of its own.
+    # request, because each one examines all the ticked apps. A dispatch
+    # examines only the apps that it names, so each one gets a group of its own.
     concurrency:
       group: preview-plan-${{ github.event.pull_request.number || github.run_id }}
       cancel-in-progress: false
@@ -82,7 +84,7 @@ jobs:
       apps: ${{ steps.apps.outputs.apps }}
     env:
       GH_TOKEN: ${{ github.token }}
-      PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
     steps:
       - if: github.event.action == 'labeled'
         uses: actions/checkout@v7
@@ -92,7 +94,6 @@ jobs:
           persist-credentials: false
 
       - id: find
-        if: github.event_name == 'pull_request'
         shell: bash
         run: |
           id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
@@ -135,31 +136,23 @@ jobs:
           id=$(gh api "${target[@]}" --raw-field "body=$body" --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
 
-      # The apps to examine: for an edit, each app whose tick changed, and for
-      # each other event, each ticked app. A stop also takes each app with a live
-      # comment, because a person can delete the picker. A new tick puts the label
-      # back, because the label goes when the last preview ends.
+      # The apps to examine: the apps that a dispatch names, or else each ticked
+      # app. A stop also takes each app with a live comment, because a person can
+      # delete the picker.
       - id: apps
         shell: bash
         env:
-          EVENT: ${{ github.event_name }}
+          NAMED: ${{ inputs.apps }}
           STOP: ${{ github.event.action == 'unlabeled' || github.event.action == 'closed' }}
-          ID: ${{ github.event.comment.id || steps.picker.outputs.id || steps.find.outputs.id }}
-          BEFORE: ${{ github.event.changes.body.from }}
-          AFTER: ${{ github.event.comment.body }}
+          ID: ${{ steps.picker.outputs.id || steps.find.outputs.id }}
         run: |
-          ticks() { tr -d '\r' <<<"$1" | sed -nE 's/^- \[[xX]\] ([a-z0-9-]+).*/\1/p' | sort -u; }
-
-          if [ "$EVENT" = issue_comment ]; then
-            apps=$(comm -3 <(ticks "$BEFORE") <(ticks "$AFTER") | tr -d '\t')
-            if [ -n "$(comm -13 <(ticks "$BEFORE") <(ticks "$AFTER"))" ]; then
-              gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --raw-field 'labels[]=preview' --silent
-            fi
+          if [ -n "$NAMED" ]; then
+            apps=$(tr ' ' '\n' <<<"$NAMED")
           else
             apps=''
             if [ -n "$ID" ]; then
               body=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$ID" --jq .body)
-              apps=$(ticks "$body")
+              apps=$(tr -d '\r' <<<"$body" | sed -nE 's/^- \[[xX]\] ([a-z0-9-]+).*/\1/p')
             fi
             if [ "$STOP" = true ]; then
               live=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
@@ -180,7 +173,7 @@ jobs:
     # The build, 60 minutes of preview, and a margin.
     timeout-minutes: 90
     concurrency:
-      group: preview-${{ github.event.pull_request.number || github.event.issue.number }}-${{ matrix.app }}
+      group: preview-${{ github.event.pull_request.number || inputs.pr }}-${{ matrix.app }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -197,7 +190,7 @@ jobs:
       # Nothing listens on this port, so each call to the gateway fails at
       # once, and no request reaches production.
       BIFROST_URL: http://127.0.0.1:9
-      PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
       MINUTES: 60
     steps:
       # The commit to serve, or nothing when the app must stop. A pull request
@@ -331,11 +324,13 @@ jobs:
       # The label goes when the time of the last live preview ends, so a later
       # push starts none. Each job marks its own comment first. Thus, when two
       # jobs end together, the last one finds no live comment. When each app
-      # fails, the label stays, and a push tries again. A removal with the job
-      # token starts no run.
+      # fails, the label stays, and a push tries again. An app that goes live can
+      # put back a label that a person removed, before the stop cancels it. Thus
+      # the job of that stop does this step too. A removal with the job token
+      # starts no run.
       - id: label
         name: Remove the label
-        if: steps.head.outputs.sha
+        if: steps.head.outputs.sha || github.event.action == 'unlabeled'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

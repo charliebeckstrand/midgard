@@ -116,8 +116,9 @@ It writes one comment, the picker, with a checkbox for each app.
 A tick starts an app and the removal of a tick stops it, with no effect on the other apps.
 A push to the pull request starts each ticked app again on the new commit.
 The removal of the label, or the close of the pull request, stops each app.
-A checkbox starts an `issue_comment` run, which reads the workflow file from `main`.
-`preview-workflow-boundary.test.ts` runs the shell of the picker and of the selection as `preview.yml` holds it.
+A checkbox starts the `Preview tick` workflow (`preview-tick.yml`), an `issue_comment` run that reads its file from `main`.
+It checks out no code, and starts `Preview` with a `workflow_dispatch` for each app whose tick changed.
+`preview-workflow-boundary.test.ts` runs the shell of the two workflows as the files hold it.
 A pull request from a fork gets no preview.
 
 The `Workflow lint` workflow (`workflow-lint.yml`) runs actionlint and zizmor when a pull request changes a file in `.github/`, and a merge does not require it.

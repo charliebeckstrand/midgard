@@ -6,16 +6,18 @@ import { describe, expect, it, vi } from 'vitest'
 import { workspaceRoot } from './roots'
 
 // The `Preview` workflow selects its apps from the picker, a comment with one
-// checkbox for each app. A GitHub run on a checkbox reads the workflow file
+// checkbox for each app. The `Preview tick` run of a checkbox reads its file
 // from `main`, so no run of a pull request examines that path before it merges.
 // These cases run the shell of each step, as the workflow file holds it, with a
 // `gh` that gives fixed answers.
 
 const workflow = readFileSync(join(workspaceRoot, '.github/workflows/preview.yml'), 'utf8')
 
-/** The shell of the step of the workflow with `id`. */
+const tickWorkflow = readFileSync(join(workspaceRoot, '.github/workflows/preview-tick.yml'), 'utf8')
+
+/** The shell of the step with `id`, which one of the two workflows holds. */
 function shell(id: string): string {
-	const block = workflow.match(
+	const block = (workflow + tickWorkflow).match(
 		new RegExp(`^ {6}- id: ${id}\\n(?: {8}.*\\n)*? {8}run: \\|\\n((?: {10}.*\\n|\\n)+)`, 'm'),
 	)
 
@@ -58,7 +60,7 @@ function step(
 				--paginate | --silent) ;;
 				--jq) filter=$2; shift ;;
 				--method) method=$2; shift ;;
-				--raw-field) field=$2; method=\${method:-POST}; shift ;;
+				--raw-field) field+="\${field:+ }$2"; method=\${method:-POST}; shift ;;
 				*) path=\${1#repos/owner/repo/} ;;
 			esac
 			shift
@@ -202,33 +204,14 @@ describe('the picker of the Preview workflow', () => {
 })
 
 describe('the apps that the Preview workflow examines', () => {
-	const edit = (before: string, after: string) =>
-		step('apps', { env: { EVENT: 'issue_comment', ID: '5', BEFORE: before, AFTER: after } })
+	it('takes the apps that a dispatch names', () => {
+		const { output } = step('apps', { env: { NAMED: 'docs vinyl', STOP: 'false', ID: '5' } })
 
-	it('takes the app of a new tick, and puts the label back', () => {
-		const { output, writes } = edit(picker('docs'), picker('docs', 'places'))
-
-		expect(output).toBe('picker=5\napps=["places"]\n')
-
-		expect(writes).toEqual([{ method: 'POST', path: 'issues/1/labels', field: 'labels[]=preview' }])
-	})
-
-	it('takes the app of a removed tick, and writes no label', () => {
-		const { output, writes } = edit(picker('docs', 'vinyl'), picker('docs'))
-
-		expect(output).toBe('picker=5\napps=["vinyl"]\n')
-
-		expect(writes).toEqual([])
-	})
-
-	it('takes no app when an edit changes only the line endings', () => {
-		const { output } = edit(picker('docs'), picker('docs').replaceAll('\n', '\r\n'))
-
-		expect(output).toBe('picker=5\napps=[]\n')
+		expect(output).toBe('picker=5\napps=["docs","vinyl"]\n')
 	})
 
 	const event = (env: Record<string, string>, answers: Record<string, unknown> = {}) =>
-		step('apps', { env: { EVENT: 'pull_request', STOP: 'false', ...env }, answers })
+		step('apps', { env: { NAMED: '', STOP: 'false', ...env }, answers })
 
 	it('takes each ticked app for a push', () => {
 		const answers = { 'issues/comments/5': { body: picker('docs', 'vinyl') } }
@@ -330,23 +313,47 @@ describe('the job of an app of the Preview workflow', () => {
 	})
 })
 
-// The `if` of the plan is the only check of who wrote the picker of an edit.
-// Without it, any person could start a build with a comment of their own.
-it('reads an edit only of a picker that the job token wrote, on an open pull request', () => {
-	const condition = workflow.match(/^ {2}plan:\n(?: {4}#.*\n)* {4}if: >-\n((?: {6}.*\n)+)/m)?.[1]
+describe('the Preview tick workflow', () => {
+	const edit = (before: string, after: string) =>
+		step('tick', { env: { MAIN: 'main', BEFORE: before, AFTER: after } })
 
-	const edit = condition?.split("github.event_name == 'issue_comment'")[1]
+	const dispatch = (apps: string) => ({
+		method: 'POST',
+		path: 'actions/workflows/preview.yml/dispatches',
+		field: `ref=main inputs[pr]=1 inputs[apps]=${apps}`,
+	})
 
-	for (const guard of [
-		'&& github.event.issue.pull_request\n',
-		"&& github.event.issue.state == 'open'\n",
-		"&& github.event.comment.user.login == 'github-actions[bot]'\n",
-		"&& startsWith(github.event.comment.body, '<!-- preview -->'))\n",
-	]) {
-		expect(edit).toContain(guard)
-	}
+	it('puts the label back and starts the apps of a new tick', () => {
+		expect(edit(picker('docs'), picker('docs', 'places', 'vinyl')).writes).toEqual([
+			{ method: 'POST', path: 'issues/1/labels', field: 'labels[]=preview' },
+			dispatch('places vinyl'),
+		])
+	})
 
-	expect(edit).not.toContain('||')
+	it('examines the app of a removed tick, and writes no label', () => {
+		expect(edit(picker('docs', 'vinyl'), picker('docs')).writes).toEqual([dispatch('vinyl')])
+	})
+
+	it('starts nothing when an edit changes only the line endings', () => {
+		const { status, writes } = edit(picker('docs'), picker('docs').replaceAll('\n', '\r\n'))
+
+		expect(status).toBe(0)
+
+		expect(writes).toEqual([])
+	})
+
+	// The run has the token of `main`. The `if` is its only check of who wrote the
+	// comment: without it, any person could start a build with their own comment.
+	it('reads only a picker that the job token wrote, and checks out no code', () => {
+		expect(tickWorkflow).toContain(`    if: >-
+      github.event.issue.pull_request
+      && github.event.issue.state == 'open'
+      && github.event.comment.user.login == 'github-actions[bot]'
+      && startsWith(github.event.comment.body, '<!-- preview -->')
+    runs-on`)
+
+		expect(tickWorkflow).not.toContain('uses:')
+	})
 })
 
 // The label can be gone while an app builds, so a close needs none. The job of a
@@ -354,6 +361,10 @@ it('reads an edit only of a picker that the job token wrote, on an open pull req
 it('stops the previews on a close with no label, and on the removal of the label', () => {
 	expect(workflow).toContain(
 		"        && (github.event.action == 'closed'\n          || github.event.label.name == 'preview'\n",
+	)
+
+	expect(workflow).toContain(
+		"        if: steps.head.outputs.sha || github.event.action == 'unlabeled'\n",
 	)
 
 	expect(workflow).toContain(
