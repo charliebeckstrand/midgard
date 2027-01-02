@@ -100,6 +100,8 @@ export const size = {
 		icon: 'density-size-[5.5,6.5,7.5,8.5,9.5]',
 		/** The height of a bare icon button, as the floor of a row that can hold one. */
 		row: 'density-min-h-[5.5,6.5,7.5,8.5,9.5]',
+		/** The height of a bare icon button, as the height of a row in line with one. */
+		line: 'density-h-[5.5,6.5,7.5,8.5,9.5]',
 		/**
 		 * The height of a bare icon button as `--grid-row-control`. A windowed grid
 		 * with a detail expander adds the cell padding to it, to give the height of

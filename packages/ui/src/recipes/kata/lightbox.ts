@@ -279,14 +279,15 @@ export const k = defineKata(
 						},
 					},
 					/**
-					 * The buttons for the photo, in the line of the close button. `--close-start` is from
-					 * the end of the screen to the icon of that button, and one gap of the row comes after it.
+					 * The buttons for the photo, in the line of the close button and one gap of the row
+					 * before its icon.
 					 */
 					actions: [
 						flex.row,
 						dan.gap.scale.lg,
-						'[--close-start:2.5625rem]',
-						'pointer-events-none absolute end-[calc(var(--close-start)_+_1rem)] top-[max(--spacing(4),env(safe-area-inset-top))] h-7.5 *:pointer-events-auto',
+						dan.size.button.line,
+						dan.space.lightbox.actions,
+						'pointer-events-none absolute end-(--actions-end) top-[max(--spacing(4),env(safe-area-inset-top))] *:pointer-events-auto',
 					],
 					/**
 					 * Beside the photo, the aside has the height of the screen, with its content in the
