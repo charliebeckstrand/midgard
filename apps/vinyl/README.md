@@ -249,7 +249,7 @@ When a position names no side, such as `1`, the album shows one record with all 
 The sleeve shows one record while the tracks load, and the others come out when they are there.
 On a wide or a short screen, a record with the keyboard focus comes 75% out, or to the margin of the page.
 When its tracks show, it goes back to its place with the others, in the time of the album that moves.
-The list has a heading for each side.
+The list has a heading for each side, and on a phone also one for the details, each with the same space above and below it.
 Beside the cover, it is in the middle of the height of the screen, with the line of the close button clear above it and the same space clear below it.
 It scrolls only when it does not fit, and it then fades at each edge with more tracks past it.
 It scrolls on its own, so a swipe in the list does not close the viewer.

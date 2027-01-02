@@ -149,14 +149,14 @@ function paintedOpacity(element: HTMLElement): number {
  * flight fades the photo in.
  *
  * Each move writes only `transform` and `opacity`, a flight also the radius of
- * its clip, and a swipe to close or a return also `--edge-tuck`. Under reduced
- * motion, a zoom, a lift, and a restore land at once.
+ * its clip, and a swipe to close or a return also `--tuck`. Under reduced
+ * motion, a zoom, a lift, and a restore land at once, and the content fades with no move.
  *
  * @param trackRef - The track of the stage. The photo in its center slot moves.
  * @param dimmed - The scrim and the controls, which a swipe to close fades.
  * @param followers - The layer of what is beside the photo (see `LightboxEdge`), and the content
  * under it. They move with the photo in a flight and in a swipe to close (see `followTransforms`).
- * The edge also goes behind the photo, as far as the swipe travels (`--edge-tuck`).
+ * The travel of the swipe also puts the edge behind the photo and fades the content (`--tuck`).
  * @internal
  */
 export function useLightboxPose(
@@ -206,9 +206,9 @@ export function useLightboxPose(
 		}
 	}
 
-	// Puts the edge behind the photo, from 0 for out to 1 for hidden.
+	// Puts the followers away, from 0 for all of them in view to 1 for none.
 	const tuck = (share: number) => {
-		followers()[0]?.style.setProperty('--edge-tuck', String(share))
+		for (const element of followers()) element?.style.setProperty('--tuck', String(share))
 	}
 
 	// Takes the styles of a move off, except the styles in `keep`. A photo that

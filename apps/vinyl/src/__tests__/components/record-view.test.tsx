@@ -76,6 +76,7 @@ describe('on a phone', () => {
 		expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
 			'Record 1 of 2',
 			'Record 2 of 2',
+			'Details',
 		])
 
 		expect(
@@ -159,7 +160,7 @@ describe('on a phone', () => {
 		press('Tracks of record 2')
 
 		// The space keeps the heading of the side clear of the fade.
-		expect(tracks?.parentElement?.scrollTop).toBe(436)
+		expect(tracks?.parentElement?.scrollTop).toBe(424)
 
 		for (const disc of getDiscs()) expect(disc).not.toHaveAttribute('aria-expanded')
 	})

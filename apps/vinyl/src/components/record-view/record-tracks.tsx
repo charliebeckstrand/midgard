@@ -1,6 +1,7 @@
-import { Text } from 'ui/text'
+import { cn } from 'ui/core'
 import { longestLength } from '../../utilities/pressing-text'
 import type { RecordSide } from '../../utilities/record-sides'
+import { SECTION, SectionHeading } from './section-heading'
 import { TrackRow } from './track-row'
 
 /**
@@ -14,13 +15,9 @@ export function RecordTracks({ sides }: { sides: readonly RecordSide[] }) {
 	return sides.map(({ name, tracks }) => (
 		<div
 			key={name ?? ''}
-			className="not-first:pt-4 motion-safe:animate-tracks-in lightbox-beside:[--slide-x:1rem]"
+			className={cn(SECTION, 'motion-safe:animate-tracks-in lightbox-beside:[--slide-x:1rem]')}
 		>
-			{name && (
-				<Text as="h4" size="md" tone="muted" className="pb-1.5 font-medium">
-					Side {name}
-				</Text>
-			)}
+			{name && <SectionHeading as="h4">Side {name}</SectionHeading>}
 
 			<ol aria-label={name ? `Side ${name}` : 'Tracks'}>
 				{tracks.map((track) => (
