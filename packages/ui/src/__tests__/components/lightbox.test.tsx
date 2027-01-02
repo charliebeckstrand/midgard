@@ -1857,7 +1857,14 @@ describe('Lightbox with details', () => {
 
 		expect(onIndexChange).not.toHaveBeenCalled()
 
-		rerender(viewer('Title'))
+		// A closed aside stays in the page, because under the photo it always shows.
+		rerender(
+			viewer(
+				<LightboxAside open={false} onClose={onClose}>
+					Tracks
+				</LightboxAside>,
+			),
+		)
 
 		fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
 

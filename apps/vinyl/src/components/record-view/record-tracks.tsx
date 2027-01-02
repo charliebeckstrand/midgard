@@ -6,7 +6,7 @@ import { TrackRow } from './track-row'
 /**
  * The tracks of one record in playing order, side by side with the same space for each length.
  * They fade in. Beside the sleeve they also slide in from the end, which is the way that the
- * album moves. On a phone the album moves up or down, and takes them with it.
+ * album moves.
  */
 export function RecordTracks({ sides }: { sides: readonly RecordSide[] }) {
 	const longest = longestLength(sides.flatMap(({ tracks }) => tracks))

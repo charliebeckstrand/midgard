@@ -198,19 +198,27 @@ After a scan that matches one album, an add goes back to the camera for the next
 The title and the artist are under the cover.
 The buttons of the record are beside the close button.
 The records of the album come out at the edge of the cover while it opens (`src/components/record-view/record-discs.tsx`).
-A quarter of one record shows, and half of it beside its tracks.
+
+On a phone, the album opens as one page.
+The cover flies to the top of the screen, and half of the last record shows.
+The tracks of all records are under the artist, and the facts follow them.
+Only this part scrolls, so the cover and the title stay in view.
+The record whose tracks are at the top of the list is bright, and a press on a record goes to its tracks (`src/components/record-view/use-disc-in-view.ts`).
+The picture on the label makes one turn over the whole scroll, which is a scroll timeline in `app/globals.css`.
+On a low screen the cover is smaller, so that the tracks have room.
+
+On a wide or a short screen, a quarter of one record shows, and half of it beside its tracks.
 Under the pointer or with the focus, it comes out halfway between the two.
 Several records are out that far from the start, each with the same part in view, and they stay still under the pointer.
 Only the light tells which one a press picks, because a record that moves takes the next one away from the pointer.
-A press on a record shows its tracks, and the album moves to make room for them: to one side on a wide or a short screen, and up on a phone.
-On a phone, the album and a short list of tracks are in the middle of the screen as one group.
-A longer list moves the album to the top.
+A press on a record shows its tracks, and the album moves to one side to make room for them.
 A second press puts the record back, and so does Escape.
-The button "Record details" opens a dialog with all the facts (`src/components/record-view/details-dialog.tsx`), and the tracks stay as they are behind it.
+The button "Record details" opens a dialog with all the facts (`src/components/record-view/details-button.tsx`), and the tracks stay as they are behind it.
+
 The menu of the owner edits, moves, or removes the record.
-A press on a star of the row "Rating" starts a save at once.
+The form is a dialog (`src/components/edit-dialog`) with the album as its title, and it has the rating, the two conditions, and the notes.
+The last three are the fields that Discogs gives each collection.
 Discogs rates the release and not the copy, so two copies of a pressing have one rating.
-The form is a dialog (`src/components/edit-dialog`) with the album as its title, and it has only the two conditions and the notes, which are the three fields that Discogs gives each collection.
 It sends only the fields that the user changed since the form opened.
 Discogs has no request that clears a condition, so the form can change a saved one but not clear it.
 After a failed save, an open collection reads its list again, because Discogs can write some fields before the failure.
@@ -238,7 +246,7 @@ Other pressings of the same master can use that read, but they do not extend the
 Two sides are on each record, so `C1` is on the second one.
 When a position names no side, such as `1`, the album shows one record with all its tracks, because a wrong split is worse than none.
 The sleeve shows one record while the tracks load, and the others come out when they are there.
-A record with the keyboard focus comes 75% out, or to the margin of the page.
+On a wide or a short screen, a record with the keyboard focus comes 75% out, or to the margin of the page.
 When its tracks show, it goes back to its place with the others, in the time of the album that moves.
 The list has a heading for each side.
 Beside the cover, it is in the middle of the height of the screen, with the line of the close button clear above it and the same space clear below it.

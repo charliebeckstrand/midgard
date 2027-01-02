@@ -12,8 +12,6 @@ import { folderKeys } from '../../queries/folders-queries'
 import { recordKeys } from '../../queries/records-queries'
 import type { Album, Release, VinylRecord } from '../../types'
 import { FOLDERS, makeAlbum, makeCover, makePressing, makeRecord, makeRelease } from '../fixtures'
-import { openDetails } from '../open-details'
-import { openTracks } from '../open-tracks'
 
 vi.mock('next/navigation', () => ({
 	usePathname: () => window.location.pathname,
@@ -163,12 +161,9 @@ it('tells nothing of an album that the collection does not have', () => {
 
 it('keeps the pressing and add controls outside the scrolling tracks', async () => {
 	setup()
-	openTracks()
 	const track = await screen.findByText('Bodysnatchers')
-	const body = screen.getByRole('heading', { name: 'Tracks' }).parentElement
-	expect(body).toContainElement(track)
-
-	expect(body).toHaveClass('overflow-y-auto')
+	const body = track.closest('.overflow-y-auto')
+	expect(body).toBeInTheDocument()
 
 	expect(body).not.toContainElement(screen.getByRole('combobox', { name: 'Pressing' }))
 
@@ -182,16 +177,10 @@ function readFacts() {
 		.map((term) => [term.textContent, term.nextElementSibling?.textContent])
 }
 
-it('shows the facts in a dialog, and keeps the tracks', async () => {
+it('shows the facts after the tracks', async () => {
 	setup()
 
-	openTracks()
-
-	await screen.findByText('Bodysnatchers')
-
-	expect(readFacts()).toEqual([])
-
-	await openDetails()
+	const track = await screen.findByText('Bodysnatchers')
 
 	expect(readFacts()).toEqual([
 		['Released', 'Jan 1, 2008'],
@@ -202,7 +191,9 @@ it('shows the facts in a dialog, and keeps the tracks', async () => {
 		['Format', '12-inch'],
 	])
 
-	expect(screen.getByText('Bodysnatchers')).toBeInTheDocument()
+	const [term] = screen.getAllByRole('term')
+
+	expect(term && track.compareDocumentPosition(term)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 })
 
 /** Gives the window the width of a desktop. */
@@ -223,7 +214,6 @@ it('keeps the credit, list and pressing in place when genres load', async () => 
 	setup()
 	const field = screen.getByRole('combobox', { name: 'Pressing' })
 	const credit = screen.getByRole('heading', { name: 'In Rainbows' })
-	openTracks()
 	const list = screen.getByRole('heading', { name: 'Tracks' }).parentElement
 	await finish()
 	expect(list).toContainElement(await screen.findByText('Bodysnatchers'))
@@ -231,16 +221,13 @@ it('keeps the credit, list and pressing in place when genres load', async () => 
 	expect(field).toBeInTheDocument()
 
 	expect(credit).toBeInTheDocument()
-	fireEvent.click(getAdd('Record details'))
-	expect(await screen.findByText('Alternative Rock, Art Rock')).toBeInTheDocument()
+	expect(screen.getByText('Alternative Rock, Art Rock')).toBeInTheDocument()
 })
 
 it('tells on a phone that the catalog has no genres', async () => {
 	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ genres: [] }))
 
 	setup(makeAlbum({ pressings: [makePressing({ note: undefined })] }))
-
-	fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
 
 	await waitFor(() => expect(readFacts()).toContainEqual(['Genres', 'Unknown']))
 })
@@ -249,8 +236,6 @@ it('tells that the catalog has no tracks for an album', async () => {
 	vi.mocked(fetchRelease).mockResolvedValue(makeRelease({ tracks: [] }))
 
 	setup()
-
-	openTracks()
 
 	expect(await screen.findByText('No tracks listed.')).toBeInTheDocument()
 
@@ -311,10 +296,10 @@ it('shows a change after a switch to a pressing with the same name', async () =>
 	expect(field.textContent).toBe('United States, 2008 · 31 owners')
 })
 
-it('names the color of the vinyl', () => {
+it('names the color of the vinyl', async () => {
 	setup(makeAlbum({ pressings: [makePressing({ note: 'transparent red' })] }))
 
-	fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
+	await screen.findByText('Bodysnatchers')
 
 	expect(readFacts()).toContainEqual(['Color', 'Transparent red'])
 })
@@ -348,8 +333,6 @@ it('keeps a pressing that the full list leaves out', async () => {
 it('keeps the choice for an album with one pressing', async () => {
 	setup()
 
-	openTracks()
-
 	const field = screen.getByRole('combobox', { name: 'Pressing' })
 
 	await waitFor(() => expect(fetchAlbum).toHaveBeenCalledOnce())
@@ -363,8 +346,6 @@ it('keeps the choice for an album with one pressing', async () => {
 
 it('reads only the release and shows no loader for other pressings when it has no master', async () => {
 	setup(makeAlbum({ id: 'r42', pressings: [makePressing({ id: '42' })] }))
-
-	openTracks()
 
 	await screen.findByText('Bodysnatchers')
 
@@ -533,8 +514,6 @@ it('has the loader also after the pressing fails, while the others load', async 
 
 	setup()
 
-	openTracks()
-
 	await screen.findByText("Couldn't load the tracks.")
 
 	fireEvent.click(screen.getByRole('combobox', { name: 'Pressing' }))
@@ -549,8 +528,6 @@ it('reads the tracks of the pressing again on Retry', async () => {
 
 	setup()
 
-	openTracks()
-
 	fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
 
 	expect(await screen.findByText('15 Step')).toBeInTheDocument()
@@ -562,8 +539,6 @@ it('has no loader in the list after the pressing fails', async () => {
 	vi.mocked(fetchRelease).mockRejectedValue(new RequestError('No such record.', 404))
 
 	setup()
-
-	openTracks()
 
 	await screen.findByText("Couldn't load the tracks.")
 
@@ -583,8 +558,6 @@ it.each([
 	const answer = holdRelease()
 
 	setup(makeAlbum({ pressings: [makePressing({ catalogNumber: undefined })] }))
-
-	openTracks()
 
 	const field = screen.getByRole('combobox', { name: 'Pressing' })
 
@@ -655,7 +628,6 @@ it('shows the cover of the release, and that of the album until it loads', async
 it('keeps the same viewer and tracks after a press on the cover', async () => {
 	setup(makeAlbum({ cover: makeCover('album') }))
 
-	openTracks()
 	const viewer = screen.getByRole('dialog', { name: 'In Rainbows' })
 	const cover = within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })
 	const track = await within(viewer).findByText('15 Step')
@@ -674,8 +646,6 @@ it('tells that the catalog is busy', async () => {
 	vi.mocked(fetchRelease).mockRejectedValue(new Error('busy'))
 
 	setup()
-
-	openTracks()
 
 	expect(await screen.findByText('Discogs is busy. Trying again.')).toBeInTheDocument()
 })
@@ -800,8 +770,6 @@ it('reads the list before an add when the page does not have it yet', async () =
 	)
 
 	setup(makeAlbum(), null)
-
-	openTracks()
 
 	await screen.findByText('Bodysnatchers')
 

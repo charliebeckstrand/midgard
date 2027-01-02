@@ -1,5 +1,6 @@
 import { Field, Label } from 'ui/fieldset'
 import { Listbox, ListboxLabel, ListboxOption } from 'ui/listbox'
+import { Rating } from 'ui/rating'
 import { Columns, ColumnsItem } from 'ui/structure/columns'
 import { Textarea } from 'ui/textarea'
 import type { VinylGrade, VinylRecord } from '../../types'
@@ -42,10 +43,19 @@ function GradeField({ name, label, record }: GradeFieldProps) {
 	)
 }
 
-/** The fields about the copy that the user owns. */
+/** The rating of the user, and the fields about the copy that the user owns. */
 export function CopyFields({ record }: { record: VinylRecord }) {
 	return (
 		<Columns columns={2} gap="xl" align="start">
+			<ColumnsItem span="full">
+				<Field name="rating">
+					<Label as="span">Rating</Label>
+
+					{/* The target of a star is wider than the star. This puts the first star in line with the fields. */}
+					<Rating className="-ms-0.5 pointer-coarse:-ms-3" />
+				</Field>
+			</ColumnsItem>
+
 			<GradeField name="mediaCondition" label="Record condition" record={record} />
 
 			<GradeField name="sleeveCondition" label="Sleeve condition" record={record} />

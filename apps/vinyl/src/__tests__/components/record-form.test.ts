@@ -29,3 +29,9 @@ it('leaves out notes that the user did not change, also with a space at the end'
 it('clears the notes with an empty text', () => {
 	expect(change({ notes: ' ' })).toEqual({ notes: '' })
 })
+
+it('has no change of the rating for a record with none', () => {
+	const unrated = makeRecord({ rating: 0 })
+
+	expect(recordChange(recordValues(unrated), unrated)).toEqual({})
+})

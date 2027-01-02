@@ -59,12 +59,13 @@ it('has the record as its title, with no cover', () => {
 	expect(screen.getByRole('dialog').querySelector('img')).toBeNull()
 })
 
-it('shows the fields of the copy at once, and none of the album', () => {
+it('shows the rating and the fields of the copy at once, and none of the album', () => {
 	setup()
 
-	const labels = [...screen.getByRole('dialog').querySelectorAll('label')]
+	const labels = [...screen.getByRole('dialog').querySelectorAll('[data-slot=label]')]
 
 	expect(labels.map(({ textContent }) => textContent)).toEqual([
+		'Rating',
 		'Record condition',
 		'Sleeve condition',
 		'Your notes',
@@ -93,6 +94,24 @@ it('saves only the changed fields', async () => {
 	await waitFor(() => expect(onClose).toHaveBeenCalledOnce())
 
 	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(record, { notes: 'Signed' })
+})
+
+it.each([
+	{ press: /^2 /, rating: 2 },
+	// A press on the present score clears it, and Discogs takes 0 for none.
+	{ press: /^4 /, rating: 0 },
+])('saves a rating of $rating', async ({ press, rating }) => {
+	const { dialog } = setup()
+
+	const stars = within(dialog.getByRole('radiogroup', { name: 'Rating' }))
+
+	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /)
+
+	fireEvent.click(stars.getByRole('radio', { name: press }))
+
+	await save()
+
+	expect(saveRecord).toHaveBeenCalledExactlyOnceWith(record, { rating })
 })
 
 it('keeps the entry and shows the error of a save that fails', async () => {

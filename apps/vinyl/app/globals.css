@@ -114,8 +114,9 @@
 
 /*
  * The tracks in the aside of the album viewer (`src/components/record-view`) come in with the
- * move that makes room for them. `--slide-x` is how far they start to the side of their place.
- * It has the direction of that move, so the tracks do not move at an angle.
+ * sleeve, or beside it with the move that makes room for them. `--slide-x` is how far they start
+ * to the side of their place. It has the direction of that move, so the tracks do not move at an
+ * angle.
  */
 @theme {
 	--animate-tracks-in: tracks-in 420ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
@@ -124,6 +125,32 @@
 		from {
 			opacity: 0;
 			translate: var(--slide-x, 0) 0;
+		}
+	}
+}
+
+/*
+ * The label of a record on a phone (`src/components/vinyl-disc`). It rolls as the record comes out
+ * of its sleeve, and then makes one turn over the scroll of the tracks (`--tracklist`), which are
+ * in another layer of the viewer. With no scroll timeline, it ends where it starts.
+ */
+body {
+	timeline-scope: --tracklist;
+}
+
+@theme {
+	--animate-label-turn:
+		label-roll 1100ms cubic-bezier(0.22, 1, 0.36, 1), label-turn auto linear both;
+
+	@keyframes label-roll {
+		from {
+			transform: rotate(-140deg);
+		}
+	}
+
+	@keyframes label-turn {
+		to {
+			rotate: 360deg;
 		}
 	}
 }

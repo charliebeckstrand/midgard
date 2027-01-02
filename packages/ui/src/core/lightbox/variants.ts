@@ -9,12 +9,13 @@
 
 import type { PluginCreator } from 'tailwindcss/plugin'
 
-const QUERY = '@media (min-width: 56rem), (max-height: 500px) and (min-width: 34rem)'
+/** The media query of the variant, which `useLightboxBeside` also reads. */
+export const BESIDE_QUERY = '(min-width: 56rem), (max-height: 500px) and (min-width: 34rem)'
 
 /**
  * The plugin handler. Tailwind reads a named `handler` export as a plugin, so
  * the module needs no default export.
  */
 export const handler: PluginCreator = ({ addVariant }) => {
-	addVariant('lightbox-beside', { [QUERY]: { '@slot': {} } })
+	addVariant('lightbox-beside', { [`@media ${BESIDE_QUERY}`]: { '@slot': {} } })
 }

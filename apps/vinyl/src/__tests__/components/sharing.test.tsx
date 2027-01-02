@@ -21,7 +21,6 @@ import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { SETTINGS_COOKIE } from '../../utilities/collection-settings'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
-import { openTracks } from '../open-tracks'
 import { watchRows } from '../watch-rows'
 
 vi.mock('../../api/catalog-api', () => ({
@@ -196,12 +195,10 @@ describe('a shared page', () => {
 		expect(screen.queryByRole('button', { name: 'Select' })).toBeNull()
 	})
 
-	it('opens a record with the rating of the owner, and with no menu', async () => {
+	it('opens a record with no rating and no menu', async () => {
 		setup({ search: '?record=r1' })
 
 		const drawer = await screen.findByRole('dialog')
-
-		openTracks()
 
 		expect(await screen.findByText('15 Step')).toBeInTheDocument()
 
@@ -211,15 +208,6 @@ describe('a shared page', () => {
 		expect(fetchRelease).not.toHaveBeenCalled()
 
 		expect(drawer).not.toHaveTextContent('Your notes')
-
-		fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
-		const stars = screen.getByRole('img', { name: /Rating/ })
-
-		expect(stars.closest('dd')?.previousElementSibling).toHaveTextContent('Rating')
-
-		expect(stars).toHaveAttribute('data-density', 'sm')
-
-		expect(stars).toHaveClass('align-middle')
 
 		expect(screen.queryByRole('radio')).toBeNull()
 
@@ -238,26 +226,11 @@ describe('a shared page', () => {
 
 		await screen.findByRole('dialog')
 
-		openTracks()
-
 		fireEvent.click(await screen.findByRole('button', { name: 'Retry' }))
 
 		expect(await screen.findByText('15 Step')).toBeInTheDocument()
 
 		expect(fetchRelease).not.toHaveBeenCalled()
-	})
-
-	it('has no row for the rating of a record that has none', async () => {
-		setup({ search: '?record=r2' })
-
-		expect(await screen.findByRole('dialog', { name: blues.title })).toBeInTheDocument()
-
-		fireEvent.click(screen.getByRole('button', { name: 'Record details' }))
-		const terms = screen.getAllByRole('term').map(({ textContent }) => textContent)
-
-		expect(terms).toContain('Genres')
-
-		expect(terms).not.toContain('Rating')
 	})
 
 	it('shows the records of a folder, and stays in the shared collection', () => {
@@ -372,7 +345,6 @@ describe('a shared page', () => {
 
 		fireEvent.click(await screen.findByRole('option', { name: /In Rainbows/ }))
 
-		fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
 		fireEvent.click(await screen.findByRole('link', { name: 'Living room' }))
 
 		await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())

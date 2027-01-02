@@ -21,7 +21,6 @@ import { recordKeys } from '../../queries/records-queries'
 import type { VinylRecord } from '../../types'
 import { FOLDERS, makeCover, makeRecord, makeRelease } from '../fixtures'
 import { openDetails } from '../open-details'
-import { openTracks } from '../open-tracks'
 
 vi.mock('../../api/folders-api', () => ({
 	fetchFolders: vi.fn(),
@@ -282,8 +281,6 @@ it('opens a record in the address after the cover lands, and closes it after the
 
 	await waitFor(() => expect(window.location.search).toBe('?artist=radiohead&record=r1'))
 
-	openTracks()
-
 	expect(await within(viewer).findByText('15 Step')).toBeInTheDocument()
 
 	expect(fetchRelease).toHaveBeenCalledExactlyOnceWith('united', expect.anything())
@@ -470,16 +467,13 @@ it('shows all the facts of a record on request', async () => {
 
 	const details = await openDetails()
 
-	const values = details
-		.getAllByRole('definition')
-		.map((value) => within(value).queryByRole('radiogroup')?.ariaLabel ?? value.textContent)
+	const values = details.getAllByRole('definition').map(({ textContent }) => textContent)
 
 	const terms = details.getAllByRole('term').map(({ textContent }) => textContent)
 
 	expect(terms.map((term, index) => [term, values[index]])).toEqual([
 		['Country', 'United States'],
 		['Genres', 'Alternative Rock'],
-		['Rating', 'Your rating'],
 		['Record', 'Very good plus'],
 		['Sleeve', 'Near mint'],
 		['Number', 'XLLP324'],
@@ -487,59 +481,6 @@ it('shows all the facts of a record on request', async () => {
 		['Color', 'Transparent red'],
 		['Your notes', 'A gift'],
 	])
-})
-
-it('has a record with no stars under "Record details", and keeps their row there while it is open', async () => {
-	const unrated = { ...rainbows, rating: 0 }
-
-	const { update } = setup([unrated, blues])
-
-	const open = async () => {
-		fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
-
-		update()
-
-		return within(await screen.findByRole('dialog', { name: 'In Rainbows' }))
-	}
-
-	const viewer = await open()
-
-	const terms = () => screen.getAllByRole('term').map(({ textContent }) => textContent)
-
-	const first = ['Country', 'Genres']
-
-	expect(screen.queryByRole('term')).toBeNull()
-
-	const details = await openDetails()
-
-	expect(terms().slice(0, 4)).toEqual([...first, 'Rating', 'Record'])
-
-	const star = details.getByRole('radio', { name: /^4 / })
-
-	fireEvent.click(star)
-
-	await waitFor(() => expect(saveRecord).toHaveBeenCalled())
-
-	// The save gives the record its stars. The row has the same star, so it did not move to the first facts.
-	await waitFor(() => expect(star).toBeChecked())
-
-	expect(star).toBeInTheDocument()
-
-	fireEvent.click(details.getByRole('button', { name: 'Close' }))
-
-	await waitFor(() => expect(star).not.toBeInTheDocument())
-
-	fireEvent.click(viewer.getByRole('button', { name: 'Close' }))
-
-	update()
-
-	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
-
-	await open()
-
-	await openDetails()
-
-	expect(terms().slice(0, 3)).toEqual([...first, 'Rating'])
 })
 
 it('opens a record with its tracks', async () => {
@@ -553,45 +494,8 @@ it('opens a record with its tracks', async () => {
 
 	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 
-	expect(within(viewer).queryByText('15 Step')).toBeNull()
-
-	openTracks()
-
-	// The tracks are there with the press.
+	// The tracks are there with the viewer.
 	expect(within(viewer).getByText('15 Step')).toBeInTheDocument()
-
-	openTracks()
-
-	expect(within(viewer).queryByText('15 Step')).toBeNull()
-})
-
-it('puts the record back on Escape before it closes the viewer', async () => {
-	const { client, update } = setup()
-
-	client.setQueryData(catalogKeys.release('united'), makeRelease())
-
-	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
-
-	update()
-
-	const viewer = within(await screen.findByRole('dialog', { name: 'In Rainbows' }))
-
-	openTracks()
-
-	const tracks = viewer.getByRole('heading', { name: 'Tracks' })
-
-	fireEvent.keyDown(tracks, { key: 'Escape' })
-
-	expect(tracks).not.toBeInTheDocument()
-
-	// The record takes the focus back from its tracks.
-	expect(viewer.getByRole('button', { name: 'Tracks' })).toHaveFocus()
-
-	fireEvent.keyDown(viewer.getByRole('button', { name: 'Tracks' }), { key: 'Escape' })
-
-	update()
-
-	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
 it('shows a loader that is as high as one line while the tracks load', async () => {
@@ -602,8 +506,6 @@ it('shows a loader that is as high as one line while the tracks load', async () 
 	setup()
 
 	await screen.findByRole('dialog')
-
-	openTracks()
 
 	const loader = (await screen.findByText('Loading tracks')).closest('[data-slot="loading-grid"]')
 
@@ -629,20 +531,16 @@ it('keeps the same scroll area while the tracks load', async () => {
 
 	await screen.findByRole('dialog')
 
-	openTracks()
-
 	await screen.findByText('Loading tracks')
 
-	const box = screen.getByRole('heading', { name: 'Tracks' }).parentElement
+	const box = screen.getByText('Loading tracks').closest('.overflow-y-auto')
 
-	expect(box).toHaveClass('overflow-y-auto')
+	expect(box).toBeInTheDocument()
 
 	expect(box).not.toHaveAttribute('tabindex')
 	load()
 
-	expect(box).toContainElement(await screen.findByText('15 Step'))
-
-	expect(screen.getByRole('heading', { name: 'Tracks' }).parentElement).toBe(box)
+	expect((await screen.findByText('15 Step')).closest('.overflow-y-auto')).toBe(box)
 })
 
 it('tells that the tracks did not load', async () => {
@@ -653,8 +551,6 @@ it('tells that the tracks did not load', async () => {
 	setup()
 
 	await screen.findByRole('dialog')
-
-	openTracks()
 
 	expect(await screen.findByText("Couldn't load the tracks.")).toHaveAttribute('role', 'status')
 })
@@ -671,8 +567,6 @@ it('reads the tracks again on Retry, and keeps the focus in the record', async (
 	setup()
 
 	const dialog = await screen.findByRole('dialog')
-
-	openTracks()
 
 	const retry = await within(dialog).findByRole('button', { name: 'Retry' })
 
@@ -762,61 +656,6 @@ it('does not repeat the title and the artist of the record in its menu', async (
 	expect(menu).not.toHaveTextContent('In Rainbows')
 
 	expect(menu).not.toHaveTextContent('Radiohead')
-})
-
-it('has the stars in line with the other values, and under their term in a list that is too narrow for the two', async () => {
-	window.history.replaceState(null, '', '/?record=r1')
-
-	setup()
-
-	fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
-	const stars = await screen.findByRole('radiogroup', { name: 'Your rating' })
-
-	expect(stars).toHaveAttribute('data-density', 'sm')
-
-	// The offset of a star of 18 px in its target: 24 px for a mouse, and 44 px for a finger.
-	expect(stars).toHaveClass('-ms-0.75', 'pointer-coarse:-ms-3.25', 'align-middle')
-
-	const list = stars.closest('dl')
-
-	expect(list?.parentElement).toHaveClass('@container')
-
-	expect(list).toHaveClass(
-		'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:col-span-full',
-		'@max-[21.25rem]:[&>dt:has(+dd_[role=radiogroup])]:pb-0',
-		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:col-span-full',
-		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:border-t-0',
-		'@max-[21.25rem]:[&>dd:has([role=radiogroup])]:pt-1',
-	)
-})
-
-it('saves a press on a star at once, and gives the old rating back when Discogs did not save it', async () => {
-	let refuse = (_: Error) => {}
-
-	vi.mocked(saveRecord).mockReturnValue(new Promise((_, reject) => (refuse = reject)))
-
-	vi.mocked(fetchRecords).mockResolvedValueOnce([rainbows, blues])
-
-	window.history.replaceState(null, '', '/?record=r1')
-
-	setup()
-
-	fireEvent.click(await screen.findByRole('button', { name: 'Record details' }))
-	const stars = within(await screen.findByRole('radiogroup', { name: 'Your rating' }))
-
-	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /)
-
-	fireEvent.click(stars.getByRole('radio', { name: /^2 / }))
-
-	await waitFor(() => expect(saveRecord).toHaveBeenCalledExactlyOnceWith(rainbows, { rating: 2 }))
-
-	expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^2 /)
-
-	await act(async () => refuse(new Error('down')))
-
-	await waitFor(() =>
-		expect(stars.getByRole('radio', { checked: true })).toHaveAccessibleName(/^4 /),
-	)
 })
 
 it('edits the open record, and does not open the form again with the record', async () => {

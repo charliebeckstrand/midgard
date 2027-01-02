@@ -21,11 +21,11 @@ export type EditDialogProps = {
 }
 
 /**
- * The form of one record. It has the fields about the copy of the user. A close asks before it drops an entry, and a
- * refresh keeps the entry.
+ * The form of one record. It has the rating of the user and the fields about their copy. A close
+ * asks before it drops an entry, and a refresh keeps the entry.
  */
 function EditForm({ record, onClose }: { record: VinylRecord; onClose: () => void }) {
-	const save = useSaveRecord({ inlineError: true })
+	const save = useSaveRecord()
 
 	return (
 		<Form<RecordValues>
