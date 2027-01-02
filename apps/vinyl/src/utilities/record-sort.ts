@@ -16,9 +16,6 @@ export const SORT_KEYS = [
 
 export type SortKey = (typeof SORT_KEYS)[number]
 
-/** The sort key that a shared page leaves out, because Discogs shows the condition only to its owner. */
-export const PRIVATE_KEY = 'condition' satisfies SortKey
-
 export type SortDirection = 'asc' | 'desc'
 
 /** The order of the collection. */
@@ -50,6 +47,13 @@ const VALUES: Readonly<
 	// `10-inch` is a number of inches, so the collator puts it after `7-inch`.
 	format: ({ format }) => format,
 	condition: ({ mediaCondition }) => mediaCondition && WORST_FIRST.indexOf(mediaCondition),
+}
+
+/** The keys that sort `records`: the date added, and each key that at least one record has a value for. */
+export function listSortKeys(records: readonly VinylRecord[]): SortKey[] {
+	return SORT_KEYS.filter(
+		(key) => key === 'added' || records.some((record) => VALUES[key](record) !== undefined),
+	)
 }
 
 /** One language, so that the server and the browser give the same order. */

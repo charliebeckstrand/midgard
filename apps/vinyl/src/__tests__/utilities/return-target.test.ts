@@ -25,6 +25,12 @@ it.each([
 	expect(returnTarget(next)).toBe('/')
 })
 
+it('gives the reason beside the address', () => {
+	expect(signInAddress('/collection/ada', 'hidden')).toBe(
+		'/login?next=%2Fcollection%2Fada&error=hidden',
+	)
+})
+
 it('comes back to the whole address', () => {
 	const address = new URL(signInAddress('/collection/ada?a=1&b=2'), 'https://vinyl.test')
 

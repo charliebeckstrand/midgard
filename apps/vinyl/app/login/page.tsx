@@ -15,7 +15,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<Qu
 	return (
 		<SignIn
 			next={await resolveGuestTarget(next)}
-			error={error === 'expired' || error === 'failed' ? error : undefined}
+			error={error === 'expired' || error === 'failed' || error === 'hidden' ? error : undefined}
 		/>
 	)
 }

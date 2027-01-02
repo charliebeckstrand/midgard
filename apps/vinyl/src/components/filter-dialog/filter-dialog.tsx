@@ -13,7 +13,9 @@ import type { VinylRecord } from '../../types'
 import { formatRecordCount } from '../../utilities/record-count'
 import type { RecordFilter } from '../../utilities/record-filter'
 import { FILTERS, FILTER_KEYS, filterRecords, listPicks } from '../../utilities/record-filter'
-import { PRIVATE_KEY } from '../../utilities/record-sort'
+
+/** The field that a shared page leaves out, because Discogs shows the condition only to its owner. */
+const PRIVATE_KEY = 'condition' satisfies keyof RecordFilter
 
 /** Props for {@link FilterDialog}. */
 export type FilterDialogProps = {

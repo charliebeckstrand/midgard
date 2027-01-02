@@ -5,10 +5,11 @@ import type { Ref } from 'react'
 import { useA11yAnnouncements } from 'ui/hooks'
 import { IconButton } from 'ui/icon-button'
 import { useCollectionSettings } from '../collection-settings'
+import type { SortMenuProps } from './sort-menu'
 import { SortMenu } from './sort-menu'
 
 /** Props for {@link CollectionControls}. */
-export type CollectionControlsProps = {
+export type CollectionControlsProps = Pick<SortMenuProps, 'sort' | 'sortKeys'> & {
 	/** How many records there are, in words. The live region tells it with a filter on. */
 	result: string
 	/** Whether a filter is on. */
@@ -25,6 +26,8 @@ export type CollectionControlsProps = {
 
 /** The controls of the records in the foot of the page: the selection, their order, and their filter. Each is an icon. */
 export function CollectionControls({
+	sort,
+	sortKeys,
 	result,
 	filtered,
 	onFilter,
@@ -33,7 +36,7 @@ export function CollectionControls({
 	onSelecting,
 	selectButton,
 }: CollectionControlsProps) {
-	const { settings, changeSettings } = useCollectionSettings()
+	const { changeSettings } = useCollectionSettings()
 
 	// The foot stays while the chips come and go, so it tells the result of each filter.
 	useA11yAnnouncements(filtered ? result : undefined)
@@ -52,7 +55,7 @@ export function CollectionControls({
 				/>
 			)}
 
-			<SortMenu sort={settings.sort} onSort={(sort) => changeSettings({ sort })} />
+			<SortMenu sort={sort} sortKeys={sortKeys} onSort={(next) => changeSettings({ sort: next })} />
 
 			<IconButton
 				ref={filterButton}

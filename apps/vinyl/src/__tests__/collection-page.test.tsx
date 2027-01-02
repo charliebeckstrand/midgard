@@ -98,11 +98,11 @@ describe('for each other reader', () => {
 		answer('a guest', { exists: false })
 
 		await expect(open({ genre: ['jazz', 'rock'], record: 'r1' })).rejects.toThrow(
-			`redirect to /login?next=${encodeURIComponent(`/collection/${ID}?genre=jazz&genre=rock&record=r1`)}`,
+			`redirect to /login?next=${encodeURIComponent(`/collection/${ID}?genre=jazz&genre=rock&record=r1`)}&error=hidden`,
 		)
 
 		await expect(open()).rejects.toThrow(
-			`redirect to /login?next=${encodeURIComponent(`/collection/${ID}`)}`,
+			`redirect to /login?next=${encodeURIComponent(`/collection/${ID}`)}&error=hidden`,
 		)
 	})
 })

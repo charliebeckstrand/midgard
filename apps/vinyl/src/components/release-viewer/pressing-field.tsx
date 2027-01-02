@@ -22,11 +22,9 @@ function PressingOption({ pressing, name }: { pressing: Pressing; name: Pressing
 
 				<ListboxText>
 					{/* The end of a long note can name a color, so the note takes more than one line. */}
-					<ListboxLabel className="whitespace-normal">
-						{[name.name, ...name.newMarks].join(' · ')}
-					</ListboxLabel>
+					<ListboxLabel className="whitespace-normal">{name.name}</ListboxLabel>
 
-					{name.lines.map((line) => (
+					{[...name.newMarks, ...name.lines].map((line) => (
 						<ListboxDescription key={line}>{line}</ListboxDescription>
 					))}
 				</ListboxText>
@@ -57,8 +55,8 @@ export type PressingFieldProps = {
 }
 
 /**
- * The choice of a pressing, as a row with the look of a track. The row has only what tells the
- * pressing apart. The list has all the lines about each pressing, and its cover.
+ * The choice of a pressing, as a row with the look of a track. The row has only the one fact
+ * that tells the pressing apart. The list has all the lines about each pressing, and its cover.
  */
 export function PressingField({
 	pressings,
@@ -71,8 +69,6 @@ export function PressingField({
 	const field = useRef<HTMLButtonElement>(null)
 
 	const names = namePressings(pressings)
-
-	const shown = names.get(value.id)
 
 	return (
 		<div className="border-white/10 border-y py-2.5">
@@ -91,15 +87,9 @@ export function PressingField({
 							onValueChange={(id) => id && onValueChange(id)}
 							placement="bottom-end"
 							displayValue={() => (
-								<Flex as="span" className="pointer-coarse:py-2.5">
-									{/* In a narrow place, the name that the others share gives its room to what differs. */}
-									<span className="min-w-[3ch] shrink-[99] truncate">{shown?.name}</span>
-									{shown && shown.marks.length > 0 && (
-										<span className="min-w-0 truncate whitespace-pre">
-											{['', ...shown.marks].join(' · ')}
-										</span>
-									)}
-								</Flex>
+								<span className="block truncate pointer-coarse:py-2.5">
+									{names.get(value.id)?.fact}
+								</span>
 							)}
 							className={VALUE}
 						>

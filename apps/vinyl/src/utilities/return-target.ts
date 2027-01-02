@@ -1,6 +1,9 @@
 /** An origin that no address of the app has, to resolve a path against. */
 const ORIGIN = 'https://app.invalid'
 
+/** Why the sign-in opens: Discogs did not sign the user in, it ended the access, or it shows no such collection to a guest. */
+export type SignInError = 'failed' | 'expired' | 'hidden'
+
 /** A path that is no page to return to: a route handler, or the sign-in itself. */
 const REFUSED_PATH = /^\/(?:api|login)(?:\/|$)/i
 
@@ -20,7 +23,7 @@ export function returnTarget(next: unknown): string {
 	return leaves || REFUSED_PATH.test(pathname) ? '/' : `${pathname}${search}${hash}`
 }
 
-/** The address of the sign-in that comes back to `next`. */
-export function signInAddress(next: string): string {
-	return `/login?${new URLSearchParams({ next })}`
+/** The address of the sign-in that comes back to `next`, with the reason to show there. */
+export function signInAddress(next: string, error?: SignInError): string {
+	return `/login?${new URLSearchParams({ next, ...(error && { error }) })}`
 }

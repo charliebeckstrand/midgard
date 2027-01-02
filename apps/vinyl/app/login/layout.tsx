@@ -8,7 +8,7 @@ export default function LoginLayout({ children }: { children: ReactNode }) {
 	return (
 		<AuthLayout>
 			<Stack gap="xl" className="w-full p-6 sm:max-w-sm">
-				<Heading className="text-center">Sign in</Heading>
+				<Heading className="text-center">Sign in to Vinyl</Heading>
 
 				{children}
 			</Stack>
