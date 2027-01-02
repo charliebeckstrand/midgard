@@ -134,6 +134,14 @@ export const gap = {
 		search:
 			'has-data-[slot=command-palette-actions]:density-set-[1,1.5,2,2.5,3]/[--touch-target-gap-x]',
 		/**
+		 * The touch gap of the corner of a Lightbox while it holds actions beside
+		 * the close button: the `lg` gap of `scale` less the padding of the two
+		 * buttons (`space.button.bare`), which goes into that gap. With no actions,
+		 * the close button keeps its full hit area.
+		 */
+		lightbox:
+			'has-data-[slot=lightbox-actions]:density-set-[0.5,1,1.5,2,2.5]/[--touch-target-gap-x]',
+		/**
 		 * The row gap of a list of removable chips on a coarse pointer: the 44px
 		 * floor less the height of a chip, which the bare remove button sets: 28px
 		 * at `xs` to 44px at `xl`.
