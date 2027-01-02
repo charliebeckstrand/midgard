@@ -23,6 +23,8 @@ import { VinylDisc } from '../vinyl-disc'
 /** Props for {@link RecordCard}. */
 type RecordCardProps = {
 	record: VinylRecord
+	/** The color of the vinyl, where the title and the artist do not tell the record from another one. */
+	color?: string
 	/** The place of the record on the wall, from 0. */
 	index: number
 	/** The cover loads before the others. */
@@ -45,6 +47,7 @@ type RecordCardProps = {
  */
 const RecordCard = memo(function RecordCard({
 	record,
+	color,
 	index,
 	eager,
 	picture,
@@ -104,6 +107,12 @@ const RecordCard = memo(function RecordCard({
 							<Text as="div" tone="muted" className="truncate">
 								{artist}
 							</Text>
+
+							{color && (
+								<Text as="div" tone="muted" className="truncate">
+									{color}
+								</Text>
+							)}
 						</div>
 					</Flex>
 				</Stack>
@@ -126,6 +135,8 @@ const TRACKS: Readonly<Record<CoverSize, Pick<ColumnsProps, 'columns' | 'classNa
 export type RecordWallProps = {
 	/** The records, in the order of the sort. */
 	records: readonly VinylRecord[]
+	/** The colors that tell two copies of an album apart, by the id of the record (see `distinctColors`). */
+	colors: ReadonlyMap<string, string>
 	/** Gives the subtitle of a record. A sort with no subtitles leaves it out. */
 	section?: RecordSection
 	/** The address that opens a record. */
@@ -137,12 +148,19 @@ export type RecordWallProps = {
 }
 
 /**
- * The records of the collection, each as its cover or as its disc, with its title and its artist. A press
- * opens the record. While the user selects, each title has a circle, and a press
+ * The records of the collection, each as its cover or as its disc, with its title and its artist.
+ * A copy that the user also has in another color shows its own color. A press opens the record. While the user selects, each title has a circle, and a press
  * selects the record. A muted subtitle is above the first record of
  * each section, and starts a new row.
  */
-export function RecordWall({ records, section, recordHref, onOpen, selection }: RecordWallProps) {
+export function RecordWall({
+	records,
+	colors,
+	section,
+	recordHref,
+	onOpen,
+	selection,
+}: RecordWallProps) {
 	const { picture, coverSize } = useCollectionSettings().settings
 
 	const { columns, className } = TRACKS[coverSize]
@@ -175,6 +193,7 @@ export function RecordWall({ records, section, recordHref, onOpen, selection }: 
 
 						<RecordCard
 							record={record}
+							color={colors.get(record.id)}
 							index={index}
 							eager={isEager(index)}
 							picture={picture}

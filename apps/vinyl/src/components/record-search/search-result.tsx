@@ -12,6 +12,8 @@ import { CoverArt, findCover } from '../cover-art'
 export type SearchResultProps = {
 	/** The album of the catalog, or the record of the collection. */
 	record: { title: string; artist: string }
+	/** The color of the vinyl, where the title and the artist do not tell the record from another one. */
+	color?: string
 	year: number | undefined
 	cover?: RecordCover
 	disabled?: boolean
@@ -23,9 +25,10 @@ export type SearchResultProps = {
 	children?: ReactNode
 }
 
-/** A row of the search: the cover, the title, the artist, and the year, each on its own line. */
+/** A row of the search: the cover, the title, the artist, the color, and the year, each on its own line. */
 export function SearchResult({
 	record,
+	color,
 	year,
 	cover,
 	disabled,
@@ -46,6 +49,8 @@ export function SearchResult({
 				<CommandPaletteLabel>{record.title}</CommandPaletteLabel>
 
 				<CommandPaletteDescription>{record.artist}</CommandPaletteDescription>
+
+				{color && <CommandPaletteDescription>{color}</CommandPaletteDescription>}
 
 				{year && <CommandPaletteDescription>{year}</CommandPaletteDescription>}
 			</CommandPaletteText>

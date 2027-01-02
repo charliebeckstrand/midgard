@@ -23,7 +23,12 @@ vi.mock('../../components/cover-art', () => ({
 it('renders only the cover that the user selects', () => {
 	const records = ['r1', 'r2', 'r3'].map((id) => makeRecord({ id, cover: makeCover(id) }))
 
-	const props = { records, recordHref: (id: string) => `/?record=${id}`, onOpen: vi.fn() }
+	const props = {
+		records,
+		colors: new Map(),
+		recordHref: (id: string) => `/?record=${id}`,
+		onOpen: vi.fn(),
+	}
 
 	const selection: RecordSelection = {
 		records: [],
@@ -53,6 +58,7 @@ it('puts one subtitle above the first cover of each section', () => {
 	render(
 		<RecordWall
 			records={records}
+			colors={new Map()}
 			section={({ releasedOn }) => (Number(releasedOn) < 1960 ? 'Fifties' : 'Sixties')}
 			recordHref={(id) => `/?record=${id}`}
 			onOpen={vi.fn()}
@@ -106,6 +112,7 @@ function setupScroll({
 	render(
 		<RecordWall
 			records={records}
+			colors={new Map()}
 			section={section ? () => section : undefined}
 			recordHref={(id) => id}
 			onOpen={vi.fn()}

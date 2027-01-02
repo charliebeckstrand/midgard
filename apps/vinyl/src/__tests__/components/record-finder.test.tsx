@@ -881,6 +881,24 @@ describe('the search of the collection', () => {
 		expect(screen.getByRole('combobox', { name: 'Search collection' })).toHaveValue('kid')
 	})
 
+	it('shows the color only of an album in two colors', async () => {
+		setup(<HeaderFinder />, [
+			makeRecord({ id: 'red', color: 'Red' }),
+			makeRecord({ id: 'blue', color: 'Blue' }),
+			{ ...kidA, albumId: 'kid-a', color: 'Green' },
+		])
+
+		await searchCollection('radiohead')
+
+		await screen.findByRole('option', { name: /Kid A/ })
+
+		expect(screen.getAllByRole('option').map((row) => row.textContent)).toEqual([
+			'In RainbowsRadioheadRed',
+			'In RainbowsRadioheadBlue',
+			'Kid ARadiohead2000',
+		])
+	})
+
 	it('goes back to the results after the reader removes the record', async () => {
 		setup(<HeaderFinder />, [makeRecord(), kidA])
 
