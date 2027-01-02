@@ -58,10 +58,12 @@ const overPhoto = 'bg-zinc-900/90'
  * The close button, in the top corner of the screen at the end of the line. It has
  * no fill over the scrim. It takes the dark colors, because the scrim does not
  * follow the color scheme. A zoomed photo can be under it, so it has a fill then.
+ * The zoom also hides the actions, so the button has its full hit area then.
  */
 const close = [
 	'dark absolute end-4 top-[max(--spacing(4),env(safe-area-inset-top))]',
 	'in-[[data-zoomed]~*]:bg-zinc-900/90',
+	'in-[[data-zoomed]~*]:[--touch-target-gap-x:initial]',
 ]
 
 /**

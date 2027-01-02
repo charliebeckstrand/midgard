@@ -1,5 +1,6 @@
 import { Info } from 'lucide-react'
 import { describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { IconButton } from '../../../components/icon-button'
 import type { LightboxDetails } from '../../../components/lightbox'
 import { Lightbox } from '../../../components/lightbox'
@@ -81,6 +82,20 @@ describe('Lightbox actions (real browser, coarse pointer)', () => {
 			}
 		},
 	)
+
+	it('gives the close button its 44px hit area while a zoom hides the actions', async () => {
+		renderViewer(<IconButton variant="flush" aria-label="Facts" icon={Info} />)
+
+		expect(measure('Close').area.width).toBeNear(36, HALF_PIXEL)
+
+		await userEvent.keyboard('{=>4/}')
+
+		await expect.poll(() => measure('Close').area.width).toBeNear(44, HALF_PIXEL)
+
+		await userEvent.keyboard('0')
+
+		await expect.poll(() => measure('Close').area.width).toBeNear(36, HALF_PIXEL)
+	})
 
 	it('keeps the 44px hit area of the close button with no actions', () => {
 		renderViewer()
