@@ -5,7 +5,7 @@ import { splitNote } from '../../utilities/pressing-text'
 import type { AlbumViewerProps } from '../album-viewer'
 import { AlbumViewer } from '../album-viewer'
 import { ArtistCredit } from '../artist-credit'
-import { RecordFacts, RecordView } from '../record-view'
+import { DetailsButton, RecordFacts, RecordView } from '../record-view'
 import { AddRecord } from './add-record'
 import { PressingField } from './pressing-field'
 import { usePressing } from './use-pressing'
@@ -68,7 +68,11 @@ export function ReleaseViewer({
 					onOpenRecord={onOpenRecord}
 				/>
 			}
-		>
+		/>
+	)
+
+	const actions = (
+		<DetailsButton key={album.id}>
 			{pressing && (
 				<RecordFacts
 					record={{
@@ -79,13 +83,13 @@ export function ReleaseViewer({
 					}}
 				/>
 			)}
-		</RecordView>
+		</DetailsButton>
 	)
 
 	return (
 		<AlbumViewer
 			{...viewer}
-			release={{ title: album.title, cover: data?.cover ?? album.cover, content }}
+			release={{ title: album.title, cover: data?.cover ?? album.cover, content, actions }}
 		/>
 	)
 }

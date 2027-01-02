@@ -830,7 +830,7 @@ describe('Lightbox', () => {
 
 		const slot = (offset: number) => document.querySelector(`[data-offset="${offset}"] img`)
 
-		fireEvent.click(present(controls.querySelectorAll('button')[3], 'thumbnail'))
+		fireEvent.click(present(controls.querySelectorAll('button')[2], 'thumbnail'))
 
 		// The slide runs, so the first photo is still in the center slot. The
 		// photo of the thumbnail takes the slot after it, so the slide passes no
@@ -856,11 +856,11 @@ describe('Lightbox', () => {
 
 		const slot = (offset: number) => document.querySelector(`[data-offset="${offset}"] img`)
 
-		fireEvent.click(present(controls.querySelectorAll('button')[3], 'thumbnail'))
+		fireEvent.click(present(controls.querySelectorAll('button')[2], 'thumbnail'))
 
 		const harbor = slot(0)
 
-		fireEvent.click(present(controls.querySelectorAll('button')[1], 'thumbnail'))
+		fireEvent.click(present(controls.querySelectorAll('button')[0], 'thumbnail'))
 
 		// The press lands the far photo where the slide stopped. The first photo
 		// stays next to it, and the slide back goes to it.
@@ -1147,7 +1147,7 @@ describe('Lightbox', () => {
 
 			const controls = getSlot(document.body, 'lightbox-controls')
 
-			fireEvent.click(present(controls.querySelectorAll('button')[3], 'thumbnail'))
+			fireEvent.click(present(controls.querySelectorAll('button')[2], 'thumbnail'))
 
 			expect(onIndexChange).toHaveBeenLastCalledWith(2)
 

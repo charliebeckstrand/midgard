@@ -9,11 +9,21 @@ import { VinylDisc } from '../vinyl-disc'
 /** How much of the last record shows past the edge of the sleeve: of one alone, of several, and beside the tracks. */
 const REACH = {
 	// One record comes out to meet the pointer.
-	alone: '[--reach:25%] hover:[--reach:37.5%] focus-visible:[--reach:37.5%]',
+	alone: '[--reach:25%] hover:[--reach:37.5%]',
 	// Several are out already and stay there, so the one that the reader goes to does not move away.
 	several: '[--reach:37.5%]',
 	tracks: '[--reach:50%]',
 }
+
+/**
+ * The record that has the keyboard focus comes out this far, or to the margin of the page. It
+ * goes back in as its tracks come, in the time of the album that makes room for them.
+ */
+const PULLED = 'focus-visible:[--out:min(75%,var(--edge-room))]'
+
+/** The focus ring, on a box over the picture of the disc, which would cover the ring of the button. */
+const RING =
+	'outline-none after:absolute after:inset-0 after:rounded-full focus-visible:after:outline-2 after:-outline-offset-2 after:outline-focus-600 dark:after:outline-focus-500 focus-visible:focus-hue'
 
 /** Props for {@link RecordDiscs}. */
 type RecordDiscsProps = {
@@ -54,10 +64,10 @@ export function RecordDiscs({ count, picked, onPick, format, label }: RecordDisc
 						className={cn(
 							'pointer-events-auto absolute start-0 top-[2.5cqh] size-[95cqh] cursor-pointer rounded-full',
 							// The sleeve hides the part that is not out.
-							'translate-x-[calc(var(--part)*var(--reach)-100%)] transition-[translate,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-							picked === undefined ? inSleeve : REACH.tracks,
+							'[--out:calc(var(--part)*var(--reach))] translate-x-[calc(var(--out)-100%)] transition-[translate,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
+							picked === undefined ? [inSleeve, PULLED] : REACH.tracks,
 							index >= first && 'starting:-translate-x-full',
-							'outline-offset-[-3px] focus-visible:outline-3 focus-visible:outline-blue-500',
+							RING,
 							// The record of the tracks is bright. With none, it is the one under the pointer.
 							picked === undefined
 								? 'group-hover/discs:not-hover:brightness-50'

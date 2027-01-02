@@ -6,6 +6,7 @@ import { Lightbox } from 'ui/lightbox'
 import type { RecordCover, VinylRecord } from '../../types'
 import { CoverArt } from '../cover-art'
 import { EditDialog } from '../edit-dialog'
+import { RecordActions } from './record-actions'
 import { RecordDetails } from './record-details'
 import { useRecordChange } from './use-record-change'
 
@@ -33,7 +34,7 @@ function coverPhoto(
 /** Props for {@link AlbumViewer}. A record and a catalog release use the same stage. */
 export type AlbumViewerProps = {
 	record?: VinylRecord
-	release?: { title: string; cover?: RecordCover; content: ReactNode }
+	release?: { title: string; cover?: RecordCover; content: ReactNode; actions: ReactNode }
 	origin?: Pick<LightboxDetails, 'trigger' | 'thumbnail'>
 	onClose: () => void
 	/** The form that edits the record is open. @defaultValue false */
@@ -69,15 +70,20 @@ export function AlbumViewer({
 				...origin,
 				room: release && ROOM,
 				fallback: <CoverArt className="size-full" />,
+				actions: record ? (
+					<RecordActions
+						key={record.id}
+						record={record}
+						onLeave={onLeave}
+						onEdit={() => onEditingChange?.(true)}
+						onRemove={() => removeRecord(record)}
+					/>
+				) : (
+					release?.actions
+				),
 				content: record ? (
 					<>
-						<RecordDetails
-							key={record.id}
-							record={record}
-							onLeave={onLeave}
-							onEdit={() => onEditingChange?.(true)}
-							onRemove={() => removeRecord(record)}
-						/>
+						<RecordDetails key={record.id} record={record} onLeave={onLeave} />
 
 						{/* A link can open the two together. The dialog is in the viewer, so it opens over it. */}
 						<EditDialog record={edited} onClose={() => onEditingChange?.(false)} />

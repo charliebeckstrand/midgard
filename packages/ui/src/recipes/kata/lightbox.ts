@@ -64,17 +64,13 @@ const close = [
 	'in-[[data-zoomed]~*]:bg-zinc-900/90',
 ]
 
-/** The timing of `makeRoom`, and of the actions, which move against it. */
-const roomTransition =
-	'transition-[translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none'
-
 /**
  * The move of the photo and its details that makes room for an aside (see `detail`).
  * The photo takes its flight from the `transform`, so this is a `translate`.
  */
 const makeRoom = [
 	'[translate:var(--detail-x)_var(--detail-y)] rtl:[translate:calc(-1*var(--detail-x))_var(--detail-y)]',
-	roomTransition,
+	'transition-[translate] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
 ]
 
 export const k = defineKata(
@@ -163,6 +159,8 @@ export const k = defineKata(
 			 * which the raise math expects.
 			 */
 			photo: [photo, 'max-h-full w-auto max-w-full'],
+			/** The layer of the close button and of the actions. Only the buttons take a press. */
+			corner: controls,
 			/**
 			 * The layer of the controls. It is a size container with the space of a slot,
 			 * so the controls can find the box of the photo from its size (see
@@ -182,7 +180,8 @@ export const k = defineKata(
 			 * The photo and the edge have a fixed ratio, so content that loads does not move
 			 * the photo. `--detail-room` is the height of the content that the viewer centers
 			 * with the photo. `--edge-rest` is the width of the photo and of the edge while no aside
-			 * shows, as a part of the photo, and `--edge-open` is their width beside an aside.
+			 * shows, as a part of the photo, and `--edge-open` is their width beside an aside. `--edge-room` is
+			 * the space from the photo to the margin of the page while no aside shows.
 			 * On a narrow screen the content has the width of the two, so there they are the same. A
 			 * zoomed photo fills the screen, so it takes the move back.
 			 */
@@ -198,20 +197,20 @@ export const k = defineKata(
 						'lightbox-beside:[--photo-size:min(32rem,100dvh_-_2*var(--detail-edge)_-_var(--detail-room),(100vw_-_9.5rem_-_clamp(20rem,33vw,24rem))/var(--edge-open))]',
 						'[--photo-start:max(var(--detail-edge),(100dvh_-_var(--photo-size)_-_var(--detail-room))/2)]',
 						'[--detail-inset:calc((100%_-_var(--edge-rest)*var(--photo-size))/2)]',
+						'[--edge-room:calc((100vw_+_var(--edge-rest)*var(--photo-size))/2_-_var(--photo-size)_-_1.25rem)]',
 						'[--aside-width:calc(var(--edge-open)*var(--photo-size))]',
 						'lightbox-beside:[--aside-width:min(32rem,100vw_-_9.5rem_-_var(--edge-open)*var(--photo-size))]',
 						'[--detail-x:0px] [--detail-y:0px]',
 						'[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:calc(var(--detail-edge)_-_var(--photo-start))]',
 						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-y:0px]',
 						'lightbox-beside:[&:has([data-slot=lightbox-aside]):not(:has([data-zoomed]))]:[--detail-x:calc((var(--aside-width)_+_2.5rem_+_(var(--edge-open)_-_var(--edge-rest))*var(--photo-size))/-2)]',
-						'[&:has([data-zoomed])_:is([data-slot=lightbox-details],[data-slot=lightbox-edge])]:invisible',
+						'[&:has([data-zoomed])_:is([data-slot=lightbox-actions],[data-slot=lightbox-details],[data-slot=lightbox-edge])]:invisible',
 					],
 					backdrop: ['absolute bg-linear-to-b from-zinc-950/85 to-zinc-950/98 to-70%', bleed],
 					track: makeRoom,
 					slot: [slot, 'items-start justify-start ps-(--detail-inset) pt-(--photo-start)'],
 					photo: [photo, 'aspect-square w-(--photo-size) object-cover'],
-					// The size container gives the width of the screen to `actions`.
-					controls: [controls, '@container'],
+					controls,
 					close,
 					// A short screen puts the link beside the photo.
 					original: [
@@ -232,11 +231,13 @@ export const k = defineKata(
 					/**
 					 * The place of what comes out from behind the end edge of the photo. It starts
 					 * at that edge and clips there, so its content looks as if it is behind the
-					 * photo. It is a size container with the height of the photo.
+					 * photo. The other end has no clip, so the content can come out to `--edge-room`.
+					 * It is a size container with the height of the photo.
 					 */
 					edge: {
 						base: [
-							'@container-size pointer-events-none absolute start-(--photo-size) bottom-full h-(--photo-size) overflow-clip',
+							'@container-size pointer-events-none absolute start-(--photo-size) bottom-full h-(--photo-size)',
+							'[clip-path:inset(0_-100vw_0_0)] rtl:[clip-path:inset(0_0_0_-100vw)]',
 							'w-[calc((var(--edge-open)_-_1)*var(--photo-size)_+_1.25rem)]',
 							'lightbox-beside:w-[calc((var(--edge-open)_-_1)*var(--photo-size)_+_2.5rem)]',
 						],
@@ -267,19 +268,14 @@ export const k = defineKata(
 					},
 					/**
 					 * The buttons for the photo, in the line of the close button: `--close-start` is from
-					 * the end of the screen to the icon of that button. The content is the origin, so the
-					 * row takes back the place of the content and its move. Only the buttons take a press.
+					 * the end of the screen to the icon of that button.
 					 */
 					actions: [
 						flex.row,
 						dan.gap.scale.lg,
 						dan.gap.touch.flush,
 						'[--close-start:2.5625rem] [--close-gap:1rem] pointer-coarse:[--close-gap:1.5rem]',
-						'pointer-events-none absolute h-7.5 justify-end *:pointer-events-auto',
-						'top-[calc(max(--spacing(4),env(safe-area-inset-top))_-_var(--photo-start)_-_var(--photo-size))]',
-						'start-[calc((var(--edge-rest)*var(--photo-size)_-_100cqw)/2)] w-[calc(100cqw_-_var(--close-start)_-_var(--close-gap))]',
-						'[translate:calc(-1*var(--detail-x))_calc(-1*var(--detail-y))] rtl:[translate:var(--detail-x)_calc(-1*var(--detail-y))]',
-						roomTransition,
+						'absolute end-[calc(var(--close-start)_+_var(--close-gap))] top-[max(--spacing(4),env(safe-area-inset-top))] h-7.5',
 					],
 					/**
 					 * Beside the photo, the aside has the height of the screen, with its content in the
@@ -288,7 +284,7 @@ export const k = defineKata(
 					 * press there goes to the stage.
 					 */
 					aside: [
-						'pointer-events-none flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)] *:pointer-events-auto',
+						'pointer-events-none order-last flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)] *:pointer-events-auto',
 						'[--close-line:calc(max(--spacing(4),env(safe-area-inset-top))_+_1.875rem)]',
 						'lightbox-beside:absolute lightbox-beside:start-[calc(var(--edge-open)*var(--photo-size)_+_2.5rem)] lightbox-beside:top-[calc(-1*(var(--photo-start)_+_var(--photo-size)))] lightbox-beside:h-dvh lightbox-beside:w-(--aside-width) lightbox-beside:flex-none',
 						'lightbox-beside:justify-center lightbox-beside:py-(--close-line)',

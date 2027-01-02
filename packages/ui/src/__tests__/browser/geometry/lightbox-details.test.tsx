@@ -2,12 +2,7 @@ import { Info } from 'lucide-react'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { IconButton } from '../../../components/icon-button'
-import {
-	Lightbox,
-	LightboxActions,
-	LightboxAside,
-	LightboxEdge,
-} from '../../../components/lightbox'
+import { Lightbox, LightboxAside, LightboxEdge } from '../../../components/lightbox'
 import { ReducedMotionContext } from '../../../primitives/motion/context'
 import { createFixedStore } from '../../../utilities/emitter'
 import { getSlot, present, renderUI, screen } from '../../helpers'
@@ -38,20 +33,35 @@ function renderViewer(asideHeight?: number) {
 				defaultIndex={0}
 				details={{
 					fallback: 'No photo',
+					actions: (
+						<>
+							<IconButton variant="flush" aria-label="Facts" icon={Info} />
+							<IconButton variant="flush" aria-label="Menu" icon={Info} />
+						</>
+					),
 					content: (
 						<>
-							<LightboxEdge>Record</LightboxEdge>
-							<div style={{ display: 'flex', alignItems: 'center', height: ROOM }}>
-								<p style={{ flexGrow: 1 }}>Title</p>
-								<LightboxActions>
-									<IconButton variant="flush" aria-label="Facts" icon={Info} />
-									<IconButton variant="flush" aria-label="Menu" icon={Info} />
-								</LightboxActions>
-							</div>
+							<LightboxEdge>
+								{/* As long as the edge lets it be. */}
+								<button
+									type="button"
+									style={{
+										position: 'absolute',
+										insetInlineStart: 0,
+										width: 'var(--edge-room)',
+										pointerEvents: 'auto',
+									}}
+								>
+									Record
+								</button>
+							</LightboxEdge>
+							<p style={{ height: ROOM }}>Title</p>
 							{asideHeight !== undefined && (
 								<LightboxAside onClose={() => {}}>
 									<div style={{ overflowY: 'auto' }}>
-										<p style={{ height: asideHeight }}>Tracks</p>
+										<button type="button" style={{ height: asideHeight }}>
+											Tracks
+										</button>
 									</div>
 								</LightboxAside>
 							)}
@@ -124,6 +134,37 @@ describe.for(SCREENS)('Lightbox details at $width by $height (real browser)', (s
 		expect(box.left).toBeNear(width - box.left - box.width * (beside ? 1.25 : 1.475), PIXEL)
 
 		expect(edge.right).toBeLessThanOrEqual(width)
+	})
+
+	it('lets the edge come out to the margin of the page', async () => {
+		renderViewer()
+
+		// The edge shows when the photo fades in, and it then comes out.
+		const record = await screen.findByRole('button', { name: 'Record' })
+
+		const box = await settle(record)
+
+		expect(width - box.right).toBeNear(20, PIXEL)
+
+		// A point that the edge clips does not hit the record.
+		expect(document.elementFromPoint(box.right - 2, box.top + 2)).toBe(record)
+
+		expect(document.documentElement.scrollWidth).toBe(width)
+	})
+
+	it('reaches the corner, the edge, and then the content with Tab', async () => {
+		renderViewer(40)
+
+		// The edge shows when the photo fades in.
+		await screen.findByRole('button', { name: 'Record' })
+
+		await expect.poll(() => document.activeElement).toBe(getSlot(document, 'lightbox'))
+
+		for (const name of ['Facts', 'Menu', 'Close', 'Record', 'Tracks']) {
+			await userEvent.keyboard('{Tab}')
+
+			expect(screen.getByRole('button', { name })).toHaveFocus()
+		}
 	})
 
 	it('moves to make room for the aside', async () => {

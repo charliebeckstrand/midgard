@@ -1,22 +1,31 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { Lightbox } from 'ui/lightbox'
 import { expect, it } from 'vitest'
-import { RecordView } from '../../components/record-view'
+import { DetailsButton, RecordView } from '../../components/record-view'
 
 /** The viewer of an album with one track at each position, or with tracks that still load. */
 const view = (positions?: string[]) => (
-	<RecordView
-		title="Kid A"
-		artist="Radiohead"
-		read={{
-			tracks: positions?.map((position) => ({ position, title: `Song ${position}` })),
-			isError: false,
-			failureCount: 0,
-			retry: () => {},
+	<Lightbox
+		photos={[]}
+		index={0}
+		details={{
+			fallback: 'No cover',
+			actions: <DetailsButton>Facts</DetailsButton>,
+			content: (
+				<RecordView
+					title="Kid A"
+					artist="Radiohead"
+					read={{
+						tracks: positions?.map((position) => ({ position, title: `Song ${position}` })),
+						isError: false,
+						failureCount: 0,
+						retry: () => {},
+					}}
+				/>
+			),
 		}}
-	>
-		Facts
-	</RecordView>
+	/>
 )
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -112,7 +121,7 @@ it('opens the details over the tracks, which stay as they are', async () => {
 
 	fireEvent.click(dialog.getByRole('button', { name: 'Close' }))
 
-	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+	await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Record details' })).toBeNull())
 
 	expect(songs()).toEqual(['Song A1', 'Song B1'])
 })
@@ -129,6 +138,27 @@ it('closes the tracks on Escape, and gives the focus back to their record', () =
 	expect(screen.getByRole('button', { name: 'Tracks of record 2' })).toHaveFocus()
 })
 
+it.each([
+	{ records: 'one record', sides: ['A1'] },
+	{ records: 'each of several records', sides: ['A1', 'C1'] },
+])('pulls $records out for the keyboard, until the tracks show', ({ sides }) => {
+	render(view(sides))
+
+	const pulled = /focus-visible:\[--out:/
+
+	const discs = screen.getAllByRole('button', { name: /^Tracks/ })
+
+	for (const disc of discs) expect(disc.className).toMatch(pulled)
+
+	fireEvent.click(discs[0] as HTMLElement)
+
+	for (const disc of discs) expect(disc.className).not.toMatch(pulled)
+
+	fireEvent.click(discs[0] as HTMLElement)
+
+	for (const disc of discs) expect(disc.className).toMatch(pulled)
+})
+
 it('moves one record to meet the pointer, and keeps several still', () => {
 	const { rerender } = render(view(['A1']))
 
@@ -139,5 +169,24 @@ it('moves one record to meet the pointer, and keeps several still', () => {
 	// A record that moves under the pointer takes the next one away from it.
 	for (const disc of screen.getAllByRole('button', { name: /^Tracks of record/ })) {
 		expect(disc.className).not.toMatch(/hover\S*(reach|translate)/)
+	}
+})
+
+it('reaches the corner, a record, its tracks, and then the credit with Tab', () => {
+	render(view(['A1', 'C1']))
+
+	press('Tracks of record 1')
+
+	const parts = [
+		screen.getByRole('button', { name: 'Record details' }),
+		screen.getByRole('button', { name: 'Close' }),
+		screen.getByRole('button', { name: 'Tracks of record 1' }),
+		screen.getByRole('button', { name: 'Tracks of record 2' }),
+		screen.getByText('Song A1'),
+		screen.getByText('Radiohead'),
+	]
+
+	for (const [at, part] of parts.slice(1).entries()) {
+		expect(parts[at]?.compareDocumentPosition(part)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
 	}
 })

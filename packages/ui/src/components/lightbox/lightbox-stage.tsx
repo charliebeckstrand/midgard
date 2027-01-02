@@ -319,6 +319,8 @@ export function LightboxStage(props: LightboxStageProps) {
 	// The scrim and the controls, which a swipe to close fades.
 	const backdropRef = useRef<HTMLDivElement>(null)
 
+	const cornerRef = useRef<HTMLDivElement>(null)
+
 	const controlsRef = useRef<HTMLDivElement>(null)
 
 	const stageRef = useRef<HTMLDivElement>(null)
@@ -329,7 +331,11 @@ export function LightboxStage(props: LightboxStageProps) {
 
 	const setEdge = useComposedRefs(edgeRef, setEdgeLayer)
 
-	const pose = useLightboxPose(trackRef, () => [backdropRef.current, controlsRef.current], edgeRef)
+	const pose = useLightboxPose(
+		trackRef,
+		() => [backdropRef.current, cornerRef.current, controlsRef.current],
+		edgeRef,
+	)
 
 	const visible = missing ? [] : photos
 
@@ -352,12 +358,9 @@ export function LightboxStage(props: LightboxStageProps) {
 	const bodyRef = useRef<HTMLDivElement>(null)
 
 	// The return flies from the place of the track. An aside can move the track at that time, so
-	// the track, the edge, the details, and the actions in them stay where they paint. `false`
-	// lets them go again.
+	// the track, the edge, and the details stay where they paint. `false` lets them go again.
 	const holdShift = (hold: boolean) => {
-		const actions = bodyRef.current?.querySelector<HTMLElement>('[data-slot=lightbox-actions]')
-
-		for (const element of [trackRef.current, edgeRef.current, bodyRef.current, actions]) {
+		for (const element of [trackRef.current, edgeRef.current, bodyRef.current]) {
 			if (element) element.style.translate = hold ? getComputedStyle(element).translate : ''
 		}
 	}
@@ -569,15 +572,14 @@ export function LightboxStage(props: LightboxStageProps) {
 						})}
 					</div>
 				</div>
-				{/* What is beside the photo flies with it, so it is not in the controls, which fade. */}
-				{details && <div ref={setEdge} className={slots.detail.edge.layer} />}
-				<div ref={controlsRef} className={slots.dim}>
-					<m.div
-						{...k.motion.scrim}
-						data-slot="lightbox-controls"
-						className={layout.controls}
-						style={aimed && controlsFrame(aimed)}
-					>
+				{/* The layers are in the order of Tab: the corner, the edge, and the content. */}
+				<div ref={cornerRef} className={slots.dim}>
+					<m.div {...k.motion.scrim} className={slots.corner}>
+						{details?.actions && (
+							<div data-slot="lightbox-actions" className={slots.detail.actions}>
+								{details.actions}
+							</div>
+						)}
 						{/* With no `closable`, the button shows only when it has the
 						    keyboard focus, so a screen reader and a keyboard always have a
 						    way out. */}
@@ -592,6 +594,17 @@ export function LightboxStage(props: LightboxStageProps) {
 							onMouseDown={keepFocusOnClosePress}
 							className={layout.close}
 						/>
+					</m.div>
+				</div>
+				{/* What is beside the photo flies with it, so it is not in the controls, which fade. */}
+				{details && <div ref={setEdge} className={slots.detail.edge.layer} />}
+				<div ref={controlsRef} className={slots.dim}>
+					<m.div
+						{...k.motion.scrim}
+						data-slot="lightbox-controls"
+						className={layout.controls}
+						style={aimed && controlsFrame(aimed)}
+					>
 						{details && (
 							<>
 								{missing && <div className={slots.detail.fallback}>{details.fallback}</div>}

@@ -1,11 +1,6 @@
 import { beforeAll, expect, it, onTestFinished, vi } from 'vitest'
 import { page } from 'vitest/browser'
-import {
-	Lightbox,
-	LightboxActions,
-	LightboxAside,
-	LightboxEdge,
-} from '../../../components/lightbox'
+import { Lightbox, LightboxAside, LightboxEdge } from '../../../components/lightbox'
 import { getSlot, present, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { fieldPhoto, viewerTweens } from '../helpers/lightbox'
@@ -37,10 +32,6 @@ const viewer = (index: number | null, thumbnail?: HTMLImageElement, aside = fals
 					<LightboxEdge className="isolate">
 						<span>Record</span>
 					</LightboxEdge>
-
-					<LightboxActions>
-						<button type="button">Menu</button>
-					</LightboxActions>
 
 					{aside && <LightboxAside onClose={() => {}}>Tracks</LightboxAside>}
 				</>
@@ -250,7 +241,6 @@ it('holds the move that makes room for an aside from the close on, and ends it o
 		present(photo.closest<HTMLElement>('[data-offset="0"]')?.parentElement, 'the track'),
 		present(edge.parentElement, 'the layer of the edge'),
 		getSlot(document, 'lightbox-details'),
-		getSlot(document, 'lightbox-actions'),
 	]
 
 	const read = () => moving.map((element) => getComputedStyle(element).translate)
