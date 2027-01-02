@@ -294,3 +294,21 @@ it('reports the open only after the edge is out', async () => {
 
 	await expect.poll(() => onOpenComplete.mock.calls.length).toBe(1)
 })
+
+it('reports no open for a viewer that closes while the edge comes out', async () => {
+	const onOpenComplete = vi.fn()
+
+	const { rerender } = renderUI(viewer(0, undefined, false, onOpenComplete))
+
+	const content = present(getMoves().edge.firstElementChild, 'the content of the edge')
+
+	const [move] = await holdTweens(() => content.getAnimations(), 0.5)
+
+	await waitForNoTween(() => viewerTweens().filter((tween) => tween !== move))
+
+	rerender(viewer(null, undefined, false, onOpenComplete))
+
+	await expect.poll(() => document.querySelector('[data-slot="lightbox"]')).toBeNull()
+
+	expect(onOpenComplete).not.toHaveBeenCalled()
+})
