@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
+import { GUEST } from '../../server/credentials'
 import { askDiscogs } from '../../server/discogs-client'
 import { inProcess } from '../../server/in-process'
 import { clearProcess } from '../fixtures'
@@ -16,6 +17,18 @@ beforeEach(() => {
 })
 
 describe('askDiscogs', () => {
+	it('stops a guest request in production without the key of the app', async () => {
+		vi.stubEnv('NODE_ENV', 'production')
+
+		vi.stubEnv('DISCOGS_CONSUMER_KEY', '')
+
+		onTestFinished(() => void vi.unstubAllEnvs())
+
+		await expect(askDiscogs(GUEST, 'releases/1')).rejects.toThrow('DISCOGS_CONSUMER_KEY is not set')
+
+		expect(request).not.toHaveBeenCalled()
+	})
+
 	it('sends the token, the name of the app, and the search', async () => {
 		request.mockResolvedValue(Response.json({ id: 1 }))
 

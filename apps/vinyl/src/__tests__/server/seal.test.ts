@@ -48,3 +48,15 @@ it('gives nothing after the value expires, also when the browser keeps the cooki
 
 	expect(unseal('session', sealed)).toBeUndefined()
 })
+
+it('stops in production without the key', () => {
+	const sealed = seal('session', 'ada', later())
+
+	vi.stubEnv('NODE_ENV', 'production')
+
+	vi.stubEnv('VINYL_SESSION_KEY', '')
+
+	expect(() => seal('session', 'ada', later())).toThrow('VINYL_SESSION_KEY is not set')
+
+	expect(() => unseal('session', sealed)).toThrow('VINYL_SESSION_KEY is not set')
+})
