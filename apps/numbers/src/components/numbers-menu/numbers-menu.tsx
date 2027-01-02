@@ -36,10 +36,10 @@ export type NumbersMenuProps = {
 /**
  * The menu at the right of the header. Standard starts the solo run of a new
  * seed, and Vs CPU starts the run of a new seed against the CPU. Under a
- * divider are the items of the account: a reader with no session gets Sign in,
- * and a signed-in reader gets Verify email (until the email is verified),
- * Account, which opens the account page, Stats, which opens the stats of the
- * reader on the tab of the route of the page, and Sign out.
+ * divider are the items of the account. A reader with no session gets Sign in.
+ * A signed-in reader gets Verify email (until the email is verified), Account,
+ * Stats, and Sign out. Account opens the account page. Stats opens the stats of
+ * the reader on the tab of the route of the page.
  *
  * A plain click on Standard or Vs CPU goes to the address of a new seed at
  * once, with no redirect (`useNewRunClick`). The item of the mode of the page
