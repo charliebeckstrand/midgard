@@ -3,19 +3,39 @@ import { GRADES } from '../utilities/grades'
 import { isId } from '../utilities/is-id'
 import { RECORDS_LIMIT } from '../utilities/records-limit'
 import type { Account, Credential } from './account'
-import { forgetOwnCollection, readOwner } from './collection'
+import { forgetOwnCollection } from './collection'
+import { GUEST } from './credentials'
 import { DiscogsError, canReadAhead } from './discogs-client'
-import { readServerAccount } from './discogs-collection'
+import { endSession, isRevoked, isUnauthorized, readAccount } from './session'
 
-function refuse(status: number, message: string): Response {
+/** An answer that tells why the app does not do what the browser asks. */
+export function refuse(status: number, message: string): Response {
 	return Response.json({ message }, { status })
+}
+
+/** Sends the browser to `address`. A path stays relative, because the server does not always know its public origin. */
+export function redirectTo(address: string): Response {
+	return new Response(null, { status: 303, headers: { location: address } })
+}
+
+/** Whether a page of the app sends `request`. A page of another site can send one with the cookies of the user. */
+export function fromApp(request: Request): boolean {
+	return request.headers.get('sec-fetch-site') === 'same-origin'
+}
+
+/** The fields of the JSON in the body of `request`. */
+export async function readBody(request: Request): Promise<Record<string, unknown>> {
+	return Object(await request.json().catch(() => undefined))
 }
 
 /** A body that does not have the form that its path takes. */
 class BodyError extends Error {}
 
+/** A session whose token Discogs takes no more. */
+class SessionError extends Error {}
+
 /**
- * The answer with what `read` gives. A read that gives `null` is a `404`. A read
+ * The answer with what `read` gives, which can be an answer itself. A read that gives `null` is a `404`. A read
  * that Discogs refuses is a `422`. Each other failure is a `503`, which the
  * browser tries again for a read.
  */
@@ -23,11 +43,15 @@ export async function answer(read: () => Promise<unknown>): Promise<Response> {
 	try {
 		const data = await read()
 
+		if (data instanceof Response) return data
+
 		if (data === undefined) return new Response(null, { status: 204 })
 
 		return data === null ? refuse(404, 'Not found.') : Response.json(data)
 	} catch (error) {
 		if (error instanceof BodyError) return refuse(400, 'Something is wrong with this request.')
+
+		if (error instanceof SessionError) return signedOut()
 
 		console.error(error)
 
@@ -47,34 +71,66 @@ export function mustWait(request: Request, credential: Credential): boolean {
 	return new URL(request.url).searchParams.has('ahead') && !canReadAhead(credential)
 }
 
+/** The answer for a user with no session. The browser then goes to the sign-in. */
+function signedOut(): Response {
+	return refuse(401, 'Sign in again.')
+}
+
+/** Runs `read` for `account`, and ends its session when Discogs takes its token no more. */
+async function readAs(
+	account: Account,
+	read: (account: Account) => Promise<unknown>,
+): Promise<unknown> {
+	try {
+		return await read(account)
+	} catch (error) {
+		if (isUnauthorized(error) && (await isRevoked(account))) {
+			await endSession()
+
+			throw new SessionError()
+		}
+
+		throw error
+	}
+}
+
 /**
- * As {@link answer}, for the owner of the collection only. The app is thus no
- * open proxy to the account of the token. `read` gets the account.
+ * As {@link answer}, for a signed-in user only. The app is thus no open proxy to
+ * Discogs. `read` gets the account of the user.
  */
 export async function answerOwner(read: (account: Account) => Promise<unknown>): Promise<Response> {
 	// The read of the session is not in `answer`, because the build stops there with
 	// a rejection that Next must get.
-	if ((await readOwner()) === undefined) return refuse(403, 'Only the owner can do this.')
+	const account = await readAccount()
 
-	return answer(async () => read(await readServerAccount()))
+	return account ? answer(() => readAs(account, read)) : signedOut()
 }
 
 /**
- * As {@link answerOwner}, for a write. `write` gets the account and the fields of the body. A
- * page of another site can send a request with the cookies of the owner, so the
- * browser must tell that the page of the app sends it. The server then drops
- * what it keeps for the owner.
+ * As {@link answer}, for anyone. A signed-in reader uses their own requests of
+ * the minute, and a guest those that all guests share.
+ */
+export async function answerAnyone(
+	read: (credential: Credential) => Promise<unknown>,
+): Promise<Response> {
+	const account = await readAccount()
+
+	return answer(() => (account ? readAs(account, read) : read(GUEST)))
+}
+
+/**
+ * As {@link answerOwner}, for a write. `write` gets the account and the fields of
+ * the body. Only a page of the app can send it. The server then drops what it
+ * keeps for the owner.
  */
 export async function answerWrite(
 	request: Request,
 	write: (account: Account, body: Record<string, unknown>) => Promise<unknown>,
 ): Promise<Response> {
-	if (request.headers.get('sec-fetch-site') !== 'same-origin') {
-		return refuse(403, 'Only the app can do this.')
-	}
+	if (!fromApp(request)) return refuse(403, 'Only the app can do this.')
 
 	return answerOwner(async (account) => {
-		const body = Object(await request.json().catch(() => undefined))
+		const body = await readBody(request)
 
 		try {
 			return await write(account, body)
@@ -144,4 +200,12 @@ export function readChange(value: unknown): RecordChange {
 		sleeveCondition: expect(sleeveCondition, isGrade),
 		notes: expect(notes, isNote),
 	}
+}
+
+/** The personal access token in a field of a body. A header can hold it, so it has no space and no line break. */
+export function readToken(value: unknown): string {
+	return expect(
+		value,
+		(token): token is string => typeof token === 'string' && /^[\x21-\x7e]{1,200}$/.test(token),
+	)
 }

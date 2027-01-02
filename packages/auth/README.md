@@ -28,7 +28,7 @@ Peer-compatible with Next 16.3.3 or a later 16.x, and React 19.2 or a later 19.x
 
 [`apps/admin`](../../apps/admin/README.md), [`apps/places`](../../apps/places/README.md), [`apps/picks`](../../apps/picks/README.md), [`apps/elections`](../../apps/elections/README.md), [`apps/numbers`](../../apps/numbers/README.md), [`apps/vinyl`](../../apps/vinyl/README.md), and [`shared`](../shared/README.md) use this package.
 `shared` takes its types, and the reads of its account page.
-`elections` takes only `auth/app-config`.
+`elections` and `vinyl` take only `auth/app-config`.
 
 ---
 

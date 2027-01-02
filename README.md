@@ -63,8 +63,8 @@ The design system has its own hub, [`packages/ui/REFERENCE.md`](packages/ui/REFE
 
 ## 5. Gateway
 
-Each app except elections gets auth and API responses from the bifrost gateway.
-The elections app is public, so it has no gateway, no `withAuth`, and no proxy.
+Each app except elections and vinyl gets auth and API responses from the bifrost gateway.
+The elections app is public, and the vinyl app signs its users in with Discogs, so they have no gateway, no `withAuth`, and no proxy.
 Sign-in is optional in the numbers app, so its proxy gates no route.
 [`withAuth`](packages/auth/README.md) rewrites the same-origin `/auth/*` paths to the gateway, and the `/api/*` paths with `gatewayApi: true`.
 The typed `bifrost` client fetches from the gateway.

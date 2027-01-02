@@ -3,13 +3,13 @@ import { inProcess } from './in-process'
 import type { Priority, RequestWindow } from './request-window'
 import { createRequestWindow } from './request-window'
 
-const DISCOGS = 'https://api.discogs.com'
+export const DISCOGS = 'https://api.discogs.com'
 
 /** The name of the app and its address, which Discogs asks each client to send. */
-const USER_AGENT = 'Vinyl/1.0 +https://vinyl.ivoryimage.dev'
+export const USER_AGENT = 'Vinyl/1.0 +https://vinyl.ivoryimage.dev'
 
 /** The time that a request can take, with its body, in milliseconds. Discogs answers in less than a second, so a longer wait is an outage. */
-const TIMEOUT_MS = 10_000
+export const TIMEOUT_MS = 10_000
 
 /** How many times a request that Discogs refuses for its limit starts. The window below holds the limit, so more tries mean that another client uses it up. */
 const TRIES = 3
@@ -91,12 +91,13 @@ export async function askDiscogs(
 	path: string,
 	{ method = 'GET', search, body, priority = 'reader', signal }: DiscogsRequest = {},
 ): Promise<unknown> {
-	const { authorization } = credential
-
 	const url = `${DISCOGS}/${path}${search ? `?${new URLSearchParams(search)}` : ''}`
 
 	for (let attempt = 1; ; attempt += 1) {
 		await windowFor(credential).nextTurn(priority, signal)
+
+		// OAuth signs each request apart, also one that it repeats.
+		const authorization = credential.authorize()
 
 		const response = await fetch(url, {
 			method,

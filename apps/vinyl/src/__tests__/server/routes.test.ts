@@ -16,19 +16,19 @@ import { GET as sharedRecords } from '../../../app/api/collections/[id]/records/
 import { GET as sharedTracks } from '../../../app/api/collections/[id]/tracks/[recordId]/route'
 import {
 	forgetOwnCollection,
-	readOwner,
 	readSharedCollection,
 	refreshFolders,
 	refreshRecords,
 } from '../../server/collection'
+import { GUEST } from '../../server/credentials'
 import { getAlbum, getRelease, searchAlbums } from '../../server/discogs-catalog'
 import { DiscogsError, canReadAhead } from '../../server/discogs-client'
 import * as edits from '../../server/discogs-edits'
+import { endSession, isRevoked, readAccount } from '../../server/session'
 import { FOLDERS, makeRecord, makeRelease } from '../fixtures'
 
 vi.mock('@/server/collection', () => ({
 	forgetOwnCollection: vi.fn(),
-	readOwner: vi.fn(),
 	readSharedCollection: vi.fn(),
 	refreshFolders: vi.fn(),
 	refreshRecords: vi.fn(),
@@ -55,9 +55,14 @@ vi.mock('@/server/discogs-edits', () => ({
 	renameFolder: vi.fn(async () => {}),
 }))
 
-const ACCOUNT = vi.hoisted(() => ({ pool: 'server', username: 'ada' }))
+const ACCOUNT = { pool: 'user:ada', username: 'ada', authorize: () => 'Discogs token=secret' }
 
-vi.mock('@/server/discogs-collection', () => ({ readServerAccount: async () => ACCOUNT }))
+vi.mock('@/server/session', () => ({
+	endSession: vi.fn(),
+	isRevoked: vi.fn(),
+	isUnauthorized: (error: { status?: number }) => error.status === 401,
+	readAccount: vi.fn(),
+}))
 
 const ref = { id: '7', releaseId: '100', folderId: '9' }
 
@@ -74,7 +79,7 @@ beforeEach(() => {
 
 	vi.spyOn(console, 'error').mockImplementation(() => {})
 
-	vi.mocked(readOwner).mockResolvedValue({ id: 'u1' } as Awaited<ReturnType<typeof readOwner>>)
+	vi.mocked(readAccount).mockResolvedValue(ACCOUNT)
 
 	vi.mocked(refreshRecords).mockResolvedValue([makeRecord()])
 })
@@ -92,14 +97,14 @@ describe('a read', () => {
 		expect(await (await listFolders()).json()).toEqual(FOLDERS)
 	})
 
-	it('refuses each other reader, and asks Discogs for nothing', async () => {
-		vi.mocked(readOwner).mockResolvedValue(undefined)
+	it('refuses a guest, and asks Discogs for nothing', async () => {
+		vi.mocked(readAccount).mockResolvedValue(undefined)
 
-		expect((await list()).status).toBe(403)
+		expect((await list()).status).toBe(401)
 
 		const { NextRequest } = await import('next/server')
 
-		expect((await search(new NextRequest('https://vinyl.test/?q=a'))).status).toBe(403)
+		expect((await search(new NextRequest('https://vinyl.test/?q=a'))).status).toBe(401)
 
 		expect([refreshRecords, searchAlbums].some((read) => vi.mocked(read).mock.calls.length)).toBe(
 			false,
@@ -132,6 +137,26 @@ describe('a read', () => {
 		vi.mocked(searchAlbums).mockRejectedValueOnce(new DOMException('Timeout', 'TimeoutError'))
 
 		expect((await search(new NextRequest('https://vinyl.test/?q=muse'))).status).toBe(503)
+	})
+
+	it('ends the session when Discogs takes the token no more', async () => {
+		vi.mocked(refreshRecords).mockRejectedValue(new DiscogsError(401))
+
+		vi.mocked(isRevoked).mockResolvedValue(true)
+
+		expect((await list()).status).toBe(401)
+
+		expect(endSession).toHaveBeenCalledOnce()
+	})
+
+	it('keeps the session when the refusal is about the token of another reader', async () => {
+		vi.mocked(refreshRecords).mockRejectedValue(new DiscogsError(401))
+
+		vi.mocked(isRevoked).mockResolvedValue(false)
+
+		expect((await list()).status).toBe(503)
+
+		expect(endSession).not.toHaveBeenCalled()
 	})
 
 	it('is a 503 when Discogs is busy, so that the browser tries again', async () => {
@@ -237,12 +262,12 @@ describe('a write', () => {
 		expect(forgetOwnCollection).toHaveBeenCalledTimes(2)
 	})
 
-	it('refuses the page of another site, and a user who is not the owner', async () => {
+	it('refuses the page of another site, and a guest', async () => {
 		expect((await add(send({ releaseId: '100' }, 'cross-site'))).status).toBe(403)
 
-		vi.mocked(readOwner).mockResolvedValue(undefined)
+		vi.mocked(readAccount).mockResolvedValue(undefined)
 
-		expect((await add(send({ releaseId: '100' }))).status).toBe(403)
+		expect((await add(send({ releaseId: '100' }))).status).toBe(401)
 
 		expect(edits.addRecord).not.toHaveBeenCalled()
 	})
@@ -323,7 +348,7 @@ describe('a shared collection', () => {
 		})
 
 	beforeEach(() => {
-		vi.mocked(readOwner).mockResolvedValue(undefined)
+		vi.mocked(readAccount).mockResolvedValue(undefined)
 
 		vi.mocked(readSharedCollection).mockResolvedValue({
 			records: [makeRecord({ id: '7', releaseId: '100' })],
@@ -336,11 +361,19 @@ describe('a shared collection', () => {
 	it('gives a guest the tracks of its records only', async () => {
 		expect(await (await open('7')).json()).toEqual(makeRelease().tracks)
 
-		expect(getRelease).toHaveBeenCalledExactlyOnceWith(ACCOUNT, '100')
+		expect(getRelease).toHaveBeenCalledExactlyOnceWith(GUEST, '100')
 
 		expect((await open('8')).status).toBe(404)
 
 		expect(getRelease).toHaveBeenCalledOnce()
+	})
+
+	it('reads the tracks with the requests of a signed-in reader', async () => {
+		vi.mocked(readAccount).mockResolvedValue(ACCOUNT)
+
+		await open('7')
+
+		expect(getRelease).toHaveBeenCalledExactlyOnceWith(ACCOUNT, '100')
 	})
 
 	it('is not there at the address of no collection', async () => {

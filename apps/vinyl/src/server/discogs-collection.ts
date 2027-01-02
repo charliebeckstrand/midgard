@@ -1,12 +1,9 @@
-import { discogsToken } from 'shared/env'
 import type { RecordRef, VinylFolder, VinylRecord } from '../types'
 import { sortFolders } from '../utilities/folders'
 import type { Account, Credential } from './account'
-import { askDiscogs } from './discogs-client'
+import { DiscogsError, askDiscogs } from './discogs-client'
 import type { CopyJson } from './discogs-reader'
 import { NO_FOLDER_ID, readCopy } from './discogs-reader'
-import { inProcess } from './in-process'
-import { remember } from './remember'
 
 /** The most records that Discogs gives in one page. */
 const PAGE_SIZE = 100
@@ -15,25 +12,11 @@ type FolderJson = { id: number; name: string }
 
 type PageJson = { pagination: { pages: number }; releases: CopyJson[] }
 
-const readIdentity = inProcess('identity', () =>
-	remember(
-		Infinity,
-		async (credential: Credential) => {
-			const { username } = (await askDiscogs(credential, 'oauth/identity')) as { username: string }
+/** The name of the account of a token, which Discogs knows. */
+export async function readUsername(credential: Credential): Promise<string> {
+	const { username } = (await askDiscogs(credential, 'oauth/identity')) as { username: string }
 
-			return username
-		},
-		({ pool }) => pool,
-	),
-)
-
-/** The account of the token of the server. A token has one account, so the server asks for its name once. */
-export async function readServerAccount(): Promise<Account> {
-	const token = discogsToken()
-
-	const credential = { pool: 'server', authorization: token && `Discogs token=${token}` }
-
-	return { ...credential, username: await readIdentity(credential) }
+	return username
 }
 
 /** The path of `rest` in the collection of the account. */
@@ -50,6 +33,9 @@ async function readPage(account: Account, page: number): Promise<PageJson> {
 			page: String(page),
 		},
 	})
+
+	// Discogs has no account of that name.
+	if (answer === null) throw new DiscogsError(404)
 
 	return answer as PageJson
 }

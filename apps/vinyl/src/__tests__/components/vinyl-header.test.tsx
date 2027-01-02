@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import type { User } from 'auth'
 import { AppearanceProvider } from 'ui/providers/appearance'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
@@ -17,17 +16,6 @@ vi.mock('next/navigation', () => ({
 	useSearchParams: () => new URLSearchParams(window.location.search),
 }))
 
-const user: User = {
-	id: 'u1',
-	email: 'ann@example.com',
-	name: null,
-	is_active: true,
-	is_verified: true,
-	roles: ['user'],
-	created_at: '2026-12-27T00:00:00Z',
-	updated_at: '2026-12-27T00:00:00Z',
-}
-
 beforeEach(() => window.history.replaceState(null, '', '/'))
 
 /** The header over a collection, or over one that did not load yet. */
@@ -42,7 +30,7 @@ function setup(records?: VinylRecord[]) {
 				<UIProvider>
 					<FolderActionsProvider>
 						<RecordFinderProvider>
-							<VinylHeader user={user} />
+							<VinylHeader username="ann" />
 						</RecordFinderProvider>
 					</FolderActionsProvider>
 				</UIProvider>

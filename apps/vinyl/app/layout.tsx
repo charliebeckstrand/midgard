@@ -10,8 +10,8 @@ export const metadata: Metadata = {
 	metadataBase: new URL('https://vinyl.ivoryimage.dev'),
 	title: appTitle('Vinyl'),
 	description: 'Your record collection.',
-	// A message app has no session, so the proxy sends it to the sign-in for each
-	// link but that of a shared collection. Without this title, their preview says "Sign in".
+	// A message app has no session, so the home page sends it to the sign-in.
+	// Without this title, the preview says "Sign in".
 	openGraph: { title: 'Vinyl' },
 }
 

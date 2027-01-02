@@ -40,20 +40,40 @@ export function writeNextEnv(conf: Record<string, unknown>): void {
 	})
 }
 
+/** The value of `name`, or `undefined` outside production when it is not set. */
+function readSecret(name: string, reason: string): string | undefined {
+	// The deployment puts an empty text in the place of a secret that is not set.
+	const value = process.env[name] || undefined
+
+	if (!value && process.env.NODE_ENV === 'production')
+		throw new Error(`${name} is not set: ${reason}`)
+
+	return value
+}
+
 /**
- * The token of the Discogs account whose collection the vinyl app shows, from
- * `DISCOGS_TOKEN`. Outside production it can be `undefined`, so that a proxy can
- * add the token to a request that has none.
+ * The key and the secret of the vinyl app on Discogs, from
+ * `DISCOGS_CONSUMER_KEY` and `DISCOGS_CONSUMER_SECRET`. Outside production they
+ * can be `undefined`, so that a proxy can add a token to a request that has none.
  *
  * @remarks It is a function, because `next build` loads the routes of an app
- * without the token.
+ * without the secrets.
  */
-export function discogsToken(): string | undefined {
-	const token = process.env.DISCOGS_TOKEN || undefined
+export function discogsApp(): { key: string; secret: string } | undefined {
+	const reason = 'Discogs answers no request without it.'
 
-	if (!token && process.env.NODE_ENV === 'production') {
-		throw new Error('DISCOGS_TOKEN is not set: Discogs gives no collection without a token.')
-	}
+	const key = readSecret('DISCOGS_CONSUMER_KEY', reason)
 
-	return token
+	const secret = readSecret('DISCOGS_CONSUMER_SECRET', reason)
+
+	return key && secret ? { key, secret } : undefined
+}
+
+/**
+ * The text that encrypts the cookies of the vinyl app, from
+ * `VINYL_SESSION_KEY`. A new value signs each user out. Outside production it can
+ * be `undefined`.
+ */
+export function vinylSessionKey(): string | undefined {
+	return readSecret('VINYL_SESSION_KEY', 'the vinyl app encrypts its cookies with it.')
 }

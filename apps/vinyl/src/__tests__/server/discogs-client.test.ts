@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askDiscogs } from '../../server/discogs-client'
 import { clearProcess } from '../fixtures'
 
-const SERVER = { pool: 'server', authorization: 'Discogs token=secret' }
+const SERVER = { pool: 'server', authorize: () => 'Discogs token=secret' }
 
 const request = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 
@@ -194,7 +194,7 @@ describe('askDiscogs', () => {
 
 		expect(request).toHaveBeenCalledTimes(50)
 
-		const other = { pool: 'other', authorization: 'Discogs token=other' }
+		const other = { pool: 'other', authorize: () => 'Discogs token=other' }
 
 		expect([canReadAhead(SERVER), canReadAhead(other)]).toEqual([false, true])
 

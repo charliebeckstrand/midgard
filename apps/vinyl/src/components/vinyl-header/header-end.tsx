@@ -1,6 +1,5 @@
 'use client'
 
-import type { User } from 'auth'
 import { Button } from 'ui/button'
 import { AppearanceSettings } from 'ui/providers/appearance'
 import { Stack } from 'ui/structure/stack'
@@ -28,26 +27,26 @@ type SettingsPress = { onClick?: () => void }
 
 /** Props for {@link HeaderEnd}. */
 export type HeaderEndProps = {
-	/** The signed-in user, or none on a shared page that a visitor reads. */
-	user?: User
+	/** The name of the signed-in user on Discogs, or none on a shared page that a visitor reads. */
+	username?: string
 }
 
 /** The menu that opens the settings, and the way in. On a phone, only the menu has the way in, so the title has room. */
-function EndControls({ user, onClick }: HeaderEndProps & SettingsPress) {
+function EndControls({ username, onClick }: HeaderEndProps & SettingsPress) {
 	return (
 		<>
-			{!user && (
+			{!username && (
 				<Button variant="soft" size="sm" href="/login" className="max-sm:hidden">
 					Sign in
 				</Button>
 			)}
 
-			<UserMenu user={user} onSettings={() => onClick?.()} />
+			<UserMenu username={username} onSettings={() => onClick?.()} />
 		</>
 	)
 }
 
 /** The menu of the user, which opens the settings. A visitor also has a link to the sign-in before it. */
-export function HeaderEnd({ user }: HeaderEndProps) {
-	return <AppearanceSettings tabs={TABS} trigger={<EndControls user={user} />} />
+export function HeaderEnd({ username }: HeaderEndProps) {
+	return <AppearanceSettings tabs={TABS} trigger={<EndControls username={username} />} />
 }

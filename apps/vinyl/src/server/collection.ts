@@ -1,14 +1,16 @@
-import type { User } from 'auth'
-import { getSession } from 'auth'
+import { redirect } from 'next/navigation'
 import { connection } from 'next/server'
 import { cache } from 'react'
 import type { Seed } from 'shared/queries'
 import { seed } from 'shared/queries'
 import type { VinylFolder, VinylRecord } from '../types'
 import type { Account } from './account'
-import { readFolders, readRecords, readServerAccount } from './discogs-collection'
+import { GUEST } from './credentials'
+import { DiscogsError } from './discogs-client'
+import { readFolders, readRecords } from './discogs-collection'
 import { inProcess } from './in-process'
 import { remember } from './remember'
+import { isUnauthorized, readAccount } from './session'
 
 /** How long a visitor sees one read of the collection, in milliseconds. Many visitors then cost the user few requests. */
 const SHARED_SPAN = 5 * 60 * 1000
@@ -24,13 +26,6 @@ async function readLists(account: Account): Promise<CollectionLists> {
 
 	return { records, folders }
 }
-
-/** The user when they can change the collection, or `undefined`. The app has the token of one account, so only an admin of the site can. */
-export const readOwner = cache(async (): Promise<User | undefined> => {
-	const session = await getSession()
-
-	return session?.user.roles.includes('admin') ? session.user : undefined
-})
 
 /** The name of an account, which tells its lists from those of another one. */
 const accountName = ({ username }: Account) => username
@@ -72,7 +67,8 @@ export async function refreshFolders(account: Account): Promise<VinylFolder[]> {
 export type OwnCollection = {
 	records: Seed<VinylRecord[]>
 	folders: Seed<VinylFolder[]>
-	user: User
+	/** The name of the owner on Discogs. */
+	username: string
 }
 
 /**
@@ -83,28 +79,52 @@ export const readOwnCollection = cache(async (id: string): Promise<OwnCollection
 	// Next also renders the page before a request, and that render must not start a read of Discogs.
 	await connection()
 
-	const [user, account] = await Promise.all([readOwner(), readServerAccount()])
+	const account = await readAccount()
 
-	if (user === undefined || account.username !== id) return undefined
+	if (account?.username !== id) return undefined
 
 	const asked = Date.now()
 
-	const [records, folders] = await Promise.all([rememberRecords(account), rememberFolders(account)])
+	try {
+		const [records, folders] = await Promise.all([
+			rememberRecords(account),
+			rememberFolders(account),
+		])
 
-	return {
-		records: seedPage(records, asked),
-		folders: seedPage(folders, asked),
-		user,
+		return {
+			records: seedPage(records, asked),
+			folders: seedPage(folders, asked),
+			username: account.username,
+		}
+	} catch (error) {
+		// The user took the token back on Discogs.
+		if (isUnauthorized(error)) redirect('/login/expired')
+
+		throw error
 	}
 })
+
+/** The name of an account on Discogs. Other text, such as `..`, would change the path of the request. */
+const USERNAME = /^(?=.*\w)[\w.-]+$/
+
+/** Whether Discogs refuses to show a collection: no account has the name, or its collection is private. */
+function isHidden(error: unknown): boolean {
+	return error instanceof DiscogsError && (error.status === 403 || error.status === 404)
+}
 
 const rememberLists = inProcess('shared-lists', () =>
 	remember(
 		SHARED_SPAN,
-		async (account: Account): Promise<CollectionLists> => {
-			const { records, folders } = await readLists(account)
+		async (account: Account): Promise<CollectionLists | undefined> => {
+			try {
+				const { records, folders } = await readLists(account)
 
-			return { records: records.map(hidePrivate), folders }
+				return { records: records.map(hidePrivate), folders }
+			} catch (error) {
+				if (isHidden(error)) return undefined
+
+				throw error
+			}
 		},
 		accountName,
 	),
@@ -120,14 +140,14 @@ function hidePrivate({
 	return shown
 }
 
-/** The collection `id` as each visitor sees it, or `undefined` when it is not that of the account. */
+/**
+ * The collection `id` as each visitor sees it, or `undefined` when Discogs shows
+ * none. The app reads it with its own credential, also for a signed-in reader, so
+ * that the kept lists never have what Discogs shows to one person only.
+ */
 export async function readSharedCollection(id: string): Promise<CollectionLists | undefined> {
 	// The same reason as for the owner.
 	await connection()
 
-	const account = await readServerAccount()
-
-	if (account.username !== id) return undefined
-
-	return rememberLists(account)
+	return USERNAME.test(id) ? rememberLists({ ...GUEST, username: id }) : undefined
 }

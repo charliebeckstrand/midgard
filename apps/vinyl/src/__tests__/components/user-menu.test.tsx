@@ -1,50 +1,50 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react'
-import type { User } from 'auth'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import { UserMenu } from '../../components/user-menu'
 
-const user = { id: 'u1', email: 'ann@example.com', name: null, is_verified: true } as User
-
-it('lists Settings between Account and Sign out', async () => {
+async function openMenu(username?: string) {
 	render(
-		<UIProvider>
-			<UserMenu user={user} onSettings={() => {}} />
-		</UIProvider>,
+		<QueryClientProvider client={new QueryClient()}>
+			<UIProvider>
+				<UserMenu username={username} onSettings={() => {}} />
+			</UIProvider>
+		</QueryClientProvider>,
 	)
 
 	fireEvent.click(screen.getByRole('button', { name: 'Account' }))
 
-	const items = await screen.findAllByRole('menuitem')
+	return screen.findAllByRole('menuitem')
+}
 
-	expect(items.map((item) => item.textContent)).toEqual([
-		'Accountann@example.com',
-		'Settings',
-		'Sign out',
-	])
+it('lists the settings, and the sign-out with the name of the account', async () => {
+	const items = await openMenu('ann')
 
-	expect(items[0]).toHaveAttribute('href', '/account')
-
-	// The menu has no heading with the name or the email.
-	expect(screen.getAllByText('ann@example.com')).toHaveLength(1)
+	expect(items.map((item) => item.textContent)).toEqual(['Settings', 'Sign outann'])
 })
 
-it('offers the verification link to a user whose email is not verified', async () => {
-	render(
-		<UIProvider>
-			<UserMenu user={{ ...user, is_verified: false }} onSettings={() => {}} />
-		</UIProvider>,
-	)
+it('ends the session, and then opens the sign-in', async () => {
+	const replace = vi.fn()
 
-	fireEvent.click(screen.getByRole('button', { name: 'Account' }))
+	vi.stubGlobal('location', { replace })
 
-	const items = await screen.findAllByRole('menuitem')
+	const request = vi.fn(async () => new Response(null, { status: 204 }))
 
-	expect(items.map((item) => item.textContent)).toEqual([
-		'Verify your email',
-		'Accountann@example.com',
-		'Settings',
-		'Sign out',
-	])
+	vi.stubGlobal('fetch', request)
+
+	const [, item] = await openMenu('ann')
+
+	if (item) fireEvent.click(item)
+
+	await waitFor(() => expect(replace).toHaveBeenCalledExactlyOnceWith('/login'))
+
+	expect(request).toHaveBeenCalledExactlyOnceWith('/api/session', { method: 'DELETE' })
+})
+
+it('offers the sign-in to a visitor', async () => {
+	const items = await openMenu()
+
+	expect(items.map((item) => item.textContent)).toEqual(['Settings', 'Sign in'])
 })

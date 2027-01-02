@@ -226,20 +226,21 @@ services:
       - key: APP
         scope: BUILD_TIME
         value: vinyl
-      # The same reason as for places.
-      - key: BIFROST_URL
-        scope: RUN_AND_BUILD_TIME
-        value: https://auth.ivoryimage.dev
-      # The same reason as for places.
-      - key: APP_SIGNING_KEY
+      # The key and the secret of the app on Discogs. The app signs its users in
+      # with Discogs, so it needs no BIFROST_URL and no APP_SIGNING_KEY.
+      - key: DISCOGS_CONSUMER_KEY
         scope: RUN_TIME
         type: SECRET
-        value: ${APP_SIGNING_KEY}
-      # The personal access token of the Discogs account.
-      - key: DISCOGS_TOKEN
+        value: ${DISCOGS_CONSUMER_KEY}
+      - key: DISCOGS_CONSUMER_SECRET
         scope: RUN_TIME
         type: SECRET
-        value: ${DISCOGS_TOKEN}
+        value: ${DISCOGS_CONSUMER_SECRET}
+      # The text that encrypts the cookies. A new value signs each user out.
+      - key: VINYL_SESSION_KEY
+        scope: RUN_TIME
+        type: SECRET
+        value: ${VINYL_SESSION_KEY}
 
   # The docs site of `ui`. The build writes each page to `<path>/index.html`,
   # and in each other language to `<path>/index.<locale>.html`, such as
