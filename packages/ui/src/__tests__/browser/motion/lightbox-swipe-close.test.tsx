@@ -195,6 +195,13 @@ describe('Lightbox closed by a swipe (real browser)', () => {
 
 		expect(Number(dimmed)).toBeLessThan(1)
 
+		// The close button has a layer of its own, which fades with the controls.
+		const close = screen.getByRole('button', { name: 'Close' })
+
+		const corner = present(close.parentElement?.parentElement, 'corner layer')
+
+		expect(corner.style.opacity).toBe(dimmed)
+
 		touch('pointerup', 200)
 
 		await expect.poll(() => viewerTweens().length).toBeGreaterThan(0)

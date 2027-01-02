@@ -18,8 +18,8 @@
  *
  * In light mode, the fill is white. `invert(1) brightness(x) invert(1)` gives
  * `1 - x (1 - c)` for each channel `c`, which is the page mixed with white at
- * the strength `1 - x`. In dark mode, `brightness(x)` mixes the page with
- * black, and the fill is near black. While the root has the `surfaces-glass`
+ * the strength `1 - x`. In dark mode, the fill is black, and `brightness(x)` mixes the page with
+ * it. While the root has the `surfaces-glass`
  * class, a flat dim has the look of a glass dim, as the scrim does before
  * hydration.
  *

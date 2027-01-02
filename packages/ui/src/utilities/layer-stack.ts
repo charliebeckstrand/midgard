@@ -507,6 +507,35 @@ export function isDimmedByOverlay(anchor: Element): boolean {
 	return hasOverlayAbove(anchor, ({ cover }) => cover?.dims === true)
 }
 
+/**
+ * The nodes of the overlays above the overlay of `box`. An overlay that seals the page does not
+ * seal them. Two overlays can mount at the same time, so the lower one can find the higher one
+ * in the page.
+ *
+ * @param box - The node of an overlay on the stack.
+ * @internal
+ */
+export function overlaysAbove(box: Element): Element[] {
+	const nodes = entries.flatMap(({ layer }) => {
+		const node = layer.cover && readNode(layer)
+
+		return node ? [node] : []
+	})
+
+	return nodes.slice(nodes.indexOf(box) + 1)
+}
+
+/**
+ * The node of the top modal overlay that is open and not in its exit, if any.
+ *
+ * @internal
+ */
+export function topModal(): Element | null {
+	const entry = entries.findLast(({ layer, phase }) => layer.modal && phase !== 'leaving')
+
+	return entry ? readNode(entry.layer) : null
+}
+
 /** Whether an overlay that covers `anchor` passes `test`. {@link isCoveredByOverlay} gives the rules. */
 function hasOverlayAbove(anchor: Element, test: (layer: Layer) => boolean): boolean {
 	const overlays = entries.flatMap(({ layer }) => (layer.cover ? [layer] : []))

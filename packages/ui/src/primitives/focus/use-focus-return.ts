@@ -2,8 +2,8 @@
 
 import { useIsPresent } from 'motion/react'
 import type { RefObject } from 'react'
-import { use, useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useRef } from 'react'
-import { PortalSurfaceContext } from '../portal/context'
+import { useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useRef } from 'react'
+import { topModal } from '../../utilities/layer-stack'
 import { focusDropped } from './focus-dropped'
 import { takesText } from './focus-keyboard'
 import { returnFocus, returnPath } from './focus-return'
@@ -102,6 +102,17 @@ function inHiddenSurface(target: Element | null): boolean {
 }
 
 /**
+ * Gives the focus to `target`, or, when it is gone, near its old place. With a target of `<body>`,
+ * nothing had the focus as the overlay opened, as when the page opens with the overlay. The top
+ * modal overlay that stays open then gets the focus, if any.
+ */
+function focusTarget(entry: Entry, target: Element | null): void {
+	const none = target !== null && target === target.ownerDocument.body
+
+	returnFocus(none ? (topModal() ?? target) : target, entry.path, { preventScroll: true })
+}
+
+/**
  * Gives the focus back to `target` for `entry`, which closed. An overlay that
  * mounted after it and is open owns the focus, so the focus stays. The element
  * that gets the focus takes no activation key until the overlay unmounts or
@@ -115,7 +126,7 @@ function giveBackAtClose(entry: Entry, target: Element | null): void {
 
 	if (!doc || !focusDropped(doc) || inHiddenSurface(target)) return
 
-	returnFocus(target, entry.path, { preventScroll: true })
+	focusTarget(entry, target)
 
 	const active = doc.activeElement
 
@@ -146,7 +157,7 @@ function giveBack(entry: Entry, target: Element | null): void {
 
 	if (!doc || !focusDropped(doc)) return
 
-	returnFocus(target, entry.path, { preventScroll: true })
+	focusTarget(entry, target)
 }
 
 /**
@@ -179,7 +190,10 @@ function giveBack(entry: Entry, target: Element | null): void {
  * open the overlay again.
  *
  * When the target is gone, the focus goes into the nearest ancestor of the
- * old focus that is still in the page.
+ * old focus that is still in the page. When nothing had the focus as the
+ * overlay opened, the focus goes to the top modal overlay that stays open, if
+ * any (`topModal`). The page can open with two overlays, and the one above then
+ * opens before the one below takes the focus.
  *
  * After a press of a pointer, the focus comes back without a focus ring. After
  * a key press, the ring shows.
@@ -215,8 +229,6 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 
 	const present = useIsPresent()
 
-	const outer = use(PortalSurfaceContext)
-
 	const entryRef = useRef<Entry | null>(null)
 
 	// The element that had the focus as the overlay opened. React runs an
@@ -231,11 +243,7 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 	}, [])
 
 	useLayoutEffect(() => {
-		const opener = openerRef.current
-
-		// An overlay that opens together with the one around it opens before that one takes the
-		// focus, so nothing has the focus yet. The focus then goes back to the outer overlay.
-		const entry = mount(opener === document.body ? (outer?.() ?? opener) : opener)
+		const entry = mount(openerRef.current)
 
 		entryRef.current = entry
 
@@ -249,7 +257,7 @@ export function useFocusReturn(returnFocusTo: RefObject<HTMLElement | null> | un
 			// commit add its entry.
 			queueMicrotask(() => giveBack(entry, targetFor(entry)))
 		}
-	}, [outer])
+	}, [])
 
 	// A passive effect, so the focus manager has cleared the marks of the page
 	// (an effect cleanup of the same commit), and each overlay that mounts in

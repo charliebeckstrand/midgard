@@ -8,6 +8,10 @@
  * variant, for the paint before hydration while the reader chose glass
  * surfaces (see `panel.ts`).
  *
+ * Each fill mixes the page with white or with black, as the filter of an overlay does
+ * (`core/overlay/base.ts`). The server paints an open overlay with the scrim, and an overlay
+ * that opens later has the filter, so the same overlay has one look.
+ *
  * A scrim stays translucent when the reader asks for less transparency
  * (`prefers-reduced-transparency`). It holds no text, and the panel over it is
  * opaque, so its alpha costs no legibility. A non-modal Sheet or Drawer keeps
@@ -20,8 +24,8 @@
 import { mode } from '../../../core/recipe'
 
 const fill = {
-	md: mode('bg-white/50', 'dark:bg-zinc-950/50'),
-	lg: mode('bg-white/75', 'dark:bg-zinc-950/75'),
+	md: mode('bg-white/50', 'dark:bg-black/50'),
+	lg: mode('bg-white/75', 'dark:bg-black/75'),
 } as const
 
 const base = [fill.md, 'backdrop-blur-sm']
@@ -32,7 +36,7 @@ export const backdrop = {
 		glass: fill.lg,
 		flat: [
 			...base,
-			...mode('surfaces-glass:bg-white/75', 'dark:surfaces-glass:bg-zinc-950/75'),
+			...mode('surfaces-glass:bg-white/75', 'dark:surfaces-glass:bg-black/75'),
 			'surfaces-glass:backdrop-blur-none',
 		],
 	},

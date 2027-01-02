@@ -55,7 +55,6 @@ function renderViewer(asideHeight?: number) {
 									Record
 								</button>
 							</LightboxEdge>
-							<p style={{ height: ROOM }}>Title</p>
 							{asideHeight !== undefined && (
 								<LightboxAside onClose={() => {}}>
 									<div style={{ overflowY: 'auto' }}>
@@ -65,6 +64,8 @@ function renderViewer(asideHeight?: number) {
 									</div>
 								</LightboxAside>
 							)}
+							{/* After the aside, which goes under it on a narrow screen. */}
+							<p style={{ height: ROOM }}>Title</p>
 						</>
 					),
 				}}
@@ -278,6 +279,23 @@ describe.for([
 			expect(box.bottom <= other.top || box.left >= other.right).toBe(true)
 		}
 	})
+
+	it.each(['Facts', 'Menu', 'Record'])(
+		'keeps the focus on %s at a zoom key, and does not zoom',
+		async (name) => {
+			renderViewer()
+
+			const button = await screen.findByRole('button', { name })
+
+			button.focus()
+
+			await userEvent.keyboard('{=}')
+
+			expect(document.querySelector('[data-zoomed]')).toBeNull()
+
+			expect(button).toHaveFocus()
+		},
+	)
 
 	it('has a fill only while a zoomed photo can be under it', async () => {
 		const { close } = renderViewer()

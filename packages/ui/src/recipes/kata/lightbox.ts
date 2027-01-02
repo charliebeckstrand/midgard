@@ -109,8 +109,8 @@ export const k = defineKata(
 				},
 			},
 			/**
-			 * A layer that a swipe to close fades: one holds the scrim, and one holds
-			 * the controls. It has a layer of its own, so the fade paints nothing.
+			 * A layer that a swipe to close fades: one holds the scrim, one holds the corner,
+			 * and one holds the controls. It has a layer of its own, so the fade paints nothing.
 			 */
 			dim: 'pointer-events-none absolute inset-0 will-change-[opacity]',
 			/**
@@ -128,9 +128,10 @@ export const k = defineKata(
 			 * a swipe fades. It is also not in the root, because an overlay above dims the
 			 * root with a filter (`core/overlay/base.ts`). The layer fades in and out with
 			 * the scrim. The blur radius does not change, because a change of radius blurs
-			 * the page again in each frame.
+			 * the page again in each frame. The layer takes no dim of an overlay above, because
+			 * it paints only the page, which has that dim already.
 			 */
-			blur: ['pointer-events-none absolute backdrop-blur-lg', bleed],
+			blur: ['pointer-events-none absolute backdrop-blur-lg data-page-dim:filter-none', bleed],
 			/**
 			 * The stage takes each press, so a swipe can start on any part of it. While
 			 * the photo leaves its place, in a swipe to close and in the return to its
@@ -160,7 +161,7 @@ export const k = defineKata(
 			 */
 			photo: [photo, 'max-h-full w-auto max-w-full'],
 			/** The layer of the close button and of the actions. Only the buttons take a press. */
-			corner: controls,
+			corner: 'pointer-events-none absolute inset-0 *:data-[slot=button]:pointer-events-auto',
 			/**
 			 * The layer of the controls. It is a size container with the space of a slot,
 			 * so the controls can find the box of the photo from its size (see
@@ -254,11 +255,13 @@ export const k = defineKata(
 							 * The content. It starts behind the photo, and it comes out while the photo
 							 * flies to its place, so the two are one motion. With no flight the photo fades
 							 * in (`data-fading`), and the content waits for it. It goes back while the photo
-							 * leaves its place, in the time and with the curve of the flight.
+							 * leaves its place, in the time and with the curve of the flight. In a viewer that
+							 * the page opened with (`data-restored`), it is out from the first paint.
 							 */
 							content: [
 								'absolute inset-0 transition-[translate] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-								'starting:-translate-x-full rtl:starting:translate-x-full',
+								'in-[[data-slot=lightbox]:not([data-restored])]:starting:-translate-x-full',
+								'rtl:in-[[data-slot=lightbox]:not([data-restored])]:starting:translate-x-full',
 								'in-[[data-slot=lightbox]:has([data-fading])]:invisible in-[[data-slot=lightbox]:has([data-fading])]:transition-none',
 								'in-[[data-slot=lightbox]:has([data-fading],[data-raised])]:-translate-x-full',
 								'rtl:in-[[data-slot=lightbox]:has([data-fading],[data-raised])]:translate-x-full',
@@ -275,7 +278,7 @@ export const k = defineKata(
 						dan.gap.scale.lg,
 						dan.gap.touch.flush,
 						'[--close-start:2.5625rem] [--close-gap:1rem] pointer-coarse:[--close-gap:1.5rem]',
-						'absolute end-[calc(var(--close-start)_+_var(--close-gap))] top-[max(--spacing(4),env(safe-area-inset-top))] h-7.5',
+						'pointer-events-none absolute end-[calc(var(--close-start)_+_var(--close-gap))] top-[max(--spacing(4),env(safe-area-inset-top))] h-7.5 *:pointer-events-auto',
 					],
 					/**
 					 * Beside the photo, the aside has the height of the screen, with its content in the

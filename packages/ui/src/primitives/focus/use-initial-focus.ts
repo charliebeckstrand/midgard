@@ -1,6 +1,7 @@
 'use client'
 
 import { use, useEffectEvent, useLayoutEffect } from 'react'
+import { isCoveredByOverlay } from '../../utilities/layer-stack'
 import { PortalSurfaceContext } from '../portal/context'
 import { delayFocus } from './focus-delay'
 
@@ -31,9 +32,9 @@ import { delayFocus } from './focus-delay'
  * in the focus manager (`delayFocus`). A focus that is already in the overlay
  * at the open stays, such as the focus of a control with `autoFocus`, which
  * React focuses in the commit. A focus that moved after the open stays too.
- * An overlay that is open in the content of another one at the same time is the
- * exception: the outer overlay focuses itself first, and the inner one takes the
- * focus from there. A press that opens
+ * An overlay that opens over another one at the same time is the exception, such
+ * as two overlays that the page opens with: the lower one focuses itself first, and
+ * the one above takes the focus from there. A press that opens
  * the overlay on `pointerdown` sends its `mousedown` after the microtask. The
  * overlay stops the default action of that `mousedown` (`useOverlayAbsorb`),
  * so it does not move the focus back to the trigger.
@@ -56,7 +57,11 @@ export function useInitialFocus(
 
 	const target = useEffectEvent(() => initialFocus?.() ?? floating)
 
-	const inOuter = useEffectEvent((element: Element | null) => outer?.()?.contains(element) ?? false)
+	// Whether `element` is in an overlay under this one: around it, or covered by it.
+	const isUnder = useEffectEvent(
+		(element: Element | null) =>
+			element !== null && (outer?.()?.contains(element) || isCoveredByOverlay(element)),
+	)
 
 	useLayoutEffect(() => {
 		if (!open || !floating) return
@@ -69,12 +74,12 @@ export function useInitialFocus(
 		if (floating.contains(before)) return
 
 		// A focus that went anywhere else after the open, also into a popup of
-		// the panel in a portal, stays too. But the outer overlay can move the focus
+		// the panel in a portal, stays too. But an overlay under this one can move the focus
 		// in itself before this one does.
 		const from = () => {
 			const active = floating.ownerDocument.activeElement
 
-			return inOuter(active) ? active : before
+			return isUnder(active) ? active : before
 		}
 
 		const focusIn = delayFocus(target, { from })

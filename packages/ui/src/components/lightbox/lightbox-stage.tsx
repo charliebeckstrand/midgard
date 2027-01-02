@@ -309,14 +309,17 @@ export function LightboxStage(props: LightboxStageProps) {
 	const [isPresent, safeToRemove] = usePresence()
 
 	// `false` when the overlay moves into its portal at rest after hydration. That
-	// entrance plays nothing.
-	const restore = use(PresenceContext)?.initial === false
+	// entrance plays nothing. The context changes after the move, and can do so before
+	// the first paint, so the viewer keeps the value of its mount.
+	const entrance = use(PresenceContext)?.initial
+
+	const [restore] = useState(() => entrance === false)
 
 	const trackRef = useRef<HTMLDivElement>(null)
 
 	const handleClose = () => onIndexChange(null)
 
-	// The scrim and the controls, which a swipe to close fades.
+	// The scrim, the corner, and the controls, which a swipe to close fades.
 	const backdropRef = useRef<HTMLDivElement>(null)
 
 	const cornerRef = useRef<HTMLDivElement>(null)
@@ -326,6 +329,8 @@ export function LightboxStage(props: LightboxStageProps) {
 	const stageRef = useRef<HTMLDivElement>(null)
 
 	const edgeRef = useRef<HTMLDivElement>(null)
+
+	const actionsRef = useRef<HTMLDivElement>(null)
 
 	const [edgeLayer, setEdgeLayer] = useState<HTMLElement | null>(null)
 
@@ -403,12 +408,18 @@ export function LightboxStage(props: LightboxStageProps) {
 		followPresence(isPresent)
 	}, [isPresent])
 
+	// The parts of the details own their keys, including those of a field or a list. A zoom hides
+	// these parts, so a zoom from one would also lose the focus.
+	const ownsKeys = (target: Node) =>
+		[actionsRef, edgeRef, bodyRef].some((part) => part.current?.contains(target))
+
 	const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
 		const target = event.target as Node
 
-		// The panel owns its keys, including those of a field or a list. So does an overlay that
-		// opens from it. React carries those keys up from the portal of the overlay.
-		if (!event.currentTarget.contains(target) || bodyRef.current?.contains(target)) return
+		// An overlay that opens from the viewer owns its keys, which React carries up from its portal.
+		if (!event.currentTarget.contains(target)) return
+
+		if (ownsKeys(target)) return
 
 		// A key with a modifier is for the browser, such as its own zoom.
 		if (hasBrowserModifier(event)) return
@@ -511,6 +522,8 @@ export function LightboxStage(props: LightboxStageProps) {
 				data-mark-group=""
 				// The stamp drops while the photo goes back to its thumbnail.
 				data-open={dataAttr(isPresent)}
+				// The page already painted a restored viewer, so its edge does not come out again.
+				data-restored={dataAttr(restore)}
 				role="dialog"
 				aria-modal="true"
 				aria-label={labels.viewer}
@@ -576,7 +589,7 @@ export function LightboxStage(props: LightboxStageProps) {
 				<div ref={cornerRef} className={slots.dim}>
 					<m.div {...k.motion.scrim} className={slots.corner}>
 						{details?.actions && (
-							<div data-slot="lightbox-actions" className={slots.detail.actions}>
+							<div ref={actionsRef} data-slot="lightbox-actions" className={slots.detail.actions}>
 								{details.actions}
 							</div>
 						)}
