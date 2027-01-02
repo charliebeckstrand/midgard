@@ -1,14 +1,19 @@
 import type { RecordChange, RecordRef, VinylFolder } from '../types'
+import type { Account } from './account'
 import { DiscogsError, askDiscogs } from './discogs-client'
 import { collectionPath, copyPath, ratingPath } from './discogs-collection'
 import { FIELD_IDS, GRADE_OPTIONS, NO_FOLDER_ID } from './discogs-reader'
 import type { Priority } from './request-window'
 
 /** Adds a pressing to a folder, or to none, and gives the id of the new record. */
-export async function addRecord(releaseId: string, folderId?: string): Promise<string> {
-	const path = await collectionPath(`folders/${folderId ?? NO_FOLDER_ID}/releases/${releaseId}`)
+export async function addRecord(
+	account: Account,
+	releaseId: string,
+	folderId?: string,
+): Promise<string> {
+	const path = collectionPath(account, `folders/${folderId ?? NO_FOLDER_ID}/releases/${releaseId}`)
 
-	const added = (await askDiscogs(path, { method: 'POST' })) as { instance_id: number }
+	const added = (await askDiscogs(account, path, { method: 'POST' })) as { instance_id: number }
 
 	return String(added.instance_id)
 }
@@ -18,9 +23,9 @@ export async function addRecord(releaseId: string, folderId?: string): Promise<s
  * it in one place only. A copy can be in another folder, so its removal does not
  * use this.
  */
-async function removeOnly(path: string): Promise<void> {
+async function removeOnly(account: Account, path: string): Promise<void> {
 	try {
-		await askDiscogs(path, { method: 'DELETE' })
+		await askDiscogs(account, path, { method: 'DELETE' })
 	} catch (error) {
 		if (!(error instanceof DiscogsError && error.status === 404)) throw error
 	}
@@ -30,15 +35,19 @@ async function removeOnly(path: string): Promise<void> {
  * Writes the fields of `change`, and no other one. Discogs takes a rating of 0
  * for a record and changes nothing, so the release loses its rating in its place.
  */
-export async function changeRecord(ref: RecordRef, change: RecordChange): Promise<void> {
-	const path = await copyPath(ref)
+export async function changeRecord(
+	account: Account,
+	ref: RecordRef,
+	change: RecordChange,
+): Promise<void> {
+	const path = copyPath(account, ref)
 
 	const { rating, mediaCondition, sleeveCondition, notes } = change
 
 	if (rating === 0) {
-		await removeOnly(await ratingPath(ref.releaseId))
+		await removeOnly(account, ratingPath(account, ref.releaseId))
 	} else if (rating !== undefined) {
-		await askDiscogs(path, { method: 'POST', body: { rating } })
+		await askDiscogs(account, path, { method: 'POST', body: { rating } })
 	}
 
 	const values = {
@@ -52,7 +61,10 @@ export async function changeRecord(ref: RecordRef, change: RecordChange): Promis
 
 		if (value === undefined) continue
 
-		await askDiscogs(`${path}/fields/${FIELD_IDS[key]}`, { method: 'POST', body: { value } })
+		await askDiscogs(account, `${path}/fields/${FIELD_IDS[key]}`, {
+			method: 'POST',
+			body: { value },
+		})
 	}
 }
 
@@ -63,13 +75,14 @@ function listPriority(refs: readonly RecordRef[]): Priority {
 
 /** Runs `edit` for each record, and fails after the last one ends, so a read of the list after a failure has each edit that worked. */
 async function editEach(
+	account: Account,
 	refs: readonly RecordRef[],
 	edit: (path: string, priority: Priority) => Promise<unknown>,
 ): Promise<void> {
 	const priority = listPriority(refs)
 
 	const edits = await Promise.allSettled(
-		refs.map(async (ref) => edit(await copyPath(ref), priority)),
+		refs.map(async (ref) => edit(copyPath(account, ref), priority)),
 	)
 
 	const failed = edits.find(({ status }) => status === 'rejected')
@@ -78,20 +91,28 @@ async function editEach(
 }
 
 /** Moves records to a folder, or out of any with none. */
-export async function moveRecords(refs: readonly RecordRef[], folderId?: string): Promise<void> {
+export async function moveRecords(
+	account: Account,
+	refs: readonly RecordRef[],
+	folderId?: string,
+): Promise<void> {
 	const body = { folder_id: Number(folderId ?? NO_FOLDER_ID) }
 
-	await editEach(refs, (path, priority) => askDiscogs(path, { method: 'POST', body, priority }))
+	await editEach(account, refs, (path, priority) =>
+		askDiscogs(account, path, { method: 'POST', body, priority }),
+	)
 }
 
 /** Removes records from the collection. */
-export async function removeRecords(refs: readonly RecordRef[]): Promise<void> {
-	await editEach(refs, (path, priority) => askDiscogs(path, { method: 'DELETE', priority }))
+export async function removeRecords(account: Account, refs: readonly RecordRef[]): Promise<void> {
+	await editEach(account, refs, (path, priority) =>
+		askDiscogs(account, path, { method: 'DELETE', priority }),
+	)
 }
 
 /** Adds a folder with no record. */
-export async function createFolder(name: string): Promise<VinylFolder> {
-	const folder = await askDiscogs(await collectionPath('folders'), {
+export async function createFolder(account: Account, name: string): Promise<VinylFolder> {
+	const folder = await askDiscogs(account, collectionPath(account, 'folders'), {
 		method: 'POST',
 		body: { name },
 	})
@@ -102,11 +123,14 @@ export async function createFolder(name: string): Promise<VinylFolder> {
 }
 
 /** Gives a folder a new name. */
-export async function renameFolder({ id, name }: VinylFolder): Promise<void> {
-	await askDiscogs(await collectionPath(`folders/${id}`), { method: 'POST', body: { name } })
+export async function renameFolder(account: Account, { id, name }: VinylFolder): Promise<void> {
+	await askDiscogs(account, collectionPath(account, `folders/${id}`), {
+		method: 'POST',
+		body: { name },
+	})
 }
 
 /** Removes a folder. Discogs refuses that while the folder has a record, so its records must move first. */
-export async function removeFolder(id: string): Promise<void> {
-	await removeOnly(await collectionPath(`folders/${id}`))
+export async function removeFolder(account: Account, id: string): Promise<void> {
+	await removeOnly(account, collectionPath(account, `folders/${id}`))
 }

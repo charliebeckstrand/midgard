@@ -2,9 +2,12 @@ import { beforeEach, expect, it, onTestFinished, vi } from 'vitest'
 import type * as CatalogModule from '../../server/discogs-catalog'
 
 type Ask = (
+	credential: object,
 	path: string,
 	request?: { search?: Record<string, string>; signal?: AbortSignal },
 ) => Promise<unknown>
+
+const SERVER = { pool: 'server' }
 
 const ask = vi.hoisted(() => vi.fn<Ask>())
 
@@ -19,7 +22,7 @@ const result = (id: number, title: string, fields: object = {}) => ({
 
 /** The searches, without the fields that each one has. */
 const searches = () =>
-	ask.mock.calls.map(([, request]) => {
+	ask.mock.calls.map(([, , request]) => {
 		const { type: _type, format: _format, per_page: _size, ...query } = request?.search ?? {}
 
 		return query
@@ -52,17 +55,17 @@ beforeEach(async () => {
 it('searches the vinyl releases two ways, and gives each album once', async () => {
 	ask.mockResolvedValue({ results: [result(1, 'Radiohead - Kid A'), result(2, 'Muse - Drones')] })
 
-	const albums = await catalog.searchAlbums(' Kid A ')
+	const albums = await catalog.searchAlbums(SERVER, ' Kid A ')
 
 	expect(albums.map(({ id }) => id)).toEqual(['10', '20'])
 
 	expect(searches()).toEqual([{ q: 'Kid A' }, { q: 'Kid A', sort: 'have', sort_order: 'desc' }])
 
-	expect(ask.mock.calls[0]?.[1]?.search).toMatchObject({ type: 'release', format: 'Vinyl' })
+	expect(ask.mock.calls[0]?.[2]?.search).toMatchObject({ type: 'release', format: 'Vinyl' })
 })
 
 it('searches without the last word when nothing names each word, because that word can have no end yet', async () => {
-	await catalog.searchAlbums('radiohead rainb')
+	await catalog.searchAlbums(SERVER, 'radiohead rainb')
 
 	expect(searches().map(({ q }) => q)).toEqual([
 		'radiohead rainb',
@@ -79,15 +82,15 @@ it('uses a recent search for the shorter text and ranks its results by the new w
 
 	const results = [result(1, 'Radiohead - The Bends'), result(2, 'Radiohead - In Rainbows')]
 
-	ask.mockImplementation(async (_, request) => ({
+	ask.mockImplementation(async (_credential, _path, request) => ({
 		results: request?.search?.q === 'radiohead' ? results : [],
 	}))
 
-	await catalog.searchAlbums('radiohead')
+	await catalog.searchAlbums(SERVER, 'radiohead')
 
 	vi.setSystemTime(9999)
 
-	const albums = await catalog.searchAlbums('radiohead rainb')
+	const albums = await catalog.searchAlbums(SERVER, 'radiohead rainb')
 
 	expect(albums.map(({ id }) => id)).toEqual(['20', '10'])
 
@@ -100,7 +103,7 @@ it('uses a recent search for the shorter text and ranks its results by the new w
 
 	vi.setSystemTime(10_000)
 
-	await catalog.searchAlbums('radiohead bend')
+	await catalog.searchAlbums(SERVER, 'radiohead bend')
 
 	expect(ask).toHaveBeenCalledTimes(8)
 })
@@ -108,9 +111,9 @@ it('uses a recent search for the shorter text and ranks its results by the new w
 it('leaves the two Discogs requests for the other reader but skips the cancelled fallback', async () => {
 	const reader = new AbortController()
 
-	const cancelled = catalog.searchAlbums('muse dron', reader.signal)
+	const cancelled = catalog.searchAlbums(SERVER, 'muse dron', reader.signal)
 
-	const kept = catalog.searchAlbums('muse dron', new AbortController().signal)
+	const kept = catalog.searchAlbums(SERVER, 'muse dron', new AbortController().signal)
 
 	reader.abort()
 
@@ -120,19 +123,19 @@ it('leaves the two Discogs requests for the other reader but skips the cancelled
 
 	expect(searches().map(({ q }) => q)).toEqual(['muse dron', 'muse dron', 'muse', 'muse'])
 
-	expect(ask.mock.calls[0]?.[1]?.signal?.aborted).toBe(false)
+	expect(ask.mock.calls[0]?.[2]?.signal?.aborted).toBe(false)
 })
 
 it('cancels both text requests without starting the shorter search', async () => {
 	const reader = new AbortController()
 
-	const albums = catalog.searchAlbums('muse dron', reader.signal)
+	const albums = catalog.searchAlbums(SERVER, 'muse dron', reader.signal)
 
 	reader.abort()
 
 	await expect(albums).rejects.toBe(reader.signal.reason)
 
-	expect(ask.mock.calls.map(([, request]) => request?.signal?.aborted)).toEqual([true, true])
+	expect(ask.mock.calls.map(([, , request]) => request?.signal?.aborted)).toEqual([true, true])
 })
 
 it('stops both requests of the shorter search when the reader leaves', async () => {
@@ -144,13 +147,13 @@ it('stops both requests of the shorter search when the reader leaves', async () 
 		started = resolve
 	})
 
-	ask.mockImplementation(async (_, request) => {
+	ask.mockImplementation(async (_credential, _path, request) => {
 		if (request?.search?.q === 'muse') started()
 
 		return { results: [] }
 	})
 
-	const albums = catalog.searchAlbums('muse dron', reader.signal)
+	const albums = catalog.searchAlbums(SERVER, 'muse dron', reader.signal)
 
 	await shorter
 
@@ -158,7 +161,7 @@ it('stops both requests of the shorter search when the reader leaves', async () 
 
 	await expect(albums).rejects.toBe(reader.signal.reason)
 
-	expect(ask.mock.calls.map(([, request]) => request?.signal?.aborted)).toEqual([
+	expect(ask.mock.calls.map(([, , request]) => request?.signal?.aborted)).toEqual([
 		false,
 		false,
 		true,
@@ -169,7 +172,7 @@ it('stops both requests of the shorter search when the reader leaves', async () 
 it('passes the signal to a barcode lookup and skips the text search after cancellation', async () => {
 	const reader = new AbortController()
 
-	const albums = catalog.searchAlbums('880882162313', reader.signal)
+	const albums = catalog.searchAlbums(SERVER, '880882162313', reader.signal)
 
 	reader.abort()
 
@@ -177,15 +180,15 @@ it('passes the signal to a barcode lookup and skips the text search after cancel
 
 	expect(ask).toHaveBeenCalledOnce()
 
-	expect(ask.mock.calls[0]?.[1]?.signal).toBe(reader.signal)
+	expect(ask.mock.calls[0]?.[2]?.signal).toBe(reader.signal)
 })
 
 it('shares a search in progress but reads the full text again after it ends', async () => {
-	await Promise.all([catalog.searchAlbums('muse'), catalog.searchAlbums('muse')])
+	await Promise.all([catalog.searchAlbums(SERVER, 'muse'), catalog.searchAlbums(SERVER, 'muse')])
 
 	expect(ask).toHaveBeenCalledTimes(2)
 
-	await catalog.searchAlbums('muse')
+	await catalog.searchAlbums(SERVER, 'muse')
 
 	expect(ask).toHaveBeenCalledTimes(4)
 })
@@ -201,13 +204,13 @@ it('shares a search that still waits for Discogs after ten seconds', async () =>
 		() => new Promise((resolve) => setTimeout(() => resolve({ results }), 11_000)),
 	)
 
-	const first = catalog.searchAlbums('muse')
+	const first = catalog.searchAlbums(SERVER, 'muse')
 
 	await vi.advanceTimersByTimeAsync(10_000)
 
-	const same = catalog.searchAlbums('muse')
+	const same = catalog.searchAlbums(SERVER, 'muse')
 
-	const partial = catalog.searchAlbums('muse dron')
+	const partial = catalog.searchAlbums(SERVER, 'muse dron')
 
 	await vi.advanceTimersByTimeAsync(1000)
 
@@ -229,15 +232,15 @@ it('tries a failed shorter search again and keeps the answer as the reader types
 		.mockRejectedValueOnce(new Error('down'))
 		.mockReturnValueOnce(new Promise(() => {}))
 
-	await expect(catalog.searchAlbums('radiohead rai')).rejects.toThrow('down')
+	await expect(catalog.searchAlbums(SERVER, 'radiohead rai')).rejects.toThrow('down')
 
-	expect(ask.mock.calls[3]?.[1]?.signal?.aborted).toBe(true)
+	expect(ask.mock.calls[3]?.[2]?.signal?.aborted).toBe(true)
 
-	await catalog.searchAlbums('radiohead rain')
+	await catalog.searchAlbums(SERVER, 'radiohead rain')
 
 	expect(ask).toHaveBeenCalledTimes(8)
 
-	await catalog.searchAlbums('radiohead rainb')
+	await catalog.searchAlbums(SERVER, 'radiohead rainb')
 
 	expect(searches().filter(({ q }) => q === 'radiohead')).toHaveLength(4)
 })
@@ -253,11 +256,11 @@ it('ranks both searches by the original words and keeps the search order for tie
 		result(3, 'Radiohead - In Rainbows'),
 	]
 
-	ask.mockImplementation(async (_, request) => ({
+	ask.mockImplementation(async (_credential, _path, request) => ({
 		results: request?.search?.q === 'radiohead' ? shorter : full,
 	}))
 
-	const albums = await catalog.searchAlbums('radiohead rainb')
+	const albums = await catalog.searchAlbums(SERVER, 'radiohead rainb')
 
 	expect(albums.map(({ id }) => id)).toEqual(['30', '40', '10', '20'])
 })
@@ -267,26 +270,26 @@ it('keeps each pressing once when the shorter search finds the same release', as
 
 	const second = result(2, 'Radiohead - Kid A', { master_id: 10, community: { have: 3 } })
 
-	ask.mockImplementation(async (_, request) => ({
+	ask.mockImplementation(async (_credential, _path, request) => ({
 		results:
 			request?.search?.q === 'radiohead' ? [second, { ...first, community: { have: 1 } }] : [first],
 	}))
 
-	const albums = await catalog.searchAlbums('radiohead rainb')
+	const albums = await catalog.searchAlbums(SERVER, 'radiohead rainb')
 
 	expect(albums.map(({ pressings }) => pressings.map(({ id }) => id))).toEqual([['1', '2']])
 })
 
 it('has no shorter text for one word with a sign in it', async () => {
-	await catalog.searchAlbums('blink-18')
+	await catalog.searchAlbums(SERVER, 'blink-18')
 
-	await catalog.searchAlbums('& abcdx')
+	await catalog.searchAlbums(SERVER, '& abcdx')
 
 	expect(searches().map(({ q }) => q)).toEqual(['blink-18', 'blink-18', '& abcdx', '& abcdx'])
 })
 
 it('searches a barcode as one, and then as a text', async () => {
-	await catalog.searchAlbums('880882162313')
+	await catalog.searchAlbums(SERVER, '880882162313')
 
 	expect(searches().map(({ barcode, q }) => barcode ?? q)).toEqual([
 		'880882162313',
@@ -296,7 +299,7 @@ it('searches a barcode as one, and then as a text', async () => {
 })
 
 it('asks for nothing without a word', async () => {
-	expect(await catalog.searchAlbums(' - ')).toEqual([])
+	expect(await catalog.searchAlbums(SERVER, ' - ')).toEqual([])
 
 	expect(ask).not.toHaveBeenCalled()
 })
@@ -309,7 +312,7 @@ it('gives an album with the pressings that most people have first', async () => 
 		],
 	})
 
-	const album = await catalog.getAlbum('10')
+	const album = await catalog.getAlbum(SERVER, '10')
 
 	expect(album?.id).toBe('10')
 
@@ -321,33 +324,33 @@ it('gives a release with no album as an album of its own', async () => {
 		release({ id: 5, tracklist: [{ position: 'A', type_: 'track', title: 'One', duration: '' }] }),
 	)
 
-	expect(await catalog.getAlbum('r5')).toMatchObject({
+	expect(await catalog.getAlbum(SERVER, 'r5')).toMatchObject({
 		id: 'r5',
 		title: 'Kid A',
 		pressings: [{ id: '5' }],
 	})
 
-	expect(ask.mock.calls.map(([path]) => path)).toEqual(['releases/5'])
+	expect(ask.mock.calls.map(([, path]) => path)).toEqual(['releases/5'])
 })
 
 it('takes the tracks of the album for a release that lists none, and keeps the answer', async () => {
 	const tracklist = [{ position: 'A1', type_: 'track', title: 'Everything', duration: '4:11' }]
 
-	ask.mockImplementation(async (path) =>
+	ask.mockImplementation(async (_credential, path) =>
 		path === 'masters/90' ? { tracklist } : release({ id: 9, master_id: 90 }),
 	)
 
-	expect((await catalog.getRelease('9'))?.tracks).toEqual([
+	expect((await catalog.getRelease(SERVER, '9'))?.tracks).toEqual([
 		{ position: 'A1', title: 'Everything', seconds: 251 },
 	])
 
-	await catalog.getRelease('9')
+	await catalog.getRelease(SERVER, '9')
 
 	expect(ask).toHaveBeenCalledTimes(2)
 })
 
 it('shares a master read across pressings and keeps their own tracks first', async () => {
-	ask.mockImplementation(async (path) => {
+	ask.mockImplementation(async (_credential, path) => {
 		if (path.startsWith('masters/')) return tracks(path)
 		if (path === 'releases/3') return release({ id: 3, master_id: 30 })
 		if (path === 'releases/4') return release({ id: 4, master_id: 90, ...tracks('Own') })
@@ -356,7 +359,9 @@ it('shares a master read across pressings and keeps their own tracks first', asy
 		return release({ id: Number(path.split('/')[1]), master_id: 90 })
 	})
 
-	const pressings = await Promise.all(['1', '2', '3', '4', '5'].map((id) => catalog.getRelease(id)))
+	const pressings = await Promise.all(
+		['1', '2', '3', '4', '5'].map((id) => catalog.getRelease(SERVER, id)),
+	)
 
 	expect(pressings.map((one) => one?.tracks[0]?.title)).toEqual([
 		'masters/90',
@@ -374,23 +379,23 @@ it('expires the tracks an hour after the master read, even for a later pressing'
 
 	onTestFinished(() => void vi.useRealTimers())
 
-	ask.mockImplementation(async (path) =>
+	ask.mockImplementation(async (_credential, path) =>
 		path === 'masters/90'
 			? tracks(Date.now() === 0 ? 'Original' : 'Updated')
 			: release({ id: Number(path.split('/')[1]), master_id: 90 }),
 	)
 
-	await catalog.getRelease('1')
+	await catalog.getRelease(SERVER, '1')
 
 	vi.setSystemTime(3_599_999)
 
-	expect((await catalog.getRelease('2'))?.tracks[0]?.title).toBe('Original')
+	expect((await catalog.getRelease(SERVER, '2'))?.tracks[0]?.title).toBe('Original')
 
 	vi.setSystemTime(3_600_000)
 
-	expect((await catalog.getRelease('2'))?.tracks[0]?.title).toBe('Updated')
+	expect((await catalog.getRelease(SERVER, '2'))?.tracks[0]?.title).toBe('Updated')
 
-	expect(ask.mock.calls.map(([path]) => path)).toEqual([
+	expect(ask.mock.calls.map(([, path]) => path)).toEqual([
 		'releases/1',
 		'masters/90',
 		'releases/2',
@@ -402,23 +407,23 @@ it('retries a failed master read without another read of the pressing', async ()
 	ask
 		.mockResolvedValueOnce(release({ master_id: 90 }))
 		.mockRejectedValueOnce(new Error('down'))
-		.mockImplementation(async (path) =>
+		.mockImplementation(async (_credential, path) =>
 			path === 'masters/90' ? tracks('Recovered') : release({ master_id: 90 }),
 		)
 
-	await expect(catalog.getRelease('1')).rejects.toThrow('down')
+	await expect(catalog.getRelease(SERVER, '1')).rejects.toThrow('down')
 
-	expect((await catalog.getRelease('1'))?.tracks[0]?.title).toBe('Recovered')
+	expect((await catalog.getRelease(SERVER, '1'))?.tracks[0]?.title).toBe('Recovered')
 
-	expect(ask.mock.calls.map(([path]) => path)).toEqual(['releases/1', 'masters/90', 'masters/90'])
+	expect(ask.mock.calls.map(([, path]) => path)).toEqual(['releases/1', 'masters/90', 'masters/90'])
 })
 
 it('gives nothing for a release or an album that does not exist', async () => {
 	ask.mockResolvedValue(null)
 
-	expect(await catalog.getRelease('404')).toBeNull()
+	expect(await catalog.getRelease(SERVER, '404')).toBeNull()
 
-	expect(await catalog.getAlbum('404')).toBeNull()
+	expect(await catalog.getAlbum(SERVER, '404')).toBeNull()
 
-	expect(await catalog.getAlbum('r405')).toBeNull()
+	expect(await catalog.getAlbum(SERVER, 'r405')).toBeNull()
 })

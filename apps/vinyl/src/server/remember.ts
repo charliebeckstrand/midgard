@@ -1,7 +1,7 @@
 /** A read that keeps its answers. */
-export type Remembered<T> = {
-	(key: string, mode?: 'refresh', signal?: AbortSignal): Promise<T>
-	forget: () => void
+export type Remembered<T, K = string> = {
+	(key: K, mode?: 'refresh', signal?: AbortSignal): Promise<T>
+	forget: (key: K) => void
 }
 
 /** One read of a key, with its readers and the way to stop it. */
@@ -19,12 +19,16 @@ type Read<T> = {
  *
  * A refresh starts a new read, or joins the one that runs. Until it ends, a
  * reader without `refresh` gets the last answer. That answer also stays when the
- * refresh fails or its last reader leaves. `forget` drops each answer, also that of a read that did not end.
+ * refresh fails or its last reader leaves. `forget` drops the answer of a key, also that of a read that did not end.
+ *
+ * `name` gives the text that tells two keys apart. A key can thus also hold
+ * what its read needs, such as the account that asks.
  */
-export function remember<T>(
+export function remember<T, K = string>(
 	span: number,
-	read: (key: string, signal: AbortSignal) => Promise<T>,
-): Remembered<T> {
+	read: (key: K, signal: AbortSignal) => Promise<T>,
+	name: (key: K) => string = String,
+): Remembered<T, K> {
 	/** The last answer of each key. */
 	const held = new Map<string, Read<T>>()
 
@@ -42,12 +46,14 @@ export function remember<T>(
 		one.controller.abort()
 	}
 
-	function start(key: string): Read<T> {
+	function start(asked: K): Read<T> {
+		const key = name(asked)
+
 		const controller = new AbortController()
 
 		const one = {
 			since: Date.now(),
-			answer: read(key, controller.signal),
+			answer: read(asked, controller.signal),
 			controller,
 			readers: 0,
 		}
@@ -65,8 +71,10 @@ export function remember<T>(
 		return one
 	}
 
-	const get = (key: string, mode?: 'refresh', signal?: AbortSignal) => {
+	const get = (asked: K, mode?: 'refresh', signal?: AbortSignal) => {
 		if (signal?.aborted) return Promise.reject(signal.reason)
+
+		const key = name(asked)
 
 		const now = Date.now()
 
@@ -78,7 +86,7 @@ export function remember<T>(
 
 		if (last) return last.answer
 
-		const one = running.get(key) ?? start(key)
+		const one = running.get(key) ?? start(asked)
 
 		one.readers += 1
 
@@ -99,10 +107,10 @@ export function remember<T>(
 		})
 	}
 
-	const forget = () => {
-		held.clear()
+	const forget = (asked: K) => {
+		held.delete(name(asked))
 
-		running.clear()
+		running.delete(name(asked))
 	}
 
 	return Object.assign(get, { forget })

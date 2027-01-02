@@ -2,11 +2,13 @@ import type { Session } from 'auth'
 import { getSession } from 'auth'
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import type * as CollectionModule from '../../server/collection'
-import { readFolders, readRecords, readUsername } from '../../server/discogs-collection'
+import { readFolders, readRecords, readServerAccount } from '../../server/discogs-collection'
 import { FOLDERS, clearProcess, makeRecord } from '../fixtures'
 
 /** Whether a request came, which `connection` of Next waits for. */
 const connect = vi.hoisted(() => vi.fn(async () => {}))
+
+const ACCOUNT = vi.hoisted(() => ({ pool: 'server', username: 'ada' }))
 
 vi.mock('next/server', () => ({ connection: connect }))
 
@@ -15,7 +17,7 @@ vi.mock('auth', () => ({ getSession: vi.fn() }))
 vi.mock('../../server/discogs-collection', () => ({
 	readFolders: vi.fn(),
 	readRecords: vi.fn(),
-	readUsername: vi.fn(async () => 'ada'),
+	readServerAccount: vi.fn(async () => ACCOUNT),
 }))
 
 const record = makeRecord({
@@ -113,12 +115,30 @@ describe('the lists that the server keeps for the owner', () => {
 
 		vi.mocked(readFolders).mockResolvedValue([])
 
-		collection.forgetOwnCollection()
+		collection.forgetOwnCollection(ACCOUNT)
 
 		expect(await collection.readOwnCollection('ada')).toMatchObject({
 			records: { data: [added] },
 			folders: { data: [] },
 		})
+	})
+
+	it('are apart from those of another account, also after a write', async () => {
+		const grace = { pool: 'grace', username: 'grace' }
+
+		vi.mocked(readRecords).mockImplementation(async ({ username }) =>
+			username === 'ada' ? [record] : [added],
+		)
+
+		await collection.readOwnCollection('ada')
+
+		expect(await collection.refreshRecords(grace)).toEqual([added])
+
+		collection.forgetOwnCollection(grace)
+
+		expect((await collection.readOwnCollection('ada'))?.records.data).toEqual([record])
+
+		expect(readRecords).toHaveBeenCalledTimes(2)
 	})
 
 	it('are the same for the pages and the route handlers, which have a copy of the module each', async () => {
@@ -132,7 +152,7 @@ describe('the lists that the server keeps for the owner', () => {
 
 		expect(readRecords).toHaveBeenCalledOnce()
 
-		routes.forgetOwnCollection()
+		routes.forgetOwnCollection(ACCOUNT)
 
 		await collection.readOwnCollection('ada')
 
@@ -145,7 +165,8 @@ describe('the lists that the server keeps for the owner', () => {
 		vi.mocked(readRecords).mockResolvedValue([added])
 		vi.mocked(readFolders).mockResolvedValue([])
 
-		const refresh = () => Promise.all([collection.refreshRecords(), collection.refreshFolders()])
+		const refresh = () =>
+			Promise.all([collection.refreshRecords(ACCOUNT), collection.refreshFolders(ACCOUNT)])
 
 		const lists = [[added], []]
 
@@ -163,13 +184,13 @@ describe('the lists that the server keeps for the owner', () => {
 	})
 
 	it('start new reads after a write even while a refresh is in progress', async () => {
-		const earlier = collection.refreshRecords()
+		const earlier = collection.refreshRecords(ACCOUNT)
 
-		collection.forgetOwnCollection()
+		collection.forgetOwnCollection(ACCOUNT)
 
 		vi.mocked(readRecords).mockResolvedValue([added])
 
-		expect(await collection.refreshRecords()).toEqual([added])
+		expect(await collection.refreshRecords(ACCOUNT)).toEqual([added])
 
 		expect(await earlier).toEqual([record])
 
@@ -189,7 +210,7 @@ describe('the lists that the server keeps for the owner', () => {
 			}),
 		)
 
-		const refresh = collection.refreshRecords()
+		const refresh = collection.refreshRecords(ACCOUNT)
 
 		const lists = { records: { data: [record] }, folders: { data: FOLDERS } }
 
@@ -211,9 +232,9 @@ describe('the lists that the server keeps for the owner', () => {
 
 		vi.mocked(readFolders).mockResolvedValue([])
 
-		expect(await collection.refreshRecords()).toEqual([added])
+		expect(await collection.refreshRecords(ACCOUNT)).toEqual([added])
 
-		expect(await collection.refreshFolders()).toEqual([])
+		expect(await collection.refreshFolders(ACCOUNT)).toEqual([])
 
 		expect(await collection.readOwnCollection('ada')).toMatchObject({
 			records: { data: [added] },
@@ -246,7 +267,7 @@ describe('readSharedCollection', () => {
 })
 
 it('reads nothing while Next renders the page before a request', async () => {
-	vi.mocked(readUsername).mockClear()
+	vi.mocked(readServerAccount).mockClear()
 
 	connect.mockReturnValue(new Promise(() => {}))
 
@@ -258,5 +279,5 @@ it('reads nothing while Next renders the page before a request', async () => {
 
 	connect.mockReset().mockResolvedValue()
 
-	expect(readUsername).not.toHaveBeenCalled()
+	expect(readServerAccount).not.toHaveBeenCalled()
 })

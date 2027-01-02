@@ -9,5 +9,7 @@ export function GET() {
 
 /** Adds a folder with no record, and gives it. */
 export function POST(request: Request) {
-	return answerWrite(request, async ({ name }) => createFolder(readFolderName(name)))
+	return answerWrite(request, async (account, { name }) =>
+		createFolder(account, readFolderName(name)),
+	)
 }

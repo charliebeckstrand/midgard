@@ -6,9 +6,9 @@ import { isId } from '@/utilities/is-id'
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params
 
-	return answerOwner(async () => {
-		if (mustWait(request)) return undefined
+	return answerOwner(async (account) => {
+		if (mustWait(request, account)) return undefined
 
-		return isId(id) ? getRelease(id) : null
+		return isId(id) ? getRelease(account, id) : null
 	})
 }

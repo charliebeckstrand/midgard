@@ -5,7 +5,8 @@ import { cache } from 'react'
 import type { Seed } from 'shared/queries'
 import { seed } from 'shared/queries'
 import type { VinylFolder, VinylRecord } from '../types'
-import { readFolders, readRecords, readUsername } from './discogs-collection'
+import type { Account } from './account'
+import { readFolders, readRecords, readServerAccount } from './discogs-collection'
 import { inProcess } from './in-process'
 import { remember } from './remember'
 
@@ -18,8 +19,8 @@ const OWN_SPAN = 3 * 60 * 60 * 1000
 /** The records and the folders of a collection. */
 export type CollectionLists = { records: VinylRecord[]; folders: VinylFolder[] }
 
-async function readLists(): Promise<CollectionLists> {
-	const [records, folders] = await Promise.all([readRecords(), readFolders()])
+async function readLists(account: Account): Promise<CollectionLists> {
+	const [records, folders] = await Promise.all([readRecords(account), readFolders(account)])
 
 	return { records, folders }
 }
@@ -31,12 +32,15 @@ export const readOwner = cache(async (): Promise<User | undefined> => {
 	return session?.user.roles.includes('admin') ? session.user : undefined
 })
 
+/** The name of an account, which tells its lists from those of another one. */
+const accountName = ({ username }: Account) => username
+
 const rememberRecords = inProcess('own-records', () =>
-	remember(OWN_SPAN, async () => seed(await readRecords())),
+	remember(OWN_SPAN, async (account: Account) => seed(await readRecords(account)), accountName),
 )
 
 const rememberFolders = inProcess('own-folders', () =>
-	remember(OWN_SPAN, async () => seed(await readFolders())),
+	remember(OWN_SPAN, async (account: Account) => seed(await readFolders(account)), accountName),
 )
 
 /**
@@ -47,21 +51,21 @@ function seedPage<T>({ data, readAt }: Seed<T>, asked: number): Seed<T> {
 	return { data, readAt: readAt < asked ? 0 : readAt }
 }
 
-/** Drops the lists that the server keeps for the owner. Each write calls it, so the next page reads them from Discogs. */
-export function forgetOwnCollection(): void {
-	rememberRecords.forget()
+/** Drops the lists that the server keeps for the owner `account`. Each write calls it, so the next page reads them from Discogs. */
+export function forgetOwnCollection(account: Account): void {
+	rememberRecords.forget(account)
 
-	rememberFolders.forget()
+	rememberFolders.forget(account)
 }
 
 /** The records from the read in progress or a new read. */
-export async function refreshRecords(): Promise<VinylRecord[]> {
-	return (await rememberRecords('', 'refresh')).data
+export async function refreshRecords(account: Account): Promise<VinylRecord[]> {
+	return (await rememberRecords(account, 'refresh')).data
 }
 
 /** The folders from the read in progress or a new read. */
-export async function refreshFolders(): Promise<VinylFolder[]> {
-	return (await rememberFolders('', 'refresh')).data
+export async function refreshFolders(account: Account): Promise<VinylFolder[]> {
+	return (await rememberFolders(account, 'refresh')).data
 }
 
 /** A collection as its owner sees it, with the time of the read of each list (see {@link seedPage}). */
@@ -79,13 +83,13 @@ export const readOwnCollection = cache(async (id: string): Promise<OwnCollection
 	// Next also renders the page before a request, and that render must not start a read of Discogs.
 	await connection()
 
-	const [user, username] = await Promise.all([readOwner(), readUsername()])
+	const [user, account] = await Promise.all([readOwner(), readServerAccount()])
 
-	if (user === undefined || username !== id) return undefined
+	if (user === undefined || account.username !== id) return undefined
 
 	const asked = Date.now()
 
-	const [records, folders] = await Promise.all([rememberRecords(''), rememberFolders('')])
+	const [records, folders] = await Promise.all([rememberRecords(account), rememberFolders(account)])
 
 	return {
 		records: seedPage(records, asked),
@@ -95,11 +99,15 @@ export const readOwnCollection = cache(async (id: string): Promise<OwnCollection
 })
 
 const rememberLists = inProcess('shared-lists', () =>
-	remember(SHARED_SPAN, async (): Promise<CollectionLists> => {
-		const { records, folders } = await readLists()
+	remember(
+		SHARED_SPAN,
+		async (account: Account): Promise<CollectionLists> => {
+			const { records, folders } = await readLists(account)
 
-		return { records: records.map(hidePrivate), folders }
-	}),
+			return { records: records.map(hidePrivate), folders }
+		},
+		accountName,
+	),
 )
 
 /** A record without the fields that Discogs shows only to the owner of a collection. */
@@ -117,7 +125,9 @@ export async function readSharedCollection(id: string): Promise<CollectionLists 
 	// The same reason as for the owner.
 	await connection()
 
-	if ((await readUsername()) !== id) return undefined
+	const account = await readServerAccount()
 
-	return rememberLists('')
+	if (account.username !== id) return undefined
+
+	return rememberLists(account)
 }

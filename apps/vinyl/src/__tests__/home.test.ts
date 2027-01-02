@@ -3,11 +3,11 @@ import { requireSession } from 'auth'
 import { NextRequest } from 'next/server'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { GET } from '../../app/route'
-import { readUsername } from '../server/discogs-collection'
+import { readServerAccount } from '../server/discogs-collection'
 
 vi.mock('auth', () => ({ requireSession: vi.fn() }))
 
-vi.mock('@/server/discogs-collection', () => ({ readUsername: vi.fn() }))
+vi.mock('@/server/discogs-collection', () => ({ readServerAccount: vi.fn() }))
 
 const open = (search = '') => GET(new NextRequest(`https://vinyl.test/${search}`))
 
@@ -19,7 +19,7 @@ beforeEach(() => {
 		.mockReset()
 		.mockResolvedValue({ user: { id: 'u1' } } as Session)
 
-	vi.mocked(readUsername).mockReset().mockResolvedValue('ada')
+	vi.mocked(readServerAccount).mockReset().mockResolvedValue({ pool: 'server', username: 'ada' })
 })
 
 it('sends the user to the collection, and keeps what the address opens', async () => {
@@ -46,7 +46,7 @@ it('tells that Discogs does not answer', async () => {
 
 	const outage = new Error('Discogs answered 502.')
 
-	vi.mocked(readUsername).mockRejectedValue(outage)
+	vi.mocked(readServerAccount).mockRejectedValue(outage)
 
 	const answer = await open()
 

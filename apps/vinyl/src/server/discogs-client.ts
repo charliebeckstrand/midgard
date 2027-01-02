@@ -1,6 +1,6 @@
-import { discogsToken } from 'shared/env'
+import type { Credential } from './account'
 import { inProcess } from './in-process'
-import type { Priority } from './request-window'
+import type { Priority, RequestWindow } from './request-window'
 import { createRequestWindow } from './request-window'
 
 const DISCOGS = 'https://api.discogs.com'
@@ -20,17 +20,28 @@ const MINUTE = 60_000
 /** The requests of a minute that an edit of many records leaves free. A reader can then open the page and some records while it runs. */
 const READER_TURNS = 10
 
-/** Discogs takes 60 requests in a minute with a token. The rest is for another client with the same token, such as a local server. */
-const { nextTurn, hasTurns } = inProcess('window', () =>
-	createRequestWindow(50, MINUTE, READER_TURNS),
-)
+/** The queue of each pool of requests. */
+const windows = inProcess('windows', () => new Map<string, RequestWindow>())
+
+/** The queue of a credential. Discogs takes 60 requests in a minute with each one. The rest is for another client with the same credential, such as a local server. */
+function windowFor({ pool }: Credential): RequestWindow {
+	const held = windows.get(pool)
+
+	if (held) return held
+
+	const made = createRequestWindow(50, MINUTE, READER_TURNS)
+
+	windows.set(pool, made)
+
+	return made
+}
 
 /** The requests of a minute that the reads ahead of a reader leave free: half of them. */
 const FREE_TURNS = 25
 
 /** Whether Discogs can answer a read that no reader asked for yet, and still have room for the readers. */
-export function canReadAhead(): boolean {
-	return hasTurns(FREE_TURNS)
+export function canReadAhead(credential: Credential): boolean {
+	return windowFor(credential).hasTurns(FREE_TURNS)
 }
 
 /** One request to Discogs. */
@@ -76,21 +87,22 @@ function attemptSignal(signal?: AbortSignal): AbortSignal {
  * waits for another turn, also when it writes.
  */
 export async function askDiscogs(
+	credential: Credential,
 	path: string,
 	{ method = 'GET', search, body, priority = 'reader', signal }: DiscogsRequest = {},
 ): Promise<unknown> {
-	const token = discogsToken()
+	const { authorization } = credential
 
 	const url = `${DISCOGS}/${path}${search ? `?${new URLSearchParams(search)}` : ''}`
 
 	for (let attempt = 1; ; attempt += 1) {
-		await nextTurn(priority, signal)
+		await windowFor(credential).nextTurn(priority, signal)
 
 		const response = await fetch(url, {
 			method,
 			headers: {
 				'user-agent': USER_AGENT,
-				...(token && { authorization: `Discogs token=${token}` }),
+				...(authorization && { authorization }),
 				...(body && { 'content-type': 'application/json' }),
 			},
 			body: body && JSON.stringify(body),

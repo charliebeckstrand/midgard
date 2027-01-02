@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askDiscogs } from '../../server/discogs-client'
 import { clearProcess } from '../fixtures'
 
+const SERVER = { pool: 'server', authorization: 'Discogs token=secret' }
+
 const request = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>()
 
 beforeEach(() => {
@@ -9,20 +11,14 @@ beforeEach(() => {
 
 	vi.stubGlobal('fetch', request.mockReset())
 
-	vi.stubEnv('DISCOGS_TOKEN', 'secret')
-
-	return () => {
-		vi.useRealTimers()
-
-		vi.unstubAllEnvs()
-	}
+	return () => void vi.useRealTimers()
 })
 
 describe('askDiscogs', () => {
 	it('sends the token, the name of the app, and the search', async () => {
 		request.mockResolvedValue(Response.json({ id: 1 }))
 
-		expect(await askDiscogs('database/search', { search: { q: 'a b' } })).toEqual({ id: 1 })
+		expect(await askDiscogs(SERVER, 'database/search', { search: { q: 'a b' } })).toEqual({ id: 1 })
 
 		const [url, init] = request.mock.calls[0] ?? []
 
@@ -44,7 +40,9 @@ describe('askDiscogs', () => {
 			return new Response(null, { status: 429 })
 		})
 
-		await expect(askDiscogs('database/search', { signal: reader.signal })).rejects.toMatchObject({
+		await expect(
+			askDiscogs(SERVER, 'database/search', { signal: reader.signal }),
+		).rejects.toMatchObject({
 			name: 'AbortError',
 		})
 
@@ -56,7 +54,9 @@ describe('askDiscogs', () => {
 	it('sends a body as JSON', async () => {
 		request.mockResolvedValue(new Response(null, { status: 204 }))
 
-		expect(await askDiscogs('folders', { method: 'POST', body: { name: 'Jazz' } })).toBeNull()
+		expect(
+			await askDiscogs(SERVER, 'folders', { method: 'POST', body: { name: 'Jazz' } }),
+		).toBeNull()
 
 		expect(request.mock.calls[0]?.[1]).toMatchObject({ method: 'POST', body: '{"name":"Jazz"}' })
 	})
@@ -64,15 +64,19 @@ describe('askDiscogs', () => {
 	it('gives nothing for a resource that does not exist', async () => {
 		request.mockResolvedValue(new Response('{}', { status: 404 }))
 
-		expect(await askDiscogs('releases/1')).toBeNull()
+		expect(await askDiscogs(SERVER, 'releases/1')).toBeNull()
 	})
 
 	it('fails for a write to a resource that does not exist', async () => {
 		request.mockResolvedValue(new Response('{}', { status: 404 }))
 
-		await expect(askDiscogs('releases/1', { method: 'POST' })).rejects.toThrow('answered 404')
+		await expect(askDiscogs(SERVER, 'releases/1', { method: 'POST' })).rejects.toThrow(
+			'answered 404',
+		)
 
-		await expect(askDiscogs('releases/1', { method: 'DELETE' })).rejects.toThrow('answered 404')
+		await expect(askDiscogs(SERVER, 'releases/1', { method: 'DELETE' })).rejects.toThrow(
+			'answered 404',
+		)
 	})
 
 	it('asks again when Discogs is over its limit', async () => {
@@ -80,13 +84,13 @@ describe('askDiscogs', () => {
 			.mockResolvedValueOnce(new Response('{}', { status: 429 }))
 			.mockResolvedValueOnce(Response.json({ id: 1 }))
 
-		expect(await askDiscogs('releases/1')).toEqual({ id: 1 })
+		expect(await askDiscogs(SERVER, 'releases/1')).toEqual({ id: 1 })
 	})
 
 	it('fails at once on another refusal', async () => {
 		request.mockResolvedValue(new Response('{}', { status: 401 }))
 
-		await expect(askDiscogs('oauth/identity')).rejects.toThrow('Discogs answered 401.')
+		await expect(askDiscogs(SERVER, 'oauth/identity')).rejects.toThrow('Discogs answered 401.')
 
 		expect(request).toHaveBeenCalledTimes(1)
 	})
@@ -101,17 +105,19 @@ describe('askDiscogs', () => {
 		request.mockImplementation(async () => Response.json({}))
 
 		// Only one turn comes free at the end of the first minute.
-		await ask('releases/first')
+		await ask(SERVER, 'releases/first')
 
 		await vi.advanceTimersByTimeAsync(1)
 
-		for (let index = 0; index < 49; index += 1) await ask(`releases/${index}`)
+		for (let index = 0; index < 49; index += 1) await ask(SERVER, `releases/${index}`)
 
-		void ask('releases/last')
+		void ask(SERVER, 'releases/last')
 
 		const reader = new AbortController()
 
-		const cancelled = ask('database/search', { signal: reader.signal }).catch((error) => error)
+		const cancelled = ask(SERVER, 'database/search', { signal: reader.signal }).catch(
+			(error) => error,
+		)
 
 		reader.abort()
 
@@ -133,12 +139,12 @@ describe('askDiscogs', () => {
 		request.mockImplementation(async () => Response.json({}))
 
 		for (let index = 0; index < 60; index += 1) {
-			void ask(`folders/${index}`, { method: 'POST', priority: 'background' })
+			void ask(SERVER, `folders/${index}`, { method: 'POST', priority: 'background' })
 		}
 
 		await vi.advanceTimersByTimeAsync(0)
 
-		await ask('releases/1')
+		await ask(SERVER, 'releases/1')
 
 		expect(request.mock.lastCall?.[0]).toBe('https://api.discogs.com/releases/1')
 
@@ -160,9 +166,9 @@ describe('askDiscogs', () => {
 
 		request.mockImplementation(async () => Response.json({}))
 
-		for (let index = 0; index < 50; index += 1) void pages.askDiscogs(`releases/${index}`)
+		for (let index = 0; index < 50; index += 1) void pages.askDiscogs(SERVER, `releases/${index}`)
 
-		void routes.askDiscogs('releases/last')
+		void routes.askDiscogs(SERVER, 'releases/last')
 
 		await vi.advanceTimersByTimeAsync(59_999)
 
@@ -173,13 +179,29 @@ describe('askDiscogs', () => {
 		expect(request).toHaveBeenCalledTimes(51)
 	})
 
-	it('stops in production without a token', async () => {
-		vi.stubEnv('DISCOGS_TOKEN', '')
+	it('counts the requests of each pool apart', async () => {
+		clearProcess()
 
-		vi.stubEnv('NODE_ENV', 'production')
+		vi.resetModules()
 
-		await expect(askDiscogs('releases/1')).rejects.toThrow('DISCOGS_TOKEN is not set')
+		const { askDiscogs: ask, canReadAhead } = await import('../../server/discogs-client')
 
-		expect(request).not.toHaveBeenCalled()
+		request.mockImplementation(async () => Response.json({}))
+
+		for (let index = 0; index < 51; index += 1) void ask(SERVER, `releases/${index}`)
+
+		await vi.advanceTimersByTimeAsync(0)
+
+		expect(request).toHaveBeenCalledTimes(50)
+
+		const other = { pool: 'other', authorization: 'Discogs token=other' }
+
+		expect([canReadAhead(SERVER), canReadAhead(other)]).toEqual([false, true])
+
+		await ask(other, 'releases/1')
+
+		expect(new Headers(request.mock.lastCall?.[1]?.headers).get('authorization')).toBe(
+			'Discogs token=other',
+		)
 	})
 })

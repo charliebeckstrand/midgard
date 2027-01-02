@@ -1,6 +1,7 @@
 import type { Album, Release } from '../types'
 import { singleId } from '../utilities/is-id'
 import { readBarcode } from '../utilities/read-barcode'
+import type { Credential } from './account'
 import { askDiscogs } from './discogs-client'
 import type { ReleaseJson, ResultJson } from './discogs-reader'
 import {
@@ -24,8 +25,18 @@ const SEARCH_SPAN = 10_000
 /** The most characters of a search. A title with its artist is shorter. */
 const MAX_LENGTH = 200
 
-async function search(query: Record<string, string>, signal?: AbortSignal): Promise<ResultJson[]> {
-	const answer = await askDiscogs('database/search', {
+/** What a read of the catalog asks for, and the credential that signs it. */
+type CatalogKey = { credential: Credential; value: string }
+
+/** The catalog is the same for each reader, so they share one answer. */
+const catalogName = ({ value }: CatalogKey) => value
+
+async function search(
+	credential: Credential,
+	query: Record<string, string>,
+	signal?: AbortSignal,
+): Promise<ResultJson[]> {
+	const answer = await askDiscogs(credential, 'database/search', {
 		signal,
 		search: { type: 'release', format: 'Vinyl', per_page: String(SEARCH_LIMIT), ...query },
 	})
@@ -39,17 +50,25 @@ async function search(query: Record<string, string>, signal?: AbortSignal): Prom
  * pressings, and the second one can miss a small artist. A search for albums
  * would leave out each album whose main release is no vinyl record.
  */
-const searchText = remember(SEARCH_SPAN, async (text, signal) => {
-	const lists = await Promise.all([
-		search({ q: text }, signal),
-		search({ q: text, sort: 'have', sort_order: 'desc' }, signal),
-	])
+const searchText = remember(
+	SEARCH_SPAN,
+	async ({ credential, value: text }: CatalogKey, signal) => {
+		const lists = await Promise.all([
+			search(credential, { q: text }, signal),
+			search(credential, { q: text, sort: 'have', sort_order: 'desc' }, signal),
+		])
 
-	return [...new Map(lists.flat().map((result) => [result.id, result])).values()]
-})
+		return [...new Map(lists.flat().map((result) => [result.id, result])).values()]
+	},
+	catalogName,
+)
 
 /** The albums that match what the reader typed or scanned, the best match first. */
-export async function searchAlbums(text: string, signal?: AbortSignal): Promise<Album[]> {
+export async function searchAlbums(
+	credential: Credential,
+	text: string,
+	signal?: AbortSignal,
+): Promise<Album[]> {
 	const query = text.trim().slice(0, MAX_LENGTH)
 
 	const words = searchWords(query)
@@ -58,12 +77,12 @@ export async function searchAlbums(text: string, signal?: AbortSignal): Promise<
 
 	const barcode = readBarcode(query)
 
-	const scanned = barcode === null ? [] : await search({ barcode }, signal)
+	const scanned = barcode === null ? [] : await search(credential, { barcode }, signal)
 
 	if (scanned.length > 0) return readAlbums(byOwners(scanned))
 
 	// The full text can share a read in progress but needs a new read after it ends.
-	const found = await searchText(query, 'refresh', signal)
+	const found = await searchText({ credential, value: query }, 'refresh', signal)
 
 	const scored = scoredResults(found, words)
 
@@ -75,7 +94,7 @@ export async function searchAlbums(text: string, signal?: AbortSignal): Promise<
 	}
 
 	// Discogs finds whole words only, and a search does not wait for the end of the last word.
-	const others = await searchText(shorter, undefined, signal)
+	const others = await searchText({ credential, value: shorter }, undefined, signal)
 
 	// Keep the result of the full search when both searches find the same pressing.
 	const seen = new Set(found.map(({ id }) => id))
@@ -86,11 +105,11 @@ export async function searchAlbums(text: string, signal?: AbortSignal): Promise<
 }
 
 /** The vinyl pressings of one album, those that most people have first, or `null` for no such album. */
-export async function getAlbum(id: string): Promise<Album | null> {
+export async function getAlbum(credential: Credential, id: string): Promise<Album | null> {
 	const single = singleId(id)
 
 	if (single !== undefined) {
-		const release = await getRelease(single)
+		const release = await getRelease(credential, single)
 
 		if (release === null) return null
 
@@ -99,7 +118,7 @@ export async function getAlbum(id: string): Promise<Album | null> {
 		return { id, title, artist, cover, pressings: [release] }
 	}
 
-	const results = byOwners(await search({ master_id: id }))
+	const results = byOwners(await search(credential, { master_id: id }))
 
 	const [album] = readAlbums(results)
 
@@ -109,28 +128,39 @@ export async function getAlbum(id: string): Promise<Album | null> {
 /** How long the server keeps a pressing or the tracks of a master, in milliseconds. The terms of Discogs allow six hours. */
 const RELEASE_SPAN = 60 * 60 * 1000
 
-const getPressing = remember(RELEASE_SPAN, async (id) => {
-	const answer = (await askDiscogs(`releases/${id}`)) as ReleaseJson | null
+const getPressing = remember(
+	RELEASE_SPAN,
+	async ({ credential, value: id }: CatalogKey) => {
+		const answer = (await askDiscogs(credential, `releases/${id}`)) as ReleaseJson | null
 
-	return answer === null ? null : readRelease(answer)
-})
+		return answer === null ? null : readRelease(answer)
+	},
+	catalogName,
+)
 
-const getMasterTracks = remember(RELEASE_SPAN, async (id) => {
-	const master = (await askDiscogs(`masters/${id}`)) as Pick<ReleaseJson, 'tracklist'> | null
+const getMasterTracks = remember(
+	RELEASE_SPAN,
+	async ({ credential, value: id }: CatalogKey) => {
+		const master = (await askDiscogs(credential, `masters/${id}`)) as Pick<
+			ReleaseJson,
+			'tracklist'
+		> | null
 
-	return readTracks(master?.tracklist)
-})
+		return readTracks(master?.tracklist)
+	},
+	catalogName,
+)
 
 /**
  * One pressing with its tracks and its cover, or `null` for no such release.
  * Pressings that list no tracks share the tracks of their master. Keep the
  * reads separate so that a later pressing does not extend the life of those tracks.
  */
-export async function getRelease(id: string): Promise<Release | null> {
-	const release = await getPressing(id)
+export async function getRelease(credential: Credential, id: string): Promise<Release | null> {
+	const release = await getPressing({ credential, value: id })
 
 	if (release === null || release.tracks.length > 0 || singleId(release.albumId) !== undefined)
 		return release
 
-	return { ...release, tracks: await getMasterTracks(release.albumId) }
+	return { ...release, tracks: await getMasterTracks({ credential, value: release.albumId }) }
 }

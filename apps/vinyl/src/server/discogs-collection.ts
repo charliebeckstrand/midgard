@@ -1,5 +1,7 @@
+import { discogsToken } from 'shared/env'
 import type { RecordRef, VinylFolder, VinylRecord } from '../types'
 import { sortFolders } from '../utilities/folders'
+import type { Account, Credential } from './account'
 import { askDiscogs } from './discogs-client'
 import type { CopyJson } from './discogs-reader'
 import { NO_FOLDER_ID, readCopy } from './discogs-reader'
@@ -14,25 +16,33 @@ type FolderJson = { id: number; name: string }
 type PageJson = { pagination: { pages: number }; releases: CopyJson[] }
 
 const readIdentity = inProcess('identity', () =>
-	remember(Infinity, async () => {
-		const { username } = (await askDiscogs('oauth/identity')) as { username: string }
+	remember(
+		Infinity,
+		async (credential: Credential) => {
+			const { username } = (await askDiscogs(credential, 'oauth/identity')) as { username: string }
 
-		return username
-	}),
+			return username
+		},
+		({ pool }) => pool,
+	),
 )
 
-/** The name of the account of the token. A token has one account, so the server asks for it once. */
-export function readUsername(): Promise<string> {
-	return readIdentity('')
+/** The account of the token of the server. A token has one account, so the server asks for its name once. */
+export async function readServerAccount(): Promise<Account> {
+	const token = discogsToken()
+
+	const credential = { pool: 'server', authorization: token && `Discogs token=${token}` }
+
+	return { ...credential, username: await readIdentity(credential) }
 }
 
 /** The path of `rest` in the collection of the account. */
-export async function collectionPath(rest: string): Promise<string> {
-	return `users/${await readUsername()}/collection/${rest}`
+export function collectionPath({ username }: Account, rest: string): string {
+	return `users/${username}/collection/${rest}`
 }
 
-async function readPage(page: number): Promise<PageJson> {
-	const answer = await askDiscogs(await collectionPath('folders/0/releases'), {
+async function readPage(account: Account, page: number): Promise<PageJson> {
+	const answer = await askDiscogs(account, collectionPath(account, 'folders/0/releases'), {
 		search: {
 			sort: 'added',
 			sort_order: 'desc',
@@ -45,12 +55,12 @@ async function readPage(page: number): Promise<PageJson> {
 }
 
 /** Each record of the collection, the newest first. */
-export async function readRecords(): Promise<VinylRecord[]> {
-	const first = await readPage(1)
+export async function readRecords(account: Account): Promise<VinylRecord[]> {
+	const first = await readPage(account, 1)
 
 	const others = await Promise.all(
 		Array.from({ length: Math.max(first.pagination.pages - 1, 0) }, (_, index) =>
-			readPage(index + 2),
+			readPage(account, index + 2),
 		),
 	)
 
@@ -61,8 +71,8 @@ export async function readRecords(): Promise<VinylRecord[]> {
 }
 
 /** Each folder that the user made, by name. Discogs has two more: one with each record, and one for the records in no other folder. */
-export async function readFolders(): Promise<VinylFolder[]> {
-	const { folders } = (await askDiscogs(await collectionPath('folders'))) as {
+export async function readFolders(account: Account): Promise<VinylFolder[]> {
+	const { folders } = (await askDiscogs(account, collectionPath(account, 'folders'))) as {
 		folders: FolderJson[]
 	}
 
@@ -72,11 +82,14 @@ export async function readFolders(): Promise<VinylFolder[]> {
 }
 
 /** The path of the rating of a release by the account. */
-export async function ratingPath(releaseId: string): Promise<string> {
-	return `releases/${releaseId}/rating/${await readUsername()}`
+export function ratingPath({ username }: Account, releaseId: string): string {
+	return `releases/${releaseId}/rating/${username}`
 }
 
 /** The path of one copy. Discogs finds it by its folder, its release, and its own id. */
-export function copyPath({ id, releaseId, folderId }: RecordRef): Promise<string> {
-	return collectionPath(`folders/${folderId ?? NO_FOLDER_ID}/releases/${releaseId}/instances/${id}`)
+export function copyPath(account: Account, { id, releaseId, folderId }: RecordRef): string {
+	return collectionPath(
+		account,
+		`folders/${folderId ?? NO_FOLDER_ID}/releases/${releaseId}/instances/${id}`,
+	)
 }
