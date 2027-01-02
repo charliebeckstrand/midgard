@@ -58,9 +58,7 @@ describe('Lightbox with a dialog open from its panel (real browser)', () => {
 
 		await expect.poll(() => note.isConnected).toBe(false)
 
-		await expect
-			.poll(() => document.activeElement?.closest('[data-slot="overlay"]')?.contains(viewer))
-			.toBe(true)
+		await expect.poll(() => document.activeElement).toBe(viewer)
 	})
 
 	it('leaves the zoom keys to a field of the dialog', async () => {
@@ -166,9 +164,12 @@ describe('Lightbox with a dialog beside it, open in the server render (real brow
 
 		await userEvent.keyboard('{Escape}')
 
-		await waitFor(() =>
-			expect(document.activeElement).toBe(viewer.closest('[data-slot="overlay"]')),
-		)
+		await waitFor(() => expect(document.activeElement).toBe(viewer))
+
+		// The viewer takes its keys at once.
+		await userEvent.keyboard('{=}')
+
+		await waitFor(() => expect(document.querySelector('[data-zoomed]')).not.toBeNull())
 	})
 })
 

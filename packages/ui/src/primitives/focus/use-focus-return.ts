@@ -3,7 +3,7 @@
 import { useIsPresent } from 'motion/react'
 import type { RefObject } from 'react'
 import { useEffect, useEffectEvent, useInsertionEffect, useLayoutEffect, useRef } from 'react'
-import { topModal } from '../../utilities/layer-stack'
+import { topModalTarget } from '../../utilities/layer-stack'
 import { focusDropped } from './focus-dropped'
 import { takesText } from './focus-keyboard'
 import { returnFocus, returnPath } from './focus-return'
@@ -109,7 +109,7 @@ function inHiddenSurface(target: Element | null): boolean {
 function focusTarget(entry: Entry, target: Element | null): void {
 	const none = target !== null && target === target.ownerDocument.body
 
-	returnFocus(none ? (topModal() ?? target) : target, entry.path, { preventScroll: true })
+	returnFocus(none ? (topModalTarget() ?? target) : target, entry.path, { preventScroll: true })
 }
 
 /**
@@ -192,7 +192,7 @@ function giveBack(entry: Entry, target: Element | null): void {
  * When the target is gone, the focus goes into the nearest ancestor of the
  * old focus that is still in the page. When nothing had the focus as the
  * overlay opened, the focus goes to the top modal overlay that stays open, if
- * any (`topModal`). The page can open with two overlays, and the one above then
+ * any (`topModalTarget`). The page can open with two overlays, and the one above then
  * opens before the one below takes the focus.
  *
  * After a press of a pointer, the focus comes back without a focus ring. After

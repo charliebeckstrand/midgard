@@ -335,6 +335,7 @@ export function Overlay({
 		dismissOnBackdrop,
 		container,
 		node: getNode,
+		initialFocus,
 		close: () => onOpenChange(false),
 	})
 

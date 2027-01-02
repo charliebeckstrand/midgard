@@ -31,10 +31,10 @@ import { delayFocus } from './focus-delay'
  * The focus moves in a microtask, after the layout effects of the commit, as
  * in the focus manager (`delayFocus`). A focus that is already in the overlay
  * at the open stays, such as the focus of a control with `autoFocus`, which
- * React focuses in the commit. A focus that moved after the open stays too.
- * An overlay that opens over another one at the same time is the exception, such
- * as two overlays that the page opens with: the lower one focuses itself first, and
- * the one above takes the focus from there. A press that opens
+ * React focuses in the commit. A focus that moved after the open stays too, such
+ * as in a popup of the panel, but not in a place that an overlay covers. When the
+ * page opens with two overlays, the lower one focuses itself first, and the one
+ * above takes the focus from there. A press that opens
  * the overlay on `pointerdown` sends its `mousedown` after the microtask. The
  * overlay stops the default action of that `mousedown` (`useOverlayAbsorb`),
  * so it does not move the focus back to the trigger.
@@ -57,7 +57,7 @@ export function useInitialFocus(
 
 	const target = useEffectEvent(() => initialFocus?.() ?? floating)
 
-	// Whether `element` is in an overlay under this one: around it, or covered by it.
+	// Whether `element` is in the overlay around this one, or in a place that an overlay covers.
 	const isUnder = useEffectEvent(
 		(element: Element | null) =>
 			element !== null && (outer?.()?.contains(element) || isCoveredByOverlay(element)),
@@ -73,9 +73,9 @@ export function useInitialFocus(
 
 		if (floating.contains(before)) return
 
-		// A focus that went anywhere else after the open, also into a popup of
-		// the panel in a portal, stays too. But an overlay under this one can move the focus
-		// in itself before this one does.
+		// A focus that went to a live place after the open, such as a popup of the panel in a
+		// portal, stays too. But the page or an overlay under this one can also move the focus
+		// before this one does, and the overlay covers that place.
 		const from = () => {
 			const active = floating.ownerDocument.activeElement
 

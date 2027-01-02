@@ -46,6 +46,8 @@ export type Layer = {
 	onEscape?: (event: KeyboardEvent) => void
 	/** The node that bounds an outside press, or `null` before the surface mounts. */
 	node?: () => Element | null
+	/** The element that a modal layer focuses first, or none for its node. */
+	initialFocus?: () => HTMLElement | null | undefined
 	/** The trigger of a floating surface, which is part of its boundary. */
 	reference?: () => Element | null
 	/** Runs on a press outside the boundary that the layers above let go (see {@link registerLayer}). */
@@ -526,14 +528,18 @@ export function overlaysAbove(box: Element): Element[] {
 }
 
 /**
- * The node of the top modal overlay that is open and not in its exit, if any.
+ * The element that gets the focus in the top modal overlay that is open, not in its exit, and
+ * over the whole page, if any. An overlay in a container does not count, because the page
+ * outside the container is live.
  *
  * @internal
  */
-export function topModal(): Element | null {
-	const entry = entries.findLast(({ layer, phase }) => layer.modal && phase !== 'leaving')
+export function topModalTarget(): Element | null {
+	const entry = entries.findLast(
+		({ layer, phase }) => layer.modal && layer.cover?.scope === null && phase !== 'leaving',
+	)
 
-	return entry ? readNode(entry.layer) : null
+	return entry ? (entry.layer.initialFocus?.() ?? readNode(entry.layer)) : null
 }
 
 /** Whether an overlay that covers `anchor` passes `test`. {@link isCoveredByOverlay} gives the rules. */
