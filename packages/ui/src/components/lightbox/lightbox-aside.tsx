@@ -40,7 +40,7 @@ export function LightboxAside({ className, onClose, children, ref, ...props }: L
 
 	const contentRef = useRef<HTMLDivElement>(null)
 
-	// The photo, the edge, and the content are in layers of their own, and each one moves by this height.
+	// The photo, the edge, and the content are in layers of their own, and the viewer centers them from this height.
 	// It is from the photo to the end of the child, so it includes the content above the aside.
 	const measure = () => {
 		const content = contentRef.current
