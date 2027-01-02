@@ -252,6 +252,33 @@ it('sorts the covers from the menu, first in the usual direction of the key', as
 	expect(screen.getByRole('button', { name: 'Sort: Rating, Highest first' })).toBeInTheDocument()
 })
 
+it('leaves out a sort that no record has a value for, and shows the newest first in its place', async () => {
+	setup({ sort: { by: 'rating', direction: 'desc' } }, [
+		{ ...rainbows, rating: 0, mediaCondition: undefined },
+		blues,
+	])
+
+	expect(tiles()).toEqual(['Pastel BluesNina Simone', 'In RainbowsRadiohead'])
+
+	expect(screen.queryByRole('heading', { name: 'Not rated' })).toBeNull()
+
+	fireEvent.click(screen.getByRole('button', { name: 'Sort: Date added, Newest first' }))
+
+	const items = await screen.findAllByRole('menuitemcheckbox')
+
+	expect(items.map((item) => item.textContent)).toEqual([
+		'Date added',
+		'Title',
+		'Artist',
+		'Year',
+		'Label',
+		'Number',
+		'Format',
+		'Oldest first',
+		'Newest first',
+	])
+})
+
 it('turns the order from the menu', async () => {
 	setup({ sort: { by: 'year', direction: 'asc' } })
 

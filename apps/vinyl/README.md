@@ -142,6 +142,8 @@ A page that starts with an open record loads the code that it needs at once.
 The year, the rating, the format, and the condition put the records under muted subtitles in both, such as a decade for the year (`src/utilities/record-sections.ts`).
 The other sorts, such as the date added, show one list with no subtitle.
 A menu sets the sort.
+It leaves out each sort that no record of the page has a value for, such as the rating where no record has stars.
+Where the saved sort is one of those, the page shows the newest record first.
 A dialog filters the collection by decade, genre, format, condition, and rating (`src/components/filter-dialog`).
 The filter checks which fields have picks once for the list.
 A record must match at least one pick in each of those fields.
@@ -168,9 +170,11 @@ A successful move or removal ends only the selection that started it.
 It stays when the user lets go of the last record.
 
 The choice of the pressing is a row under the artist (`src/components/release-viewer/pressing-field.tsx`).
-It shows only what tells the pressing apart, such as its color, and a press on it opens the list with the cover and the facts of each pressing.
+It shows only one fact that tells the pressing apart, such as its color, and a press on it opens the list with the cover and the facts of each pressing.
 Discogs can have many pressings with the same country, year, and number.
-A name that more than one pressing has gets the facts that differ, such as `Reissue`, and the number of owners when no other fact differs (`src/utilities/pressing-names.ts`).
+A name that more than one pressing has gets the facts that differ, such as `Reissue` (`src/utilities/pressing-names.ts`).
+The row then shows the last of them in place of the name.
+When no other fact differs, the list also gives the number of owners, and the row does not.
 Discogs gives each result of a search its own cover, so the list needs no other request.
 It is there from the start, also for an album with one pressing, so the page does not move when the other pressings load.
 While they load, the open list ends with a loader.
@@ -263,7 +267,7 @@ Anyone can open the link of the collection, also with no session.
 The app reads the collection of a visitor with its own key, which sees only what Discogs shows to everyone.
 Thus the page follows the privacy setting of the collection on Discogs.
 The app also uses its key when the reader is signed in, so the kept lists never have what Discogs shows to one person only.
-At the address of a private collection, or of none, a guest goes to the sign-in, and another user sees "not found".
+At the address of a private collection, or of none, a guest goes to the sign-in, which says that the collection is private or does not exist, and another user sees "not found".
 Search engines do not list the page.
 
 The page of a visitor uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.

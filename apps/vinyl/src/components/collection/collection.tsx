@@ -19,7 +19,7 @@ import type { VinylFolder, VinylRecord } from '../../types'
 import { scopeRecords } from '../../utilities/collection-scope'
 import { formatRecordCount } from '../../utilities/record-count'
 import { filterRecords } from '../../utilities/record-filter'
-import { sortRecords } from '../../utilities/record-sort'
+import { NEWEST_FIRST, listSortKeys, sortRecords } from '../../utilities/record-sort'
 import { CollectionControls } from '../collection-controls'
 import { CollectionFoot } from '../collection-foot'
 import { useCollectionSettings } from '../collection-settings'
@@ -197,7 +197,12 @@ const CollectionBody = memo(function CollectionBody({
 	/** The records with no filter. */
 	const { records: all, emptyText } = scopeRecords(address, records, folders)
 
-	const shown = sortRecords(filterRecords(all, filter), settings.sort)
+	const sortKeys = listSortKeys(all)
+
+	// The cookie can hold a sort that no record here has a value for, such as the condition on a shared page.
+	const sort = sortKeys.includes(settings.sort.by) ? settings.sort : NEWEST_FIRST
+
+	const shown = sortRecords(filterRecords(all, filter), sort)
 
 	// The setting changes at once, and the page follows. `useKeptPlace` reads the place between the two.
 	const inList = useDeferredValue(settings.view) === 'list'
@@ -236,6 +241,8 @@ const CollectionBody = memo(function CollectionBody({
 
 	const controls = (
 		<CollectionControls
+			sort={sort}
+			sortKeys={sortKeys}
 			result={result}
 			filtered={isFiltered}
 			onFilter={all.length === 0 && !isFiltered ? undefined : () => setFiltering(true)}
@@ -307,7 +314,7 @@ const CollectionBody = memo(function CollectionBody({
 					<ShownRecords
 						records={shown}
 						inList={inList}
-						sort={settings.sort.by}
+						sort={sort.by}
 						recordHref={recordHref}
 						onOpen={openRecord}
 						selection={isShared ? undefined : selection}

@@ -3,18 +3,20 @@
 import { Alert } from 'ui/alert'
 import { Button } from 'ui/button'
 import { Stack } from 'ui/structure/stack'
+import type { SignInError } from '../../utilities/return-target'
 
-const ERRORS = {
+const ERRORS: Readonly<Record<SignInError, string>> = {
 	failed: "Couldn't sign in with Discogs. Try again.",
 	expired: 'Discogs ended your access. Sign in again.',
+	hidden: 'This collection is private or does not exist.',
 }
 
 /** Props for {@link SignIn}. */
 export type SignInProps = {
 	/** The page to open after the sign-in. */
 	next: string
-	/** Why the last sign-in failed or ended. */
-	error?: keyof typeof ERRORS
+	/** Why the sign-in opens, when the user did not ask for it. */
+	error?: SignInError
 }
 
 /** The ways to sign in: with the page of Discogs, or with a personal access token. */
@@ -24,7 +26,7 @@ export function SignIn({ next, error }: SignInProps) {
 	return (
 		<>
 			{error && (
-				<Alert severity="error" variant="soft">
+				<Alert severity={error === 'hidden' ? 'info' : 'error'} variant="soft">
 					{ERRORS[error]}
 				</Alert>
 			)}

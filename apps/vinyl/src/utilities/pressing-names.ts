@@ -5,6 +5,11 @@ import { pressingLines } from './pressing-text'
 export type PressingName = {
 	/** The first line of `pressingLines`. Other pressings can have the same one. */
 	name: string
+	/**
+	 * The one fact that shows on the line of the choice: the last of `marks`, which tells the most
+	 * pressings apart, or `name` with no mark. The number of owners is only in the list.
+	 */
+	fact: string
 	/** What tells it from the pressings with the same name, the most useful fact first. It is empty for a name that no other pressing has. */
 	marks: string[]
 	/** The marks that the other lines of the pressing do not give. */
@@ -37,6 +42,8 @@ function readEditions(rows: readonly Row[]): (string | undefined)[] {
 type Fact = {
 	/** Whether the other lines of the pressing do not give the fact. */
 	isNew: boolean
+	/** Whether only the list gives the fact. */
+	listOnly?: boolean
 	/** Gives the fact of each row. */
 	read: (rows: readonly Row[]) => (string | undefined)[]
 }
@@ -46,7 +53,11 @@ const FACTS: readonly Fact[] = [
 	{ isNew: true, read: readEditions },
 	{ isNew: false, read: (rows) => rows.map(({ lines }) => lines[0]) },
 	{ isNew: false, read: (rows) => rows.map(({ lines }) => lines[1]) },
-	{ isNew: true, read: (rows) => rows.map(({ pressing }) => formatOwners(pressing.owners)) },
+	{
+		isNew: true,
+		listOnly: true,
+		read: (rows) => rows.map(({ pressing }) => formatOwners(pressing.owners)),
+	},
 ]
 
 /** The rows that still have the same name and marks, each set on its own. */
@@ -63,19 +74,21 @@ function groupAlike(rows: readonly Row[]): Row[][] {
 }
 
 /** Gives each row its fact, if the fact tells the rows apart. */
-function markRows(rows: readonly Row[], { isNew, read }: Fact): void {
+function markRows(rows: readonly Row[], { isNew, listOnly, read }: Fact): void {
 	const facts = read(rows)
 
 	if (new Set(facts).size === 1) return
 
-	for (const [index, { marks, newMarks }] of rows.entries()) {
+	for (const [index, row] of rows.entries()) {
 		const fact = facts[index]
 
 		if (fact === undefined) continue
 
-		marks.push(fact)
+		row.marks.push(fact)
 
-		if (isNew) newMarks.push(fact)
+		if (isNew) row.newMarks.push(fact)
+
+		if (!listOnly) row.fact = fact
 	}
 }
 
@@ -88,7 +101,7 @@ export function namePressings(pressings: readonly Pressing[]): ReadonlyMap<strin
 	const rows = pressings.map((pressing): Row => {
 		const [name = '', ...lines] = pressingLines(pressing)
 
-		return { pressing, name, marks: [], newMarks: [], lines }
+		return { pressing, name, fact: name, marks: [], newMarks: [], lines }
 	})
 
 	for (const fact of FACTS) {

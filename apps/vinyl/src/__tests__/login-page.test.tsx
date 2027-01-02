@@ -20,6 +20,8 @@ it('gives a guest the form, with a page to open and a known error only', async (
 		error: 'failed',
 	})
 
+	expect((await open({ error: 'hidden' })).props).toEqual({ next: '/', error: 'hidden' })
+
 	expect((await open({ next: '//example.com', error: 'constructor' })).props).toEqual({
 		next: '/',
 		error: undefined,

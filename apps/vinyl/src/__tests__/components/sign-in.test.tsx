@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { SignIn, TokenSignIn } from '../../components/sign-in'
+import type { SignInError } from '../../utilities/return-target'
 
 const router = vi.hoisted(() => ({ bfcacheId: 'first' }))
 
@@ -24,7 +25,7 @@ beforeEach(() => {
 
 const NEXT = '/collection/ada?record=r1'
 
-const open = (error?: 'failed' | 'expired') =>
+const open = (error?: SignInError) =>
 	render(
 		<UIProvider>
 			<SignIn next={NEXT} error={error} />
@@ -137,4 +138,10 @@ it('tells why the last sign-in ended', () => {
 	open('expired')
 
 	expect(screen.getByText('Discogs ended your access. Sign in again.')).toBeInTheDocument()
+})
+
+it('tells a guest why the link of a collection opens the sign-in', () => {
+	open('hidden')
+
+	expect(screen.getByText('This collection is private or does not exist.')).toBeInTheDocument()
 })

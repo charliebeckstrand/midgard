@@ -280,7 +280,7 @@ it('shows each pressing with its own cover, and an empty sleeve for one with non
 	expect(red && getCover(red)).toBe(makeCover('red').thumbnail)
 })
 
-it('shows a change after a switch to a pressing with the same name', async () => {
+it('keeps the number of owners in the list, and out of the row', async () => {
 	const twin = (id: string, owners: number) =>
 		makePressing({ id, note: undefined, edition: ['LP'], owners })
 
@@ -288,13 +288,36 @@ it('shows a change after a switch to a pressing with the same name', async () =>
 
 	const field = screen.getByRole('combobox', { name: 'Pressing' })
 
-	expect(field.textContent).toBe('United States, 2008 · 1,204 owners')
+	expect(field.textContent).toBe('United States, 2008')
 
 	fireEvent.click(field)
 
-	fireEvent.click(await screen.findByText('United States, 2008 · 31 owners'))
+	expect(await screen.findByText('1,204 owners')).toBeInTheDocument()
 
-	expect(field.textContent).toBe('United States, 2008 · 31 owners')
+	fireEvent.click(screen.getByText('31 owners'))
+
+	expect(field.textContent).toBe('United States, 2008')
+})
+
+it('shows only the fact that differs after a switch to a pressing with the same name', async () => {
+	setup(
+		makeAlbum({
+			pressings: [
+				makePressing({ id: 'one', note: undefined, edition: ['LP', 'Club Edition'] }),
+				makePressing({ id: 'two', note: undefined, edition: ['LP', 'Reissue'] }),
+			],
+		}),
+	)
+
+	const field = screen.getByRole('combobox', { name: 'Pressing' })
+
+	expect(field.textContent).toBe('Club Edition')
+
+	fireEvent.click(field)
+
+	fireEvent.click(await screen.findByText('Reissue'))
+
+	expect(field.textContent).toBe('Reissue')
 })
 
 it('names the color of the vinyl', async () => {

@@ -3,9 +3,7 @@
 import { ArrowDownWideNarrow, ArrowUpNarrowWide } from 'lucide-react'
 import { IconButton } from 'ui/icon-button'
 import { Menu, MenuContent, MenuItem, MenuLabel, MenuSeparator, MenuTrigger } from 'ui/menu'
-import { useSharedId } from '../../hooks/use-shared-id'
 import type { RecordSort, SortDirection, SortKey } from '../../utilities/record-sort'
-import { PRIVATE_KEY } from '../../utilities/record-sort'
 
 /** The words of a direction, such as "A to Z". */
 type Directions = Readonly<Record<SortDirection, string>>
@@ -46,19 +44,16 @@ const CHOICES: Readonly<Record<SortKey, SortChoice>> = {
 
 const KEYS = Object.keys(CHOICES) as SortKey[]
 
-/** The keys of a shared page. */
-const SHARED_KEYS = KEYS.filter((key) => key !== PRIVATE_KEY)
-
 /** Props for {@link SortMenu}. */
 export type SortMenuProps = {
 	sort: RecordSort
+	/** The keys that the records have a value for. The menu leaves out the others. */
+	sortKeys: readonly SortKey[]
 	onSort: (sort: RecordSort) => void
 }
 
 /** The menu that orders the collection. Its button is an icon, whose name tells the order. */
-export function SortMenu({ sort, onSort }: SortMenuProps) {
-	const keys = useSharedId() !== undefined ? SHARED_KEYS : KEYS
-
+export function SortMenu({ sort, sortKeys, onSort }: SortMenuProps) {
 	const { label, directions } = CHOICES[sort.by]
 
 	return (
@@ -72,7 +67,7 @@ export function SortMenu({ sort, onSort }: SortMenuProps) {
 			</MenuTrigger>
 
 			<MenuContent title="Sort">
-				{keys.map((by) => (
+				{KEYS.filter((key) => sortKeys.includes(key)).map((by) => (
 					<MenuItem
 						key={by}
 						checked={by === sort.by}

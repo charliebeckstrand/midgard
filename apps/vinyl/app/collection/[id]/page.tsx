@@ -114,7 +114,7 @@ function SharedPage({ id, shared, username }: SharedPageProps) {
 /**
  * The page of one collection, at the same address for its owner and for the
  * people whom the owner gives the link to. At the address of no collection, a
- * guest goes to the sign-in, and another reader sees "not found".
+ * guest goes to the sign-in, which tells the reason, and another reader sees "not found".
  *
  * The page has no Suspense boundary. A boundary sends its content after the
  * shell, in a hidden segment, and React shows the segment in a later frame.
@@ -137,7 +137,9 @@ export default async function Page({ params, searchParams }: PageProps) {
 	const [shared, account] = await Promise.all([readSharedCollection(id), readAccount()])
 
 	if (shared === undefined) {
-		if (!account) redirect(signInAddress(withQuery(`/collection/${id}`, await searchParams)))
+		if (!account) {
+			redirect(signInAddress(withQuery(`/collection/${id}`, await searchParams), 'hidden'))
+		}
 
 		notFound()
 	}

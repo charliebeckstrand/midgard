@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { VinylRecord } from '../../types'
 import type { RecordSort } from '../../utilities/record-sort'
-import { recordYear, sortRecords } from '../../utilities/record-sort'
+import { SORT_KEYS, listSortKeys, recordYear, sortRecords } from '../../utilities/record-sort'
 import { makeRecord } from '../fixtures'
 
 const early = makeRecord({
@@ -101,4 +101,12 @@ it('reads the year of a day', () => {
 	expect(recordYear(late)).toBe(1998)
 
 	expect(recordYear(bare)).toBeUndefined()
+})
+
+it('lists only the keys that a record has a value for', () => {
+	expect(listSortKeys([])).toEqual(['added'])
+
+	expect(listSortKeys([bare])).toEqual(['added', 'title', 'artist'])
+
+	expect(listSortKeys([bare, early])).toEqual([...SORT_KEYS])
 })
