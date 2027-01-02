@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { UIProvider } from 'ui/providers/ui'
 import { beforeEach, expect, it, vi } from 'vitest'
+import LoginLayout from '../../../app/login/layout'
 import { SignIn, TokenSignIn } from '../../components/sign-in'
 import type { SignInError } from '../../utilities/return-target'
 
@@ -138,6 +139,12 @@ it('tells why the last sign-in ended', () => {
 	open('expired')
 
 	expect(screen.getByText('Discogs ended your access. Sign in again.')).toBeInTheDocument()
+})
+
+it('names the app in the heading', () => {
+	render(<LoginLayout>{null}</LoginLayout>)
+
+	expect(screen.getByRole('heading', { name: 'Sign in to Vinyl' })).toBeInTheDocument()
 })
 
 it('tells a guest why the link of a collection opens the sign-in', () => {

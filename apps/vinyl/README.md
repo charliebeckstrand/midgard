@@ -173,7 +173,7 @@ The choice of the pressing is a row under the artist (`src/components/release-vi
 It shows only one fact that tells the pressing apart, such as its color, and a press on it opens the list with the cover and the facts of each pressing.
 Discogs can have many pressings with the same country, year, and number.
 A name that more than one pressing has gets the facts that differ, such as `Reissue` (`src/utilities/pressing-names.ts`).
-The row then shows the last of them in place of the name.
+The row then shows the last of them in place of the name, and two pressings can have the same one.
 When no other fact differs, the list also gives the number of owners, and the row does not.
 Discogs gives each result of a search its own cover, so the list needs no other request.
 It is there from the start, also for an album with one pressing, so the page does not move when the other pressings load.
@@ -267,7 +267,8 @@ Anyone can open the link of the collection, also with no session.
 The app reads the collection of a visitor with its own key, which sees only what Discogs shows to everyone.
 Thus the page follows the privacy setting of the collection on Discogs.
 The app also uses its key when the reader is signed in, so the kept lists never have what Discogs shows to one person only.
-At the address of a private collection, or of none, a guest goes to the sign-in, which says that the collection is private or does not exist, and another user sees "not found".
+At the address of a private collection, or of none, a guest goes to the sign-in, and another user sees "not found".
+The sign-in then says that the collection is private or does not exist.
 Search engines do not list the page.
 
 The page of a visitor uses the components of the collection, and `useSharedId` (`src/hooks/use-shared-id.tsx`) tells them that it is shared.

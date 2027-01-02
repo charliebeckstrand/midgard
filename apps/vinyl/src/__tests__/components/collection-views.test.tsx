@@ -279,6 +279,19 @@ it('leaves out a sort that no record has a value for, and shows the newest first
 	])
 })
 
+it.each([
+	['a folder with no rated record', '/?folder=none', 'Sort: Date added, Newest first'],
+	['a filter that hides the rated record', '/?format=7-inch', 'Sort: Rating, Highest first'],
+])('takes the sorts from the records of the page before the filter: %s', (_, address, name) => {
+	window.history.replaceState(null, '', address)
+
+	setup({ sort: { by: 'rating', direction: 'desc' } })
+
+	expect(tiles()).toEqual(['Pastel BluesNina Simone'])
+
+	expect(screen.getByRole('button', { name: /^Sort/ })).toHaveAccessibleName(name)
+})
+
 it('turns the order from the menu', async () => {
 	setup({ sort: { by: 'year', direction: 'asc' } })
 

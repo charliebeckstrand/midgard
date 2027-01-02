@@ -6,8 +6,9 @@ export type PressingName = {
 	/** The first line of `pressingLines`. Other pressings can have the same one. */
 	name: string
 	/**
-	 * The one fact that shows on the line of the choice: the last of `marks`, which tells the most
-	 * pressings apart, or `name` with no mark. The number of owners is only in the list.
+	 * The one fact that shows on the line of the choice: the last of `marks`, or `name` with no mark.
+	 * No earlier mark tells the pressing apart alone. A pressing with another name or another earlier
+	 * mark can have the same fact. The number of owners is only in the list.
 	 */
 	fact: string
 	/** What tells it from the pressings with the same name, the most useful fact first. It is empty for a name that no other pressing has. */

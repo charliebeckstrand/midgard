@@ -54,6 +54,7 @@ describe('namePressings', () => {
 			).map(({ marks }) => marks),
 		).toEqual([['1,204 owners'], ['1 owner'], ['Promo']])
 	})
+
 	it('gives the row the last fact that tells a pressing apart, and never the owners', () => {
 		const names = namePressings([
 			makePressing({ id: 'a', note: 'red', edition: ['Reissue'], catalogNumber: 'A1' }),
