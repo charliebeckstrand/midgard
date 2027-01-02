@@ -20,7 +20,7 @@ import { holdRoot } from '../helpers/root-state'
  */
 
 /** The `lg` gap at each density step, in px. */
-const GAPS = [8, 12, 16, 20, 24]
+const GAPS = { xs: 8, sm: 12, md: 16, lg: 20, xl: 24 }
 
 /** Renders the open viewer with the actions in its corner. */
 function renderViewer(actions?: LightboxDetails['actions']) {
@@ -46,7 +46,7 @@ function measure(name: string) {
 }
 
 describe('Lightbox actions (real browser, coarse pointer)', () => {
-	it.each(densitySteps.map((step, index) => [step, GAPS[index]] as const))(
+	it.each(densitySteps.map((step) => [step, GAPS[step]] as const))(
 		'at %s, puts %s px between the icons, and no overlap between the hit areas',
 		(step, gap) => {
 			holdRoot(step)
