@@ -67,9 +67,9 @@ export function useDiscInView(
 		setPicked(null)
 	}
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: other tracks have other boxes
 	useEffect(() => {
-		if (!list || count < 2) return
+		// Other tracks have other boxes, so they start this again.
+		if (!list || !tracks || count < 2) return
 
 		const handleInput = () => {
 			readerScrolls.current = true
