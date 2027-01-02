@@ -1,13 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import type { Track } from '../../types'
 
 /** The space above the tracks of a record that the reader goes to, in px, so that the fade does not cover them. */
 const FADED = 76
 
 /** The part at the top of the list that does not count, in px. Most of it is under the fade. */
 const PASSED = 96
-
-/** The events of a reader who moves the list. A press on the scrollbar is one of them. */
-const MOVES = ['wheel', 'pointerdown', 'keydown'] as const
 
 /** The start of the tracks of each record, in px from the top of the list. */
 const getStarts = (list: HTMLElement) =>
@@ -19,7 +17,7 @@ const getStarts = (list: HTMLElement) =>
  * The line that the tracks pass is at the top of the list. The tracks at the end of the list
  * cannot come up to it, so over the last screen of the scroll the line goes down to the bottom.
  */
-function reachedDisc(list: HTMLElement): number {
+function readReached(list: HTMLElement): number {
 	const { scrollTop, scrollHeight, clientHeight } = list
 
 	const end = scrollHeight - clientHeight
@@ -38,47 +36,82 @@ function reachedDisc(list: HTMLElement): number {
 
 /**
  * The record whose tracks the reader has in a list with the tracks of each record, and the way to
- * go to those of another one. A record that the reader goes to counts until they move the list,
- * because a list that ends, or that does not scroll, cannot bring its tracks to the top.
+ * go to those of another one. A record that the reader goes to counts until the list moves away
+ * from its tracks, because a list that ends, or that does not scroll, cannot bring them to the top.
  *
  * @param list - The scroll area, or `null` before it mounts. Each record in it is a `data-disc` with its index.
  * @param count - How many records the list has.
+ * @param tracks - The tracks in the list. Other tracks start at the record that the list shows.
  */
-export function useDiscInView(list: HTMLElement | null, count: number) {
+export function useDiscInView(
+	list: HTMLElement | null,
+	count: number,
+	tracks: readonly Track[] | undefined,
+) {
 	const [reached, setReached] = useState(0)
 
 	const [picked, setPicked] = useState<number | null>(null)
 
+	/** Where the scroll to the picked record ends, and how far the list is from there. */
+	const goal = useRef({ top: 0, distance: 0 })
+
+	const [shown, setShown] = useState(tracks)
+
+	if (shown !== tracks) {
+		setShown(tracks)
+
+		setPicked(null)
+	}
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: other tracks have other boxes
 	useEffect(() => {
 		if (!list || count < 2) return
 
-		const read = () => setReached(reachedDisc(list))
+		const read = () => setReached(readReached(list))
 
-		const release = () => setPicked(null)
+		const handleScroll = () => {
+			read()
 
-		read()
+			const { top, distance } = goal.current
 
-		list.addEventListener('scroll', read, { passive: true })
+			const next = Math.abs(list.scrollTop - top)
 
-		for (const move of MOVES) list.addEventListener(move, release, { passive: true })
+			// The scroll to the record comes nearer in each frame. Less than 1 px is a rounding.
+			if (next > distance + 1) setPicked(null)
+
+			goal.current.distance = next
+		}
+
+		const observer = new ResizeObserver(read)
+
+		observer.observe(list)
+
+		for (const part of list.children) observer.observe(part)
+
+		list.addEventListener('scroll', handleScroll, { passive: true })
 
 		return () => {
-			list.removeEventListener('scroll', read)
+			observer.disconnect()
 
-			for (const move of MOVES) list.removeEventListener(move, release)
+			list.removeEventListener('scroll', handleScroll)
 		}
-	}, [list, count])
+	}, [list, count, tracks])
 
 	return {
-		// Another pressing can have fewer records.
 		inView: Math.min(picked ?? reached, count - 1),
 		/** Goes to the tracks of the record at `index`. */
 		goTo: (index: number) => {
 			if (!list) return
 
+			const start = (getStarts(list)[index] ?? 0) - FADED
+
+			const top = Math.max(0, Math.min(start, list.scrollHeight - list.clientHeight))
+
+			goal.current = { top, distance: Math.abs(list.scrollTop - top) }
+
 			setPicked(index)
 
-			list.scrollTop = (getStarts(list)[index] ?? 0) - FADED
+			list.scrollTop = top
 		},
 	}
 }

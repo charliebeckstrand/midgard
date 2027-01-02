@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { Lightbox } from 'ui/lightbox'
 import { expect, it, vi } from 'vitest'
 import { RecordView } from '../../components/record-view'
@@ -85,7 +85,7 @@ it('shows the facts only when the tracks are there, so the tracks do not move th
 
 /** Gives the list of two records the boxes of a screen: 1000 px of tracks and facts, with record 2 at `second`. */
 function layOut(second: number, clientHeight: number) {
-	const tracks = screen.getByRole('heading', { name: 'Record 2 of 2' }).parentElement as HTMLElement
+	const tracks = screen.getByRole('heading', { name: /^Record 2 of/ }).parentElement as HTMLElement
 
 	const list = tracks.parentElement as HTMLElement
 
@@ -137,42 +137,117 @@ it('lights the last record at the end of a list that cannot bring its tracks to 
 	expect(getLit()).toEqual([false, true])
 })
 
-it('goes to the tracks of a record on a press, and lights it until the reader moves the list', () => {
+it('goes to the tracks of a record on a press, and lights it until the list moves away', () => {
 	render(view(['A1', 'C1']))
 
-	// The list shows all its tracks, so it does not scroll.
-	layOut(500, 1000)
+	// The list ends before the tracks of record 2 come to the top.
+	const scrollTo = layOut(950, 300)
 
 	const list = screen.getByRole('heading', { name: 'Record 1 of 2' }).parentElement?.parentElement
 
+	scrollTo(0)
+
 	press('Tracks of record 2')
 
-	// The space keeps the heading of the side clear of the fade.
+	expect(list?.scrollTop).toBe(700)
+
+	expect(getLit()).toEqual([false, true])
+
+	// The frames of the smooth scroll. The line passes record 1 in them.
+	for (const top of [100, 500, 700]) {
+		scrollTo(top)
+
+		expect(getLit()).toEqual([false, true])
+	}
+
+	// A press or a key that does not move the list.
+	fireEvent.pointerDown(list as HTMLElement)
+
+	fireEvent.keyDown(list as HTMLElement, { key: 'Tab' })
+
+	expect(getLit()).toEqual([false, true])
+
+	scrollTo(600)
+
+	expect(getLit()).toEqual([true, false])
+})
+
+it('keeps the space of the fade above the tracks that it goes to', () => {
+	render(view(['A1', 'C1']))
+
+	layOut(500, 300)
+
+	press('Tracks of record 2')
+
+	const list = screen.getByRole('heading', { name: 'Record 1 of 2' }).parentElement?.parentElement
+
 	expect(list?.scrollTop).toBe(424)
+})
+
+it('lights a record of a list that does not scroll', () => {
+	render(view(['A1', 'C1']))
+
+	layOut(500, 1000)(0)
+
+	press('Tracks of record 2')
 
 	expect(getLit()).toEqual([false, true])
 
 	press('Tracks of record 1')
 
 	expect(getLit()).toEqual([true, false])
+})
+
+it('starts again at the first record with the tracks of another pressing', () => {
+	const { rerender } = render(view(['A1', 'C1']))
+
+	layOut(500, 1000)(0)
 
 	press('Tracks of record 2')
 
-	fireEvent.wheel(list as HTMLElement)
+	rerender(view())
 
-	fireEvent.scroll(list as HTMLElement, { target: { scrollTop: 0 } })
+	rerender(view(['A1', 'C1']))
+
+	layOut(500, 1000)(0)
 
 	expect(getLit()).toEqual([true, false])
 })
 
-it('lights the last record when another pressing has fewer', () => {
-	const { rerender } = render(view(['A1', 'C1', 'E1']))
+it('reads the record again when the list changes its height', () => {
+	const resize: (() => void)[] = []
 
-	press('Tracks of record 3')
+	vi.stubGlobal(
+		'ResizeObserver',
+		class {
+			constructor(report: () => void) {
+				resize.push(report)
+			}
 
-	rerender(view(['A1', 'C1']))
+			observe() {}
+
+			unobserve() {}
+
+			disconnect() {}
+		},
+	)
+
+	render(view(['A1', 'C1']))
+
+	const scrollTo = layOut(700, 800)
+
+	scrollTo(200)
 
 	expect(getLit()).toEqual([false, true])
+
+	// The scroll stays where it is, and the end of the list is no longer on the screen.
+	layOut(700, 300)
+
+	act(() => {
+		for (const report of resize) report()
+	})
+
+	expect(getLit()).toEqual([true, false])
 })
 
 it('has one record while the tracks load, and the others when they come', () => {

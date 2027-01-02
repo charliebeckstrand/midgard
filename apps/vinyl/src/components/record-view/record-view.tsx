@@ -75,7 +75,7 @@ export function RecordView({
 
 	const [list, setList] = useState<HTMLDivElement | null>(null)
 
-	const { inView, goTo } = useDiscInView(list, discs.length)
+	const { inView, goTo } = useDiscInView(list, discs.length, read.tracks)
 
 	return (
 		<>

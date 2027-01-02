@@ -206,7 +206,7 @@ Only this part scrolls, so the cover and the title stay in view.
 
 The record whose tracks are at the top of the list is bright, and a press on a record goes to its tracks (`src/components/record-view/use-disc-in-view.ts`).
 The last tracks cannot come up to the top, so the last record is bright at the end of the list.
-A record that the reader presses stays bright until they move the list.
+A record that the reader presses stays bright until the list moves away from its tracks.
 The picture on the label makes one turn over the whole scroll, which is a scroll timeline in `app/globals.css`.
 On a low screen the cover is smaller, so that the tracks have room.
 
