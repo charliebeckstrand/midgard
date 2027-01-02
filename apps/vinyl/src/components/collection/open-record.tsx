@@ -20,6 +20,8 @@ export function recordOrigin(id: string, trigger: HTMLElement | null) {
 type OpenRecordProps = AlbumViewerProps & {
 	/** The box of the page, which has the records. */
 	page: RefObject<HTMLDivElement | null>
+	/** Called after `onClose` when the code of the viewer does not load, so no viewer reports the close. */
+	onLoadError: () => void
 }
 
 /**
@@ -28,7 +30,7 @@ type OpenRecordProps = AlbumViewerProps & {
  * for the code of the viewer. On a page that opens with no record, the viewer
  * comes once its code loads.
  */
-export function OpenRecord({ page, ...props }: OpenRecordProps) {
+export function OpenRecord({ page, onLoadError, ...props }: OpenRecordProps) {
 	const { toast } = useToast()
 
 	const { module, request, preload } = useIntentLoad(loadViewer)
@@ -45,6 +47,8 @@ export function OpenRecord({ page, ...props }: OpenRecordProps) {
 
 				// The record closes, so the next press opens it, and loads again.
 				props.onClose()
+
+				onLoadError()
 			},
 		),
 	)

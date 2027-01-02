@@ -70,6 +70,9 @@ The warning goes away when both lists recover, also after an automatic refresh.
 
 A change of the open record alone leaves the wall or list in place, so the page skips the filter and the sort.
 The address names a record that opens from the page, as `?record={id}`, so Back closes it (`src/components/collection/collection.tsx`).
+A step in the history stops the browser of a phone for some frames, so the address changes only after the cover lands and the record is out.
+On a close, it changes after the cover is back in its place.
+Edit is the exception: the form that it opens is in the address at once.
 With `&edit=true`, the form that edits the record is open over it, and Back closes the form first.
 A visitor of a shared collection gets the record alone.
 It can also name an artist, as `?artist={id}` with the id of Discogs, and then the page shows the records of that artist.
@@ -130,8 +133,7 @@ The viewer of a record loads in idle time.
 A press on a record starts the load of the viewer as soon as the finger touches the wall or the list.
 Only the click opens the record, so a scroll or a long press does not open it.
 When the reader opens a record, the viewer can show it as soon as its code is ready.
-It need not wait for Next to update the address.
-When Next finishes the history update, the viewer follows the latest address.
+It waits for no change of the address, and any later step in the history decides what it shows.
 The viewer uses `Lightbox` from `ui`.
 It raises the cover from the wall or the row and returns it there on close.
 With no thumbnail, or with reduced motion, the cover fades in place.

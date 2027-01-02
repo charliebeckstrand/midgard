@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
 import { expect, it, vi } from 'vitest'
@@ -66,6 +66,11 @@ it('loads the viewer on touch, reports a failure only on click, and retries', as
 	expect(await screen.findByText("Couldn't open the record.")).toBeInTheDocument()
 
 	expect(window.location.search).toBe('')
+
+	// A record that the address opens leaves the address too.
+	act(() => window.history.pushState(null, '', '/?record=r1'))
+
+	await waitFor(() => expect(window.location.search).toBe(''))
 
 	connection.up = true
 

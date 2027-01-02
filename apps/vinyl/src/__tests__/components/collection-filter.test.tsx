@@ -206,6 +206,19 @@ it('disables a field that no record has a value for', async () => {
 	expect(dialog.getByRole('combobox', { name: 'Rating' })).toBeEnabled()
 })
 
+it('closes the record in the address when the filter changes', async () => {
+	setup('/?decade=1960&record=r1')
+
+	await screen.findByRole('dialog')
+
+	// The open viewer hides the page, and with it the names of its buttons.
+	const [chip] = screen.getAllByRole('listitem', { hidden: true })
+
+	fireEvent.click(within(chip as HTMLElement).getByRole('button', { hidden: true }))
+
+	expect(window.location.search).toBe('')
+})
+
 it('removes one pick with its chip, and keeps the focus near it', async () => {
 	setup('/?decade=1960&decade=1970&rating=0')
 

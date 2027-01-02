@@ -4,7 +4,7 @@ import { Lightbox, LightboxAside, LightboxEdge } from '../../../components/light
 import { getSlot, present, renderUI, screen } from '../../helpers'
 import { HALF_PIXEL } from '../../helpers/geometry/tolerance'
 import { fieldPhoto, viewerTweens } from '../helpers/lightbox'
-import { waitForNoTween } from '../helpers/motion-frame'
+import { holdTweens, waitForNoTween } from '../helpers/motion-frame'
 import { pause } from '../helpers/wall-clock'
 
 /**
@@ -20,8 +20,14 @@ beforeAll(() => page.viewport(1280, 800))
 const nextFrame = () => new Promise(requestAnimationFrame)
 
 /** The viewer with an edge, closed with an `index` of `null`. */
-const viewer = (index: number | null, thumbnail?: HTMLImageElement, aside = false) => (
+const viewer = (
+	index: number | null,
+	thumbnail?: HTMLImageElement,
+	aside = false,
+	onOpenComplete?: () => void,
+) => (
 	<Lightbox
+		onOpenComplete={onOpenComplete}
 		photos={[fieldPhoto('white')]}
 		index={index}
 		details={{
@@ -267,4 +273,42 @@ it('holds the move that makes room for an aside from the close on, and ends it o
 
 	// Each part goes on to its place beside the aside.
 	for (const [at, translate] of read().entries()) expect(translate).not.toBe(held[at])
+})
+
+it('reports the open only after the edge is out', async () => {
+	const onOpenComplete = vi.fn()
+
+	renderUI(viewer(0, undefined, false, onOpenComplete))
+
+	const { edge } = getMoves()
+
+	const content = present(edge.firstElementChild, 'the content of the edge')
+
+	const [move] = await holdTweens(() => content.getAnimations(), 0.5)
+
+	await waitForNoTween(() => viewerTweens().filter((tween) => tween !== move))
+
+	expect(onOpenComplete).not.toHaveBeenCalled()
+
+	move?.play()
+
+	await expect.poll(() => onOpenComplete.mock.calls.length).toBe(1)
+})
+
+it('reports no open for a viewer that closes while the edge comes out', async () => {
+	const onOpenComplete = vi.fn()
+
+	const { rerender } = renderUI(viewer(0, undefined, false, onOpenComplete))
+
+	const content = present(getMoves().edge.firstElementChild, 'the content of the edge')
+
+	const [move] = await holdTweens(() => content.getAnimations(), 0.5)
+
+	await waitForNoTween(() => viewerTweens().filter((tween) => tween !== move))
+
+	rerender(viewer(null, undefined, false, onOpenComplete))
+
+	await expect.poll(() => document.querySelector('[data-slot="lightbox"]')).toBeNull()
+
+	expect(onOpenComplete).not.toHaveBeenCalled()
 })

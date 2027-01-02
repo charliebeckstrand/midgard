@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import type { LightboxDetails, LightboxPhoto } from 'ui/lightbox'
+import type { LightboxDetails, LightboxPhoto, LightboxProps } from 'ui/lightbox'
 import { Lightbox } from 'ui/lightbox'
 import type { RecordCover, VinylRecord } from '../../types'
 import { CoverArt } from '../cover-art'
@@ -32,7 +32,7 @@ function coverPhoto(
 }
 
 /** Props for {@link AlbumViewer}. A record and a catalog release use the same stage. */
-export type AlbumViewerProps = {
+export type AlbumViewerProps = Pick<LightboxProps, 'onOpenComplete' | 'onCloseComplete'> & {
 	record?: VinylRecord
 	release?: { title: string; cover?: RecordCover; content: ReactNode; actions: ReactNode }
 	origin?: Pick<LightboxDetails, 'trigger' | 'thumbnail'>
@@ -50,6 +50,8 @@ export function AlbumViewer({
 	release,
 	origin,
 	onClose,
+	onOpenComplete,
+	onCloseComplete,
 	editing = false,
 	onEditingChange,
 	onLeave,
@@ -67,6 +69,8 @@ export function AlbumViewer({
 				onIndexChange={(index) => {
 					if (index === null) onClose()
 				}}
+				onOpenComplete={onOpenComplete}
+				onCloseComplete={onCloseComplete}
 				details={{
 					...origin,
 					room: release && ROOM,

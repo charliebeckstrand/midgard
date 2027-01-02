@@ -60,6 +60,9 @@ See `DrawerPanelProps` for reduced motion and stacks.
 When CSS hides a `LightboxTrigger` at some screen widths, give `thumbnailMedia` the media query that shows it.
 The browser then loads the thumbnail only at those widths.
 
+To write the open photo of a `Lightbox` to the address, wait for `onOpenComplete` and `onCloseComplete`.
+A step in the history during the flight makes the photo jump on a phone.
+
 Give `Lightbox` the `details` prop (`LightboxDetails`) for content under a square photo.
 A control can supply the thumbnail and take focus on close.
 With no photo, index zero shows the fallback and the content.

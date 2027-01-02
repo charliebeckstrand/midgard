@@ -36,20 +36,19 @@ export function fieldPhotos(colors: readonly string[], size?: PhotoSize): Lightb
  * A `Lightbox` over a row of one 64 px trigger for each photo.
  *
  * @param props - `reduced` sets the Motion setting of the app. `thumbnails`
- * shows the row of thumbnails in the viewer.
+ * shows the row of thumbnails in the viewer. The other props go to the `Lightbox`.
  */
 export function Gallery({
 	photos,
 	reduced = false,
-	thumbnails,
+	...viewer
 }: {
 	photos: LightboxPhoto[]
 	reduced?: boolean
-	thumbnails?: LightboxProps['thumbnails']
-}) {
+} & Pick<LightboxProps, 'thumbnails' | 'onOpenComplete' | 'onCloseComplete'>) {
 	return (
 		<ReducedMotionContext value={createFixedStore(reduced)}>
-			<Lightbox photos={photos} thumbnails={thumbnails}>
+			<Lightbox photos={photos} {...viewer}>
 				<div className="flex flex-wrap gap-2">
 					{photos.map((photo, index) => (
 						<LightboxTrigger key={photo.alt} index={index} className="size-16" />
