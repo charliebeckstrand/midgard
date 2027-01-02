@@ -82,7 +82,7 @@ export type MapSwatchKey = {
 	shape: MapSwatchShape
 	/** The currentColor class of the color: a categorical slot or an overlay. */
 	className?: string
-	/** The inline CSS color in place of the class: a numeric bin. */
+	/** The inline CSS color in place of the class: a numeric bin, or a raw color. */
 	color?: string
 	/** The currentColor class of the stripes over the fill: a striped category. */
 	stripes?: string
@@ -158,7 +158,7 @@ export type MapGeography = MapTopology | MapFeatureCollection
 
 /**
  * One region category: the data value it matches, with optional legend text,
- * a slot-color override, a soft or tinted tone, and stripes of a second color. Omitted
+ * a color override, a soft or tinted tone, and stripes of a second color. Omitted
  * entirely, categories derive from the data in first-appearance order.
  */
 export type MapCategory = {
@@ -166,13 +166,19 @@ export type MapCategory = {
 	value: string
 	/** Legend and tooltip text; defaults to `value`. */
 	label?: string
-	/**
-	 * Named mark color override. Defaults to the categorical slot palette in
-	 * fixed order, so a category keeps its color when siblings toggle.
-	 */
-	color?: MapSeriesColor
 } & (
 	| {
+			/**
+			 * The color of the category: a palette slot, or a raw CSS color such as
+			 * the hex of a party. Give `light-dark(…)` for a raw color with a step for
+			 * each mode. Defaults to the categorical slot palette in fixed order, so a
+			 * category keeps its color when siblings toggle. A raw color opts the
+			 * category out of that palette, so keep it apart from its neighbors. The
+			 * text on a region contrasts with a raw color in hex, `rgb(…)`, or
+			 * `oklch(…)`, alone or in `light-dark(…)`. On another form it takes the
+			 * ink of the surface.
+			 */
+			color?: MapSeriesColor | (string & {})
 			/**
 			 * The step of the color. `'soft'` paints the region and its swatch in a
 			 * lighter step of the same hue, so a category can stand beside its full
@@ -189,6 +195,8 @@ export type MapCategory = {
 			stripes?: undefined
 	  }
 	| {
+			/** The first color of the stripes: a palette slot. */
+			color?: MapSeriesColor
 			/**
 			 * The step of both colors of the stripes. A tint takes no stripes: the
 			 * swatch lays the second color over the first, and two inks at 35% alpha

@@ -55,11 +55,12 @@ export type PlotPaint =
  * Whether a color names a palette slot (rendered through the CVD-safe slot
  * classes) rather than a raw CSS color applied inline. `Object.hasOwn` so a
  * property name off `Object.prototype` (`'constructor'`, `'toString'`) can't pose
- * as a slot. Shared by the series marks and the reference lines.
+ * as a slot. Shared by the series marks, the reference lines, and the map
+ * categories.
  *
  * @internal
  */
-function isSlot(color: string): color is ChartColorSlot {
+export function isSlot(color: string): color is ChartColorSlot {
 	return Object.hasOwn(k.series, color)
 }
 

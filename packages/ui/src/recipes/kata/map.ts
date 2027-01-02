@@ -230,8 +230,15 @@ export const k = {
 			text: ['select-none', 'text-2xs', 'font-semibold'],
 			/** The ink on the surface, and on the neutral fill of a region with no category. */
 			ground: mode('fill-zinc-900', 'dark:fill-white'),
-			/** The ink on a numeric bin: the pole that contrasts with its fill, in both modes. */
-			bin: { dark: 'fill-zinc-900', light: 'fill-white' },
+			/**
+			 * The ink on a numeric bin and on a raw color: the pole that contrasts
+			 * with its fill. `dark` is the override for dark mode, for a color with a
+			 * step for each mode.
+			 */
+			bin: {
+				base: { dark: 'fill-zinc-900', light: 'fill-white' },
+				dark: { dark: 'dark:fill-zinc-900', light: 'dark:fill-white' },
+			},
 		},
 		/**
 		 * Pointer emphasis on the hovered region. Light mode darkens and dark mode
@@ -300,13 +307,14 @@ export const k = {
 		 */
 		emphasized: {
 			/**
-			 * On a numeric bin's fill, the outline takes the pole that contrasts
-			 * with that fill, in both modes. That is `dark` on a light fill, and
+			 * On the fill of a numeric bin or of a solid raw color, the outline takes the
+			 * pole that contrasts with that fill. That is `dark` on a light fill, and
 			 * `light` on a dark fill. The fill, not the surface, is what the outline must part
-			 * from.
+			 * from. The `dark` entry is the override for dark mode, for a color with a
+			 * step for each mode.
 			 */
-			dark: 'stroke-zinc-900',
-			light: 'stroke-white',
+			base: { dark: 'stroke-zinc-900', light: 'stroke-white' },
+			dark: { dark: 'dark:stroke-zinc-900', light: 'dark:stroke-white' },
 		},
 	},
 	/**

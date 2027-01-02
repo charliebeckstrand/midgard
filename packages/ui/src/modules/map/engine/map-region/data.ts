@@ -78,8 +78,8 @@ export type MapRegionDetail = {
 	value: string
 	/** What the value measures, after it. */
 	label?: string
-	/** The color of the swatch. Omitted, the line shows no swatch. */
-	color?: MapSeriesColor
+	/** The color of the swatch: a palette slot, or a raw CSS color. Omitted, the line shows no swatch. */
+	color?: MapSeriesColor | (string & {})
 }
 
 /**
@@ -104,7 +104,7 @@ type MapNumericAbsent = {
 	formatValue?: undefined
 }
 
-/** Regions colored by a categorical field, its slot colors resolved in a fixed order. @internal */
+/** Regions colored by a categorical field, the slot of each resolved in a fixed order. @internal */
 export type MapCategoricalData<T> = MapRegionRows<T> &
 	MapNumericAbsent &
 	MapSwitchboardLegend & {

@@ -45,6 +45,19 @@ describe('MapPlat regionDetail', () => {
 		expect(hidden).toEqual([false, false, true])
 	})
 
+	it('inks the swatch of a line in a raw CSS color', () => {
+		const { container } = renderUI(
+			categoricalPlat({
+				...DETAILED,
+				regionDetail: () => [{ value: '59%', color: 'rgb(255, 204, 0)' }],
+			}),
+		)
+
+		const tooltip = present(openTooltip(container, 0), 'the tooltip')
+
+		expect(allBySlot(tooltip, 'swatch').at(-1)?.style.color).toBe('rgb(255, 204, 0)')
+	})
+
 	it('shows only the lines of the pointed region after a region with two equal lines', () => {
 		const lines: Record<string, { value: string }[]> = {
 			A: [{ value: 'No data' }, { value: 'No data' }, { value: 'Alpha line' }],

@@ -11,6 +11,7 @@
  */
 
 import { cn } from '../../../../core/cn'
+import { isSlot } from '../../../../plot/color/paint'
 import { paletteSlot } from '../../../../plot/color/palette'
 import type { MapSeriesColor } from '../../../../recipes/kata/map'
 import { k } from '../../../../recipes/kata/map'
@@ -30,8 +31,10 @@ export type MapSlotInk = { fill: string[]; text: string[]; label: string[] }
  * ({@link MapSlotInk}). A striped category carries the inks of its two slots: a
  * pattern in the region layer paints the region, and the swatch lays the second
  * ink over the first. A numeric choropleth bin carries a single CSS `color`
- * value from the consumer's `colorRange`. It applies as the region's `fill`
- * attribute, or the swatch's inline color.
+ * value from the consumer's `colorRange`, and so does a category with a raw
+ * color. It applies as the region's `fill` attribute, or the swatch's inline
+ * color. Its `label` is the ink of a text on it. A paint with no `label` takes
+ * the ink that contrasts with its color.
  *
  * The projections below it are the map's half of what `plot/color/paint`
  * names for the union it mirrors from here, so no reader spells the
@@ -42,11 +45,11 @@ export type MapSlotInk = { fill: string[]; text: string[]; label: string[] }
 export type MapReadoutPaint =
 	| ({ kind: 'class' } & MapSlotInk)
 	| { kind: 'stripes'; first: MapSlotInk; second: MapSlotInk }
-	| { kind: 'value'; color: string }
+	| { kind: 'value'; color: string; label?: readonly string[] }
 
 /**
- * The region fill a paint carries as a class, `undefined` for a bin. A bin's
- * color is a value the consumer's `colorRange` produced, and can only ride the
+ * The region fill a paint carries as a class, `undefined` for a bin and for a
+ * raw color. Such a color is a value of the consumer, and can only ride the
  * `fill` attribute.
  *
  * The raw list rather than a joined string, unlike the class of a swatch. Its
@@ -61,8 +64,8 @@ export function paintFill(paint: MapReadoutPaint): string[] | undefined {
 /**
  * The key of a region in a paint. A categorical slot reads through its
  * currentColor class. A striped category reads through the class of its first
- * color, with the class of the second as its stripes. A bin reads through its
- * inline color ({@link paintColor}).
+ * color, with the class of the second as its stripes. A bin and a raw color
+ * read through the inline color ({@link paintColor}).
  *
  * @internal
  */
@@ -75,8 +78,8 @@ export function paintSwatch(paint: MapReadoutPaint): MapSwatchKey {
 }
 
 /**
- * A bin's own CSS color, `undefined` for a categorical slot. It is an
- * arbitrary value out of the consumer's ramp, so it can never become a class.
+ * The CSS color of a bin or of a raw color, `undefined` for a categorical slot.
+ * It is an arbitrary value of the consumer, so it can never become a class.
  * Every reader of it passes it as an inline style beside the class channel.
  *
  * @internal
@@ -171,16 +174,51 @@ function slotInk(color: MapSeriesColor, tone: MapCategory['tone'] = 'solid'): Ma
 }
 
 /**
- * The paint of one category: one slot, or stripes of two slots, in its tone.
+ * The paint of a raw CSS color in one tone. The soft tone mixes the color with
+ * white, near the 300 step of a slot, and the tint has the 35% alpha of a slot
+ * tint. Each takes the label of a slot in that tone.
+ */
+function rawPaint(color: string, tone: MapCategory['tone'] = 'solid'): MapReadoutPaint {
+	if (tone === 'soft') {
+		return {
+			kind: 'value',
+			color: `color-mix(in oklab, ${color} 45%, white)`,
+			label: k.soft.blue.label,
+		}
+	}
+
+	if (tone === 'tint') {
+		return {
+			kind: 'value',
+			color: `color-mix(in oklab, ${color} 35%, transparent)`,
+			label: k.tint.blue.label,
+		}
+	}
+
+	return { kind: 'value', color }
+}
+
+/**
+ * The paint of one color in one tone: the inks of a slot, or a raw CSS color.
  *
  * @internal
  */
-function categoryPaint(category: MapCategory, color: MapSeriesColor): MapReadoutPaint {
-	const first = slotInk(color, category.tone)
+export function colorPaint(color: string, tone?: MapCategory['tone']): MapReadoutPaint {
+	return isSlot(color) ? { kind: 'class', ...slotInk(color, tone) } : rawPaint(color, tone)
+}
 
-	if (category.stripes === undefined) return { kind: 'class', ...first }
+/**
+ * The paint of one category: one color, or stripes of two slots, in its tone.
+ * `slot` is the slot of the category in the fixed order.
+ */
+function categoryPaint(category: MapCategory, slot: MapSeriesColor): MapReadoutPaint {
+	if (category.stripes === undefined) return colorPaint(category.color ?? slot, category.tone)
 
-	return { kind: 'stripes', first, second: slotInk(category.stripes, category.tone) }
+	return {
+		kind: 'stripes',
+		first: slotInk(category.color ?? slot, category.tone),
+		second: slotInk(category.stripes, category.tone),
+	}
 }
 
 /**
@@ -202,7 +240,7 @@ export function resolveCategories<T>(
 		return {
 			value: category.value,
 			label: category.label ?? category.value,
-			paint: categoryPaint(category, category.color ?? paletteSlot(index)),
+			paint: categoryPaint(category, paletteSlot(index)),
 		}
 	})
 }

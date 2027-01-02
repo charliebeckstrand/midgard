@@ -23,6 +23,16 @@ describe('emphasisOutline', () => {
 		expect(emphasisOutline(undefined)).toBe('stroke-zinc-900 dark:stroke-white')
 	})
 
+	it('gives a light-dark color the outline that contrasts with its step in each mode', () => {
+		expect(emphasisOutline('light-dark(#30306c, #ffcc00)')).toBe(
+			'stroke-white dark:stroke-zinc-900',
+		)
+
+		expect(emphasisOutline('light-dark(rgb(255, 204, 0), oklch(0.3 0.1 50))')).toBe(
+			'stroke-zinc-900 dark:stroke-white',
+		)
+	})
+
 	it('gives a stop it cannot measure the selection ink of the mode', () => {
 		// A stop passes through verbatim, so a CSS color name reaches the outline.
 		expect(emphasisOutline('steelblue')).toBe('stroke-zinc-900 dark:stroke-white')
@@ -60,6 +70,16 @@ describe('the ink of a text on a region', () => {
 
 			expect(getContrast(ink ?? '', parseColor(color))).toBeGreaterThanOrEqual(WCAG_NON_TEXT)
 		}
+	})
+
+	it('takes the pole of each mode on a light-dark color', () => {
+		expect(inkOn(paintWith({ color: 'light-dark(#30306c, #ffcc00)' }))).toBe(
+			'fill-white dark:fill-zinc-900',
+		)
+	})
+
+	it('takes the label of the tone on a soft raw color', () => {
+		expect(inkOn(paintWith({ color: '#30306c', tone: 'soft' }))).toBe(k.soft.blue.label.join(' '))
 	})
 
 	it('takes the ink of the surface on a color that it cannot measure', () => {

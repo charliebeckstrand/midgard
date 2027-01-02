@@ -58,6 +58,54 @@ describe('ProgressBar', () => {
 	})
 })
 
+describe('ProgressBar with a raw CSS color', () => {
+	/** The element that carries the raw color, and the one with the palette fill, if any. */
+	const fills = (container: HTMLElement) => ({
+		raw: [...container.querySelectorAll<HTMLElement>('.bg-\\(--progress-fill\\)')].map((el) =>
+			el.style.getPropertyValue('--progress-fill'),
+		),
+		palette: container.querySelectorAll('[class*="bg-zinc-600"], [class*="bg-blue-600"]').length,
+	})
+
+	it('fills the bar with the color, and not with a palette color', () => {
+		const { container } = renderUI(<ProgressBar value={50} color="#ffcc00" aria-label="Share" />)
+
+		expect(fills(container)).toEqual({ raw: ['#ffcc00'], palette: 0 })
+	})
+
+	it('fills the steps and the sweep with the color', () => {
+		const steps = renderUI(
+			<ProgressBar value={1} max={2} steps={2} color="#ffcc00" aria-label="Steps" />,
+		)
+
+		expect(fills(steps.container)).toEqual({ raw: ['#ffcc00', '#ffcc00'], palette: 0 })
+
+		const sweep = renderUI(<ProgressBar color="#ffcc00" aria-label="Loading" />)
+
+		expect(fills(sweep.container)).toEqual({ raw: ['#ffcc00'], palette: 0 })
+
+		const marked = renderUI(
+			<ProgressBar color="#ffcc00" marks={[{ value: 50 }]} aria-label="Loading to a mark" />,
+		)
+
+		expect(fills(marked.container)).toEqual({ raw: ['#ffcc00'], palette: 0 })
+	})
+
+	it('fills each segment with its own color, raw or palette', () => {
+		const { container } = renderUI(
+			<ProgressBar
+				segments={[
+					{ value: 30, color: '#ffcc00', label: 'A' },
+					{ value: 20, color: 'blue', label: 'B' },
+				]}
+				aria-label="Split"
+			/>,
+		)
+
+		expect(fills(container)).toEqual({ raw: ['#ffcc00'], palette: 1 })
+	})
+})
+
 describe('ProgressBar segments and marks', () => {
 	const seats = [
 		{ value: 252, color: 'blue', label: 'Democrats' },

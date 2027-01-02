@@ -116,7 +116,7 @@ export function useMapRegionReadout<T>(
 	)
 
 	// One resolution: the numeric branch bins by value along a ramp, the
-	// categorical branch resolves slot colors, and a data-less map leaves every
+	// categorical branch resolves slot and raw colors, and a data-less map leaves every
 	// region on the neutral fill. Both branches emit the same meta + index shape,
 	// so the regions, legend, tooltip, and table read either unchanged.
 	const readout = useMemo<

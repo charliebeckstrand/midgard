@@ -33,7 +33,7 @@ type RegionPaint = {
 	/** The emphasis / toggle group the region belongs to, `null` when inactive. */
 	groupId: string | null
 	/**
-	 * The `fill` attribute: a numeric bin's color, or the pattern URL of a striped
+	 * The `fill` attribute: the color of a numeric bin, a raw color, or the pattern URL of a striped
 	 * category. `undefined` for a class fill.
 	 */
 	fillColor: string | undefined
@@ -71,32 +71,56 @@ export type MapRegionLayer = {
 	paints: ResolvedRegionPaints
 }
 
+/** The pole that contrasts more with a color, as the inks of the kata key it. */
+type Pole = 'dark' | 'light'
+
+/** A `light-dark(…)` of two colors, which can each be a function such as `rgb(…)`. */
+const LIGHT_DARK = /^light-dark\(\s*([^(),]+(?:\([^)]*\))?)\s*,\s*([^(),]+(?:\([^)]*\))?)\s*\)$/i
+
 /**
  * The pole that contrasts more with a CSS color: `dark` on a light fill, and
- * `light` on a dark one. `undefined` for a stop that {@link contrastRatio}
- * cannot parse. A stop passes through verbatim, so a CSS color name can reach
- * here.
+ * `light` on a dark one.
+ *
+ * @throws If {@link contrastRatio} cannot parse the color.
  */
-function contrastPole(fillColor: string): 'dark' | 'light' | undefined {
+function contrastPole(color: string): Pole {
+	return contrastRatio(color, 'black') >= contrastRatio(color, 'white') ? 'dark' : 'light'
+}
+
+/**
+ * The classes of an ink that contrasts with a CSS color in each mode. A
+ * `light-dark(…)` color has a pole for each mode. `undefined` for a color that
+ * {@link contrastRatio} cannot parse. A stop and a raw color pass through
+ * verbatim, so a CSS color name can reach here.
+ */
+function poleInk(
+	color: string,
+	ink: { base: Record<Pole, string>; dark: Record<Pole, string> },
+): string[] | undefined {
+	const [, light, dark] = LIGHT_DARK.exec(color) ?? []
+
 	try {
-		return contrastRatio(fillColor, 'black') >= contrastRatio(fillColor, 'white') ? 'dark' : 'light'
+		return light === undefined || dark === undefined
+			? [ink.base[contrastPole(color)]]
+			: [ink.base[contrastPole(light)], ink.dark[contrastPole(dark)]]
 	} catch {
 		return undefined
 	}
 }
 
 /**
- * The outline classes for a lit region's fill. A numeric bin's fill is a CSS
- * color, so the outline takes the pole of greater contrast with it
- * ({@link contrastPole}). A class fill (a categorical slot), or a stop with no
- * pole, takes the selection ink.
+ * The outline classes for a lit region's fill. The fill of a numeric bin or of
+ * a raw color is a CSS color, so the outline takes the pole of greater contrast
+ * with it ({@link poleInk}). A class fill (a categorical slot) takes the
+ * selection ink. So does a color with no pole, such as the soft tone or the tint
+ * of a raw color.
  *
  * @internal
  */
 export function emphasisOutline(fillColor: string | undefined): string {
-	const pole = fillColor === undefined ? undefined : contrastPole(fillColor)
+	const ink = fillColor === undefined ? undefined : poleInk(fillColor, k.region.emphasized)
 
-	return pole === undefined ? cn(...k.selected) : k.region.emphasized[pole]
+	return cn(...(ink ?? k.selected))
 }
 
 /** The ink of a text on a region: the one that holds its contrast over the fill. */
@@ -105,14 +129,12 @@ function labelInk(paint: MapReadoutPaint | null): readonly string[] {
 
 	if (paint === null) return label.ground
 
-	if (paint.kind === 'class') return paint.label
-
 	// The stripes are narrow, so the text reads on the first color.
 	if (paint.kind === 'stripes') return paint.first.label
 
-	const pole = contrastPole(paint.color)
+	if (paint.kind === 'class') return paint.label
 
-	return pole === undefined ? label.ground : [label.bin[pole]]
+	return paint.label ?? poleInk(paint.color, label.bin) ?? label.ground
 }
 
 /**
@@ -153,7 +175,7 @@ function categoryPaint(
 	const color = applied === null ? undefined : paintColor(applied)
 
 	// A pattern URL is no color the outline can measure, so the outline reads
-	// the bin color alone, and a striped region takes the slot ink.
+	// the CSS color alone, and a striped region takes the slot ink.
 	const fillColor = applied?.kind === 'stripes' ? `url(#${pattern})` : color
 
 	const base = [
