@@ -122,7 +122,7 @@ jobs:
             if grep --quiet --line-regexp --fixed-strings -e "$app" <<<"$ticked"; then box=x; fi
             note=''
             if grep --quiet --no-messages --extended-regexp "\{[^}]*\bproxy\b[^}]*\} from 'auth/proxy'" "apps/$app/proxy.ts"; then
-              note=' (needs sign-in, so a preview shows little more than the sign-in page)'
+              note=' (needs sign-in)'
             fi
             body+=$'\n'"- [$box] $app$note"
           done
