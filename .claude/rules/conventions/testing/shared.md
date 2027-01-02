@@ -68,7 +68,7 @@ Thus the jsdom setup of `ui` runs each timer that is left on the fake clock, and
 A case stops each timer that repeats in an `afterEach`, not in `onTestFinished`.
 In an app or `shared`, a jsdom case that fakes `setTimeout` leaves the clock to the setup.
 To fake only a part of the case, use `withFakeTimeouts` of `shared/testing/fake-timeouts`.
-Its own call of `useRealTimers` can drop the frame that jsdom waits for, and then no later frame of the file runs.
+A call of `useRealTimers` in the case can drop the frame that jsdom waits for, and then no later frame of the file runs.
 
 10.14 A case times only its own work.
 When a case starts the first load of a heavy lazy module, import the module at collection.
