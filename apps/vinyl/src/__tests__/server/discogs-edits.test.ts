@@ -50,6 +50,18 @@ it('reads the name of the account of the server token once', async () => {
 	expect(sent()).toEqual([['oauth/identity']])
 })
 
+it('stops in production without a token', async () => {
+	vi.stubEnv('DISCOGS_TOKEN', '')
+
+	vi.stubEnv('NODE_ENV', 'production')
+
+	onTestFinished(() => void vi.unstubAllEnvs())
+
+	await expect(readServerAccount()).rejects.toThrow('DISCOGS_TOKEN is not set')
+
+	expect(ask).not.toHaveBeenCalled()
+})
+
 describe('readRecords', () => {
 	it('reads each page, and gives a record of two pages once', async () => {
 		const copy = (id: number) => ({
