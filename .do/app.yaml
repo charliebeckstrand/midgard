@@ -195,7 +195,7 @@ services:
         type: SECRET
         value: ${APP_SIGNING_KEY}
 
-  # The vinyl app shows the collection of one Discogs account. Its server reads
+  # The vinyl app shows the Discogs collection of each user. Its server reads
   # and writes it through the API of Discogs, which takes 60 requests in a minute.
   - name: vinyl
     github:

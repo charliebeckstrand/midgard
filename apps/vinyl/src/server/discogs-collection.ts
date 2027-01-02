@@ -58,9 +58,11 @@ export async function readRecords(account: Account): Promise<VinylRecord[]> {
 
 /** Each folder that the user made, by name. Discogs has two more: one with each record, and one for the records in no other folder. */
 export async function readFolders(account: Account): Promise<VinylFolder[]> {
-	const { folders } = (await askDiscogs(account, collectionPath(account, 'folders'))) as {
-		folders: FolderJson[]
-	}
+	const answer = await askDiscogs(account, collectionPath(account, 'folders'))
+
+	if (answer === null) throw new DiscogsError(404)
+
+	const { folders } = answer as { folders: FolderJson[] }
 
 	return sortFolders(
 		folders.filter(({ id }) => id > NO_FOLDER_ID).map(({ id, name }) => ({ id: String(id), name })),

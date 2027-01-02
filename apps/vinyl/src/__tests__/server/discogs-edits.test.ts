@@ -59,6 +59,8 @@ describe('readRecords', () => {
 
 it('fails for an account that Discogs does not have', async () => {
 	await expect(readRecords(ACCOUNT)).rejects.toMatchObject({ status: 404 })
+
+	await expect(readFolders(ACCOUNT)).rejects.toMatchObject({ status: 404 })
 })
 
 describe('readFolders', () => {

@@ -72,7 +72,7 @@ function sentFields(path: string): Record<string, string> {
 const begin = (query = '') =>
 	start(
 		new NextRequest(`http://10.0.0.1:3000/login/discogs${query}`, {
-			headers: { host: 'vinyl.test', 'x-forwarded-proto': 'https' },
+			headers: { host: 'evil.test', 'x-forwarded-host': 'evil.test' },
 		}),
 	)
 
@@ -82,13 +82,13 @@ const comeBack = (query: string) =>
 const target = (answer: Response) => answer.headers.get('location')
 
 describe('the sign-in with the page of Discogs', () => {
-	it('sends the user to Discogs, and back to the address that the browser shows', async () => {
+	it('sends the user to Discogs, and back to the app, whatever host the request names', async () => {
 		expect(target(await begin())).toBe(
 			'https://www.discogs.com/oauth/authorize?oauth_token=request',
 		)
 
 		expect(sentFields('request_token')).toMatchObject({
-			oauth_callback: 'https://vinyl.test/login/discogs/callback',
+			oauth_callback: 'https://vinyl.ivoryimage.dev/login/discogs/callback',
 			oauth_consumer_key: 'key',
 			oauth_signature: 'app-secret&',
 			oauth_signature_method: 'PLAINTEXT',
@@ -117,7 +117,7 @@ describe('the sign-in with the page of Discogs', () => {
 			path: '/',
 		})
 
-		expect(await readAccount()).toMatchObject({ pool: 'user:ada', username: 'ada' })
+		expect(await readAccount()).toMatchObject({ username: 'ada' })
 
 		expect(sentFields('identity')).toMatchObject({
 			oauth_token: 'access',
@@ -216,7 +216,15 @@ describe('the end of a session', () => {
 		expect(await readAccount()).toBeUndefined()
 	})
 
+	it('does not come from a link to the path of an expired session', async () => {
+		expect((await expired()).status).toBe(503)
+
+		expect(jar.size).toBe(1)
+	})
+
 	it('comes when a page finds that Discogs refuses the token', async () => {
+		discogs.mockResolvedValue(new Response(null, { status: 401 }))
+
 		expect(target(await expired())).toBe('/login?error=expired')
 
 		expect(jar.size).toBe(0)

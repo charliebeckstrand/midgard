@@ -260,7 +260,8 @@ Its heading is "Collection", as for the owner and in the menu of the folders.
 The title of its tab is "Collection | Vinyl", and that of the owner is "Vinyl" alone.
 The server takes the conditions and the notes out of what it sends, because Discogs shows them to nobody but the owner.
 
-The page and the paths that it reads need no session (`answerAnyone` in `src/server/routes.ts`).
+The page and the paths that it reads need no session.
+For the tracks, a signed-in reader uses their own requests (`answerAnyone` in `src/server/routes.ts`).
 One of them gives the tracks, and only for a record of the collection, so a guest cannot send other requests to Discogs.
 
 ## The catalog
@@ -270,11 +271,13 @@ The browser asks the route handlers in `app/api`, which answer only a signed-in 
 A write must come from a page of the app, which `sec-fetch-site` tells.
 The browser loads the covers from Discogs, and the server stores none.
 
-`src/server/discogs-client.ts` sends each request.
+`src/server/discogs-client.ts` sends each request, except the two that get a token (`src/server/discogs-oauth.ts`).
 Each function that asks Discogs takes the credential that signs the request (`src/server/account.ts`).
 Discogs takes 60 requests in a minute with each token, and `request-window.ts` holds that limit for the process, with a queue for each user.
-All guests share one more queue, that of the key of the app, so they never slow down a signed-in user.
-The lists of the owner are also apart for each user.
+All guests share one more queue, that of the key of the app, so they do not slow down a user in their own collection.
+The collection of another person comes through that queue too, also for a signed-in user.
+The lists of the owner are also apart for each token, so a token that the user took back opens no kept list.
+After an edit on one device, a page on another one can thus show the earlier list for a moment.
 Next builds the pages and the route handlers as two copies of a module, so `in-process.ts` keeps the limit and the lists outside both.
 A request in the background starts only when no reader waits.
 It leaves 10 requests of each minute free, so a record or a page still opens during an edit of many records.

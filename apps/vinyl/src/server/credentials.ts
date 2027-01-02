@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import { discogsApp } from 'shared/env'
 import type { Credential, UserToken } from './account'
 
@@ -28,12 +28,12 @@ export function oauthHeader(
 		.join(', ')}`
 }
 
-/** The credential of a user, whose requests count in `pool`. */
-export function userCredential(pool: string, user: UserToken): Credential {
+/** The credential of a user. Its pool has a digest of the token, so that no log or error can show the token. */
+export function userCredential(user: UserToken): Credential {
 	const { token, secret } = user
 
 	return {
-		pool,
+		pool: `user:${createHash('sha256').update(token).digest('base64url')}`,
 		authorize: () => (secret === undefined ? `Discogs token=${token}` : oauthHeader({}, user)),
 	}
 }

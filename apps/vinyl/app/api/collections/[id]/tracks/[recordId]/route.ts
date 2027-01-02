@@ -1,4 +1,5 @@
 import { readSharedCollection } from '@/server/collection'
+import { GUEST } from '@/server/credentials'
 import { getRelease } from '@/server/discogs-catalog'
 import { answerAnyone, mustWait } from '@/server/routes'
 
@@ -14,7 +15,8 @@ export async function GET(
 	const { id, recordId } = await params
 
 	return answerAnyone(async (credential) => {
-		if (mustWait(request, credential)) return undefined
+		// The app reads the collection with its own key, and the tracks with the credential of the reader.
+		if (mustWait(request, GUEST) || mustWait(request, credential)) return undefined
 
 		const shared = await readSharedCollection(id)
 

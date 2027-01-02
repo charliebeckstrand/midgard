@@ -124,7 +124,7 @@ A push to the pull request starts each ticked app again, and the removal of the 
 The label goes when the time of the last preview ends, and a new tick puts it back.
 The preview has no sign-in, because the gateway trusts only the origins of production.
 Thus an app with the gate of `auth`, such as `places`, shows little more than the sign-in page, and the picker says so.
-`numbers` shows only the pages that need no session.
+`numbers` shows only the pages that need no session, and `vinyl` shows only its sign-in page.
 The preview uses no secret, and it reads no production data.
 
 The DigitalOcean MCP server in [`.mcp.json`](.mcp.json) reads the state and the logs of the app.

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { askDiscogs } from '../../server/discogs-client'
+import { inProcess } from '../../server/in-process'
 import { clearProcess } from '../fixtures'
 
 const SERVER = { pool: 'server', authorize: () => 'Discogs token=secret' }
@@ -177,6 +178,30 @@ describe('askDiscogs', () => {
 		await vi.advanceTimersByTimeAsync(1)
 
 		expect(request).toHaveBeenCalledTimes(51)
+	})
+
+	it('keeps no queue that nobody uses', async () => {
+		clearProcess()
+
+		vi.resetModules()
+
+		const { askDiscogs: ask } = await import('../../server/discogs-client')
+
+		const windows = inProcess('windows', () => new Map())
+
+		request.mockImplementation(async () => Response.json({}))
+
+		await ask({ ...SERVER, pool: 'first' }, 'releases/1')
+
+		await ask({ ...SERVER, pool: 'second' }, 'releases/1')
+
+		expect([...windows.keys()]).toEqual(['first', 'second'])
+
+		await vi.advanceTimersByTimeAsync(60_000)
+
+		await ask({ ...SERVER, pool: 'third' }, 'releases/1')
+
+		expect([...windows.keys()]).toEqual(['third'])
 	})
 
 	it('counts the requests of each pool apart', async () => {

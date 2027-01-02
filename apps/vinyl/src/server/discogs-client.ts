@@ -1,3 +1,4 @@
+import { APP_ORIGIN } from '../utilities/app-origin'
 import type { Credential } from './account'
 import { inProcess } from './in-process'
 import type { Priority, RequestWindow } from './request-window'
@@ -6,7 +7,7 @@ import { createRequestWindow } from './request-window'
 export const DISCOGS = 'https://api.discogs.com'
 
 /** The name of the app and its address, which Discogs asks each client to send. */
-export const USER_AGENT = 'Vinyl/1.0 +https://vinyl.ivoryimage.dev'
+export const USER_AGENT = `Vinyl/1.0 +${APP_ORIGIN}`
 
 /** The time that a request can take, with its body, in milliseconds. Discogs answers in less than a second, so a longer wait is an outage. */
 export const TIMEOUT_MS = 10_000
@@ -28,6 +29,11 @@ function windowFor({ pool }: Credential): RequestWindow {
 	const held = windows.get(pool)
 
 	if (held) return held
+
+	// Anyone can send a token to the sign-in, so the queues that nobody uses must go.
+	for (const [name, one] of windows) {
+		if (one.isIdle()) windows.delete(name)
+	}
 
 	const made = createRequestWindow(50, MINUTE, READER_TURNS)
 

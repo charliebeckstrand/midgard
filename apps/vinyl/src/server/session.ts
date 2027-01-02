@@ -15,13 +15,12 @@ const session = sealedCookie<UserToken & { username: string }>('session', SESSIO
 export const readAccount = cache(async (): Promise<Account | undefined> => {
 	const user = await session.read()
 
-	return user && { ...userCredential(`user:${user.username}`, user), username: user.username }
+	return user && { ...userCredential(user), username: user.username }
 })
 
 /** Signs in the user of `user`, or throws the refusal of Discogs. */
 export async function startSession(user: UserToken): Promise<void> {
-	// Discogs tells whose token it is, so these requests have no pool of a user yet.
-	const username = await readUsername(userCredential('sign-in', user))
+	const username = await readUsername(userCredential(user))
 
 	await session.write({ ...user, username })
 }

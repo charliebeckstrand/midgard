@@ -7,6 +7,8 @@ export type RequestWindow = {
 	nextTurn: (priority: Priority, signal?: AbortSignal) => Promise<void>
 	/** Whether a request can start now and leave at least `kept` requests of the span. */
 	hasTurns: (kept: number) => boolean
+	/** Whether no request waits, and none started in the last span. */
+	isIdle: () => boolean
 }
 
 /**
@@ -45,6 +47,9 @@ export function createRequestWindow(limit: number, span: number, kept: number): 
 
 	const hasTurns = (left: number) => started < limit - left
 
+	// A request waits only while others of the span started.
+	const isIdle = () => started === 0
+
 	const nextTurn: RequestWindow['nextTurn'] = (priority, signal) =>
 		new Promise((resolve, reject) => {
 			signal?.throwIfAborted()
@@ -70,5 +75,5 @@ export function createRequestWindow(limit: number, span: number, kept: number): 
 			startNext()
 		})
 
-	return { nextTurn, hasTurns }
+	return { nextTurn, hasTurns, isIdle }
 }

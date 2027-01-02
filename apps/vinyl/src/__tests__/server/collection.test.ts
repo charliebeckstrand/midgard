@@ -29,8 +29,8 @@ const record = makeRecord({
 	rating: 4,
 })
 
-const signIn = (username = 'ada') =>
-	vi.mocked(readAccount).mockResolvedValue({ ...ACCOUNT, username })
+const signIn = (username = 'ada', pool = ACCOUNT.pool) =>
+	vi.mocked(readAccount).mockResolvedValue({ ...ACCOUNT, username, pool })
 
 let collection: typeof CollectionModule
 
@@ -158,6 +158,18 @@ describe('the lists that the server keeps for the owner', () => {
 		expect(readRecords).toHaveBeenCalledTimes(2)
 
 		expect(readFolders).toHaveBeenCalledTimes(2)
+	})
+
+	it('are apart for each token of one account, so one that the user took back opens none', async () => {
+		await collection.readOwnCollection('ada')
+
+		signIn('ada', 'user:old')
+
+		vi.mocked(readRecords).mockRejectedValue(new DiscogsError(401))
+
+		await expect(collection.readOwnCollection('ada')).rejects.toMatchObject({
+			digest: expect.stringContaining(';/login/expired;'),
+		})
 	})
 
 	it('are the same for the pages and the route handlers, which have a copy of the module each', async () => {

@@ -27,15 +27,19 @@ async function readLists(account: Account): Promise<CollectionLists> {
 	return { records, folders }
 }
 
-/** The name of an account, which tells its lists from those of another one. */
-const accountName = ({ username }: Account) => username
+/**
+ * The own lists are apart for each token, and not for each name. After the user
+ * takes a token back, a session that still holds it thus gets no list that a newer
+ * session read.
+ */
+const tokenName = ({ pool }: Account) => pool
 
 const rememberRecords = inProcess('own-records', () =>
-	remember(OWN_SPAN, async (account: Account) => seed(await readRecords(account)), accountName),
+	remember(OWN_SPAN, async (account: Account) => seed(await readRecords(account)), tokenName),
 )
 
 const rememberFolders = inProcess('own-folders', () =>
-	remember(OWN_SPAN, async (account: Account) => seed(await readFolders(account)), accountName),
+	remember(OWN_SPAN, async (account: Account) => seed(await readFolders(account)), tokenName),
 )
 
 /**
@@ -126,7 +130,7 @@ const rememberLists = inProcess('shared-lists', () =>
 				throw error
 			}
 		},
-		accountName,
+		({ username }) => username,
 	),
 )
 
