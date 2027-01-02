@@ -32,6 +32,11 @@
  * and stays on the base path of the control `px`, hence the
  * `:not([data-has-label])` scope.
  *
+ * A `<Loading>` takes the place of the clear button of a search field, and has
+ * no padding of its own. Before another element of the suffix, its end margin is
+ * the padding of a bare button. Thus the indicator and the X have the same gap to that
+ * element. Alone in the slot, it is at the text line and needs no margin.
+ *
  * The button arms key on `data-variant`, not `data-slot`. A wrapper can give
  * a `<Button>` a different anchor, as the close button of a dialog does with
  * `data-slot="dialog-close"`, but `data-variant` stays. On a `<button>` or an `<a>` it is exclusive
@@ -90,6 +95,7 @@ export const affix = {
 		'has-[[data-slot=badge]]:pe-ring-2',
 		'has-[:is(button,a)[data-variant]:not([data-variant=bare])]:pe-ring-1.5',
 		dan.space.affix.bare.suffix,
+		dan.space.affix.loading,
 	],
 	autofill: {
 		prefix: dan.space.autofill.prefix,
