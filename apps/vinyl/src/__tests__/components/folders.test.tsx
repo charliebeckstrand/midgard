@@ -273,7 +273,7 @@ it('names a new folder, and opens it', async () => {
 	expect(document.activeElement).toContainElement(screen.getAllByRole('link')[1] as HTMLElement)
 })
 
-it.each(['/?folder=living', '/?folder=office&genre=jazz', '/account?folder=office'])(
+it.each(['/?folder=living', '/?folder=office&genre=jazz', '/collection/bo?folder=office'])(
 	'keeps %s when the new folder is ready',
 	async (next) => {
 		let finish: (folder: VinylFolder) => void = () => {}
@@ -405,7 +405,7 @@ it.each([
 	['/?folder=office', '/?folder=living', '?folder=living'],
 	['/', '/?folder=office', ''],
 	['/?folder=office', '/?artist=nina&folder=office', '?artist=nina&folder=office'],
-	['/?folder=office', '/account?folder=office', '?folder=office'],
+	['/?folder=office', '/collection/bo?folder=office', '?folder=office'],
 ])('uses the page at the end of a deletion from %s to %s', async (start, next, search) => {
 	let finish: () => void = () => {}
 

@@ -34,7 +34,8 @@ The page `/login` has two ways in (`src/components/sign-in`).
 - "Continue with Discogs" uses [OAuth 1.0a](https://www.discogs.com/developers).
   `/login/discogs` gets a request token and sends the user to Discogs, and `/login/discogs/callback` gets the token of the user (`src/server/discogs-oauth.ts`).
   The callback takes only the request token that the same browser started with, so a link cannot sign a person in to the account of another one.
-- "Use a token" takes a personal access token, which a user makes in the settings of Discogs.
+- "Use a token" opens `/login/token`, which takes a personal access token.
+  A user makes that token in the settings of Discogs.
 
 Discogs tells whose token it is, and the app then keeps the token and the name of the account in a cookie (`src/server/session.ts`).
 The cookie is encrypted with `VINYL_SESSION_KEY`, no script can read it, and it lasts for 90 days.

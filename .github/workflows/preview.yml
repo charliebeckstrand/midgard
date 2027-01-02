@@ -118,7 +118,7 @@ jobs:
           fi
 
           body=$'<!-- preview -->\n**Previews**\n\nTick an app to start its preview. Clear the box to stop it. Each preview stops after 60 minutes, and a new tick starts it again.\n'
-          for app in docs $(find apps -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort); do
+          for app in docs $(find apps -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort); do
             box=' '
             if grep --quiet --line-regexp --fixed-strings -e "$app" <<<"$ticked"; then box=x; fi
             note=''
