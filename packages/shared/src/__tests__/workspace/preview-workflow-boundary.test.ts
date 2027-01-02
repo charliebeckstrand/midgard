@@ -227,23 +227,49 @@ describe('the apps that the Preview workflow examines', () => {
 		expect(output).toBe('picker=5\napps=[]\n')
 	})
 
-	it('takes each ticked app for an event of the pull request', () => {
-		const run = (ID: string) =>
-			step('apps', {
-				env: { EVENT: 'pull_request', ID, BEFORE: '', AFTER: '' },
-				answers: { 'issues/comments/5': { body: picker('docs', 'vinyl') } },
-			})
+	const event = (env: Record<string, string>, answers: Record<string, unknown> = {}) =>
+		step('apps', { env: { EVENT: 'pull_request', STOP: 'false', ...env }, answers })
 
-		expect(run('5').output).toBe('picker=5\napps=["docs","vinyl"]\n')
+	it('takes each ticked app for a push', () => {
+		const answers = { 'issues/comments/5': { body: picker('docs', 'vinyl') } }
 
-		expect(run('').output).toBe('picker=\napps=[]\n')
+		expect(event({ ID: '5' }, answers).output).toBe('picker=5\napps=["docs","vinyl"]\n')
+
+		expect(event({ ID: '' }).output).toBe('picker=\napps=[]\n')
+	})
+
+	it('takes each ticked app and each live app for a stop, also with no picker', () => {
+		const answers = {
+			'issues/comments/5': { body: picker('docs', 'vinyl') },
+			'issues/1/comments': [
+				{ user: bot, body: '**Preview of docs** at https://a.trycloudflare.com' },
+				{ user: bot, body: '**Preview of numbers** at https://b.trycloudflare.com' },
+				{ user: bot, body: '~~Preview of places~~ ended (commit abc).' },
+				{ user: { login: 'person' }, body: '**Preview of admin** at a' },
+			],
+		}
+
+		expect(event({ ID: '5', STOP: 'true' }, answers).output).toBe(
+			'picker=5\napps=["docs","numbers","vinyl"]\n',
+		)
+
+		expect(event({ ID: '', STOP: 'true' }, answers).output).toBe(
+			'picker=\napps=["docs","numbers"]\n',
+		)
+	})
+
+	it('fails, and names no app, when it cannot read the picker', () => {
+		const { status, output } = event({ ID: '5' })
+
+		expect(status).not.toBe(0)
+
+		expect(output).toBe('')
 	})
 })
 
 describe('the job of an app of the Preview workflow', () => {
 	const pull = {
 		state: 'open',
-		labels: [{ name: 'preview' }],
 		head: { sha: 'abc', repo: { full_name: 'owner/repo' } },
 	}
 
@@ -263,7 +289,6 @@ describe('the job of an app of the Preview workflow', () => {
 	it.each([
 		['the app has no tick', 'vinyl', {}],
 		['a ticked app only starts with the name', 'place', {}],
-		['the label is gone', 'docs', { labels: [{ name: 'bug' }] }],
 		['the pull request is closed', 'docs', { state: 'closed' }],
 		['the head is in a fork', 'docs', { head: { sha: 'abc', repo: { full_name: 'a/repo' } } }],
 	])('serves nothing when %s', (_, app, change) => {
@@ -284,4 +309,23 @@ describe('the job of an app of the Preview workflow', () => {
 
 		expect(end('**Preview of docs** at https://a.trycloudflare.com')).toEqual([])
 	})
+})
+
+// The `if` of the plan is the only check of who wrote the picker of an edit.
+// Without it, any person could start a build with a comment of their own.
+it('reads an edit only of a picker that the job token wrote, on an open pull request', () => {
+	const condition = workflow.match(/^ {2}plan:\n(?: {4}#.*\n)* {4}if: >-\n((?: {6}.*\n)+)/m)?.[1]
+
+	const edit = condition?.split("github.event_name == 'issue_comment'")[1]
+
+	for (const guard of [
+		'&& github.event.issue.pull_request\n',
+		"&& github.event.issue.state == 'open'\n",
+		"&& github.event.comment.user.login == 'github-actions[bot]'\n",
+		"&& startsWith(github.event.comment.body, '<!-- preview -->'))\n",
+	]) {
+		expect(edit).toContain(guard)
+	}
+
+	expect(edit).not.toContain('||')
 })
