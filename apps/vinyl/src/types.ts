@@ -28,6 +28,11 @@ export type VinylRecord = {
 	artists: RecordArtist[]
 	/** The day of the release, as `1977`, `1977-02`, or `1977-02-04`. */
 	releasedOn?: string
+	/**
+	 * The year when the album came out first. It is `null` when Discogs has none, and
+	 * `undefined` until the server reads it.
+	 */
+	albumYear?: number | null
 	country?: string
 	label?: string
 	catalogNumber?: string

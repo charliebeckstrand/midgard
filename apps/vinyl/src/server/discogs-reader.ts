@@ -342,6 +342,8 @@ export type ReleaseJson = {
 	labels: LabelJson[]
 	formats: FormatJson[]
 	country?: string
+	/** The year, or `0` for none. That of a master is the year of its first release. */
+	year?: number
 	/** The day, with `00` for a month or a day that is not known. */
 	released?: string
 	genres?: string[]

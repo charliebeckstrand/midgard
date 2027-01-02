@@ -51,3 +51,13 @@ it('shows the color as the catalog gives it', () => {
 
 	expect(screen.queryByRole('button')).toBeNull()
 })
+
+it.each<[string, number | null, string[]]>([
+	['both years for a later pressing', 1969, ['First released', 'Released']],
+	['one year for a pressing of the same year', 2019, ['Released']],
+	['one year for an album with none', null, ['Released']],
+])('shows %s', (_, albumYear, terms) => {
+	render(<RecordFacts record={{ releasedOn: '2019', albumYear }} />)
+
+	expect(screen.getAllByRole('term').map(({ textContent }) => textContent)).toEqual(terms)
+})

@@ -38,13 +38,14 @@ describe('for its owner', () => {
 	})
 
 	it('reads the lists again in the browser when those of the server are not new', async () => {
-		answer('the owner')
+		// The albums have their years, so the page asks for none.
+		answer('the owner', { records: [makeRecord({ albumYear: 2007 })] })
 
 		const own = await readOwnCollection(ID)
 
 		if (own === undefined) throw new Error('The owner has a collection.')
 
-		const added = makeRecord({ id: 'r2', title: 'Kid A' })
+		const added = makeRecord({ id: 'r2', title: 'Kid A', albumYear: 2000 })
 
 		const request = vi.fn(async (url: string) =>
 			Response.json(url.endsWith('/records') ? [added] : FOLDERS),

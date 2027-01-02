@@ -5,6 +5,7 @@ import type { Seed } from 'shared/queries'
 import { seed } from 'shared/queries'
 import type { VinylFolder, VinylRecord } from '../types'
 import type { Account } from './account'
+import { withAlbumYears } from './album-years'
 import { GUEST } from './credentials'
 import { DiscogsError } from './discogs-client'
 import { readFolders, readRecords } from './discogs-collection'
@@ -62,7 +63,7 @@ export function forgetOwnCollection(account: Account): void {
 
 /** The records from the read in progress or a new read. */
 export async function refreshRecords(account: Account): Promise<VinylRecord[]> {
-	return (await rememberRecords(account, 'refresh')).data
+	return withAlbumYears((await rememberRecords(account, 'refresh')).data)
 }
 
 /** The folders from the read in progress or a new read. */
@@ -99,7 +100,7 @@ export const readOwnCollection = cache(async (id: string): Promise<OwnCollection
 		])
 
 		return {
-			records: seedPage(records, asked),
+			records: seedPage({ ...records, data: withAlbumYears(records.data) }, asked),
 			folders: seedPage(folders, asked),
 			username: account.username,
 		}
@@ -184,5 +185,7 @@ export async function readSharedCollection(id: string): Promise<CollectionLists 
 
 	if (!USERNAME.test(id)) return undefined
 
-	return rememberLists({ ...GUEST, username: id, network: await readerNetwork() })
+	const lists = await rememberLists({ ...GUEST, username: id, network: await readerNetwork() })
+
+	return lists && { ...lists, records: withAlbumYears(lists.records) }
 }

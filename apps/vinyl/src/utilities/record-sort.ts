@@ -31,8 +31,13 @@ export const NEWEST_FIRST: RecordSort = { by: 'added', direction: 'desc' }
 const WORST_FIRST = (Object.keys(GRADES) as VinylGrade[]).toReversed()
 
 /** The year of the pressing. */
-export function recordYear({ releasedOn }: VinylRecord): number | undefined {
+export function pressingYear({ releasedOn }: Pick<VinylRecord, 'releasedOn'>): number | undefined {
 	return releasedOn === undefined ? undefined : Number(releasedOn.slice(0, 4))
+}
+
+/** The year when the album came out first, or that of the pressing while the app does not know it. */
+export function recordYear(record: VinylRecord): number | undefined {
+	return record.albumYear ?? pressingYear(record)
 }
 
 /** The values for the sorts other than date added. A record with nothing there gives `undefined`, and is last in each direction. */

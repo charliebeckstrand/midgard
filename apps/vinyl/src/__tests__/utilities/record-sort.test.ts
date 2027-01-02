@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import type { VinylRecord } from '../../types'
 import type { RecordSort } from '../../utilities/record-sort'
-import { recordYear, sortRecords } from '../../utilities/record-sort'
+import { pressingYear, recordYear, sortRecords } from '../../utilities/record-sort'
 import { makeRecord } from '../fixtures'
 
 const early = makeRecord({
@@ -101,4 +101,16 @@ it('reads the year of a day', () => {
 	expect(recordYear(late)).toBe(1998)
 
 	expect(recordYear(bare)).toBeUndefined()
+})
+
+it.each<[string, VinylRecord['albumYear'], number]>([
+	['the album', 1969, 1969],
+	['the pressing, for an album with none', null, 2019],
+	['the pressing, until the server reads the album', undefined, 2019],
+])('has the year of %s', (_, albumYear, year) => {
+	const record = makeRecord({ releasedOn: '2019', albumYear })
+
+	expect(recordYear(record)).toBe(year)
+
+	expect(pressingYear(record)).toBe(2019)
 })
