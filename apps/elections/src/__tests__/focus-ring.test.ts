@@ -81,7 +81,5 @@ describe('the focus ring of a button that the app draws', () => {
 		await act(() => vi.advanceTimersByTimeAsync(60_000))
 
 		expect(ring(screen.getByRole('button', { name: 'Refresh' }))).toEqual(linkRing())
-
-		vi.useRealTimers()
 	})
 })

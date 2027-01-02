@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import { AppProviders } from 'shared/providers'
 import { seed } from 'shared/queries'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, expect, it, vi } from 'vitest'
 import { fetchRelease } from '../../api/catalog-api'
 import {
 	createRecord,
@@ -49,8 +49,6 @@ beforeEach(() => {
 
 	vi.mocked(saveRecord).mockReset().mockResolvedValue()
 })
-
-afterEach(() => vi.useRealTimers())
 
 /** The search, and the collection beside it, which `visit` opens and `leave` closes. */
 function setup() {

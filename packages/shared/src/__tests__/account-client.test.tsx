@@ -10,6 +10,7 @@ import { AccountClient } from '../account/account-client'
 import { accountKeys } from '../account/account-queries'
 import type { AccountTab } from '../account/account-tab'
 import { accountTabPath } from '../account/account-tab'
+import { withFakeTimeouts } from '../testing/fake-timeouts'
 
 const refresh = vi.hoisted(() => vi.fn())
 
@@ -139,16 +140,12 @@ describe('AccountClient', () => {
 		// seeded query with no reader.
 		signal.throwIfAborted()
 		vi.useRealTimers()
-		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
 
-		fireEvent.click(screen.getByRole('tab', { name: 'Profile' }))
+		withFakeTimeouts(() => {
+			fireEvent.click(screen.getByRole('tab', { name: 'Profile' }))
 
-		await act(async () => {
-			await vi.advanceTimersByTimeAsync(0)
+			act(() => vi.advanceTimersByTime(0))
 		})
-
-		signal.throwIfAborted()
-		vi.useRealTimers()
 
 		expect(screen.getByRole('tab', { selected: true })).toHaveTextContent('Profile')
 

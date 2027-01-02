@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import type { IndexGridProps } from '../../components/index-drawer'
 import { IndexGrid, locationColumns } from '../../components/index-drawer'
 import type { Place } from '../../types'
@@ -57,10 +57,6 @@ async function search(query: string) {
 		await vi.advanceTimersByTimeAsync(1000)
 	})
 }
-
-afterEach(() => {
-	vi.useRealTimers()
-})
 
 describe('IndexGrid', () => {
 	it('has the sort menu of the phone layout', () => {

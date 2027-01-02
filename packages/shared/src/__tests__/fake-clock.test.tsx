@@ -2,6 +2,7 @@
 import { render } from '@testing-library/react'
 import { useEffect } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { withFakeTimeouts } from '../testing/fake-timeouts'
 
 // The config clears each mock between the cases, so a list holds what ran.
 const ran: string[] = []
@@ -61,5 +62,34 @@ describe('a fake clock with a throw in the setup', { shuffle: false }, () => {
 		it('leaves no fake clock to the next case', () => {
 			expect(vi.isFakeTimers()).toBe(false)
 		})
+	})
+})
+
+describe('withFakeTimeouts', () => {
+	const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve))
+
+	it('leaves the frames of jsdom on the real clock', async () => {
+		// After a frame, jsdom has no timer, so the next frame schedules one.
+		await nextFrame()
+
+		const draw = vi.fn()
+
+		withFakeTimeouts(() => {
+			requestAnimationFrame(draw)
+		})
+
+		await vi.waitFor(() => expect(draw).toHaveBeenCalledOnce())
+	})
+
+	it('puts the real clock back after a throw', () => {
+		expect(() =>
+			withFakeTimeouts(() => {
+				expect(vi.isFakeTimers()).toBe(true)
+
+				throw new Error('run')
+			}),
+		).toThrow('run')
+
+		expect(vi.isFakeTimers()).toBe(false)
 	})
 })

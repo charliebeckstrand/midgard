@@ -10,11 +10,7 @@ beforeEach(() => {
 	vi.useFakeTimers()
 })
 
-afterEach(() => {
-	stop()
-
-	vi.useRealTimers()
-})
+afterEach(() => stop())
 
 function setup() {
 	const run = vi.fn()
