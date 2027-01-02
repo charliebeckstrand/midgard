@@ -7,8 +7,8 @@ type Context = { params: Promise<{ id: string }> }
 export async function PUT(request: Request, { params }: Context) {
 	const { id } = await params
 
-	return answerWrite(request, async ({ name }) =>
-		renameFolder({ id: readId(id), name: readFolderName(name) }),
+	return answerWrite(request, async (account, { name }) =>
+		renameFolder(account, { id: readId(id), name: readFolderName(name) }),
 	)
 }
 
@@ -16,5 +16,5 @@ export async function PUT(request: Request, { params }: Context) {
 export async function DELETE(request: Request, { params }: Context) {
 	const { id } = await params
 
-	return answerWrite(request, async () => removeFolder(readId(id)))
+	return answerWrite(request, async (account) => removeFolder(account, readId(id)))
 }

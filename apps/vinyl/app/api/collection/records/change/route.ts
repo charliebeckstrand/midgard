@@ -3,7 +3,7 @@ import { answerWrite, readChange, readRef } from '@/server/routes'
 
 /** Writes the fields of `change` to `record`. */
 export function POST(request: Request) {
-	return answerWrite(request, async ({ record, change }) =>
-		changeRecord(readRef(record), readChange(change)),
+	return answerWrite(request, async (account, { record, change }) =>
+		changeRecord(account, readRef(record), readChange(change)),
 	)
 }

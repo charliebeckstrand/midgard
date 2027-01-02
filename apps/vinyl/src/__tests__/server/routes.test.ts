@@ -48,12 +48,16 @@ vi.mock('@/server/discogs-client', async (original) => ({
 vi.mock('@/server/discogs-edits', () => ({
 	addRecord: vi.fn(async () => '7'),
 	changeRecord: vi.fn(async () => {}),
-	createFolder: vi.fn(async (name) => ({ id: '9', name })),
+	createFolder: vi.fn(async (_account, name) => ({ id: '9', name })),
 	moveRecords: vi.fn(async () => {}),
 	removeRecords: vi.fn(async () => {}),
 	removeFolder: vi.fn(async () => {}),
 	renameFolder: vi.fn(async () => {}),
 }))
+
+const ACCOUNT = vi.hoisted(() => ({ pool: 'server', username: 'ada' }))
+
+vi.mock('@/server/discogs-collection', () => ({ readServerAccount: async () => ACCOUNT }))
 
 const ref = { id: '7', releaseId: '100', folderId: '9' }
 
@@ -117,7 +121,7 @@ describe('a read', () => {
 
 		expect((await search(request)).status).toBe(204)
 
-		expect(searchAlbums).toHaveBeenCalledWith('muse', request.signal)
+		expect(searchAlbums).toHaveBeenCalledWith(ACCOUNT, 'muse', request.signal)
 
 		expect(console.error).not.toHaveBeenCalled()
 	})
@@ -147,7 +151,10 @@ describe('a path with an id', () => {
 
 		await album(send({}), at('r249504'))
 
-		expect(vi.mocked(getAlbum).mock.calls).toEqual([['5460'], ['r249504']])
+		expect(vi.mocked(getAlbum).mock.calls).toEqual([
+			[ACCOUNT, '5460'],
+			[ACCOUNT, 'r249504'],
+		])
 	})
 
 	it('asks Discogs for nothing with another text', async () => {
@@ -173,7 +180,7 @@ describe('a path with an id', () => {
 
 		expect((await renameFolder(send({ name: ' ' }), at('9'))).status).toBe(400)
 
-		expect(edits.renameFolder).toHaveBeenCalledExactlyOnceWith({ id: '9', name: 'Jazz' })
+		expect(edits.renameFolder).toHaveBeenCalledExactlyOnceWith(ACCOUNT, { id: '9', name: 'Jazz' })
 	})
 })
 
@@ -183,7 +190,7 @@ describe('a write', () => {
 
 		expect(await answer.json()).toEqual({ id: '7' })
 
-		expect(edits.addRecord).toHaveBeenCalledExactlyOnceWith('100', undefined)
+		expect(edits.addRecord).toHaveBeenCalledExactlyOnceWith(ACCOUNT, '100', undefined)
 	})
 
 	it('changes a record, and gives no content', async () => {
@@ -191,19 +198,22 @@ describe('a write', () => {
 
 		expect(answer.status).toBe(204)
 
-		expect(edits.changeRecord).toHaveBeenCalledExactlyOnceWith(ref, { rating: 4, notes: '' })
+		expect(edits.changeRecord).toHaveBeenCalledExactlyOnceWith(ACCOUNT, ref, {
+			rating: 4,
+			notes: '',
+		})
 	})
 
 	it('moves records out of their folder', async () => {
 		await move(send({ records: [ref], folderId: null }))
 
-		expect(edits.moveRecords).toHaveBeenCalledExactlyOnceWith([ref], undefined)
+		expect(edits.moveRecords).toHaveBeenCalledExactlyOnceWith(ACCOUNT, [ref], undefined)
 	})
 
 	it('removes records, and adds a folder', async () => {
 		expect((await remove(send({ records: [ref] }))).status).toBe(204)
 
-		expect(edits.removeRecords).toHaveBeenCalledExactlyOnceWith([ref])
+		expect(edits.removeRecords).toHaveBeenCalledExactlyOnceWith(ACCOUNT, [ref])
 
 		expect(await (await addFolder(send({ name: 'Jazz' }))).json()).toEqual({
 			id: '9',
@@ -326,7 +336,7 @@ describe('a shared collection', () => {
 	it('gives a guest the tracks of its records only', async () => {
 		expect(await (await open('7')).json()).toEqual(makeRelease().tracks)
 
-		expect(getRelease).toHaveBeenCalledExactlyOnceWith('100')
+		expect(getRelease).toHaveBeenCalledExactlyOnceWith(ACCOUNT, '100')
 
 		expect((await open('8')).status).toBe(404)
 

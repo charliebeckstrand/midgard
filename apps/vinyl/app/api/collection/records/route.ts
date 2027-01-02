@@ -9,7 +9,7 @@ export function GET() {
 
 /** Adds the pressing `releaseId` to the folder `folderId`, or to none, and gives the `id` of the new record. */
 export function POST(request: Request) {
-	return answerWrite(request, async ({ releaseId, folderId }) => ({
-		id: await addRecord(readId(releaseId), readFolderId(folderId)),
+	return answerWrite(request, async (account, { releaseId, folderId }) => ({
+		id: await addRecord(account, readId(releaseId), readFolderId(folderId)),
 	}))
 }

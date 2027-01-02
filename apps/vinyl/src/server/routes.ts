@@ -2,8 +2,10 @@ import type { RecordChange, RecordRef } from '../types'
 import { GRADES } from '../utilities/grades'
 import { isId } from '../utilities/is-id'
 import { RECORDS_LIMIT } from '../utilities/records-limit'
+import type { Account, Credential } from './account'
 import { forgetOwnCollection, readOwner } from './collection'
 import { DiscogsError, canReadAhead } from './discogs-client'
+import { readServerAccount } from './discogs-collection'
 
 function refuse(status: number, message: string): Response {
 	return Response.json({ message }, { status })
@@ -41,44 +43,44 @@ export async function answer(read: () => Promise<unknown>): Promise<Response> {
  * read ahead thus never waits for a turn, so a reader who opens the record never
  * waits for it.
  */
-export function mustWait(request: Request): boolean {
-	return new URL(request.url).searchParams.has('ahead') && !canReadAhead()
+export function mustWait(request: Request, credential: Credential): boolean {
+	return new URL(request.url).searchParams.has('ahead') && !canReadAhead(credential)
 }
 
 /**
  * As {@link answer}, for the owner of the collection only. The app is thus no
- * open proxy to the account of the token.
+ * open proxy to the account of the token. `read` gets the account.
  */
-export async function answerOwner(read: () => Promise<unknown>): Promise<Response> {
+export async function answerOwner(read: (account: Account) => Promise<unknown>): Promise<Response> {
 	// The read of the session is not in `answer`, because the build stops there with
 	// a rejection that Next must get.
 	if ((await readOwner()) === undefined) return refuse(403, 'Only the owner can do this.')
 
-	return answer(read)
+	return answer(async () => read(await readServerAccount()))
 }
 
 /**
- * As {@link answerOwner}, for a write. `write` gets the fields of the body. A
+ * As {@link answerOwner}, for a write. `write` gets the account and the fields of the body. A
  * page of another site can send a request with the cookies of the owner, so the
  * browser must tell that the page of the app sends it. The server then drops
  * what it keeps for the owner.
  */
 export async function answerWrite(
 	request: Request,
-	write: (body: Record<string, unknown>) => Promise<unknown>,
+	write: (account: Account, body: Record<string, unknown>) => Promise<unknown>,
 ): Promise<Response> {
 	if (request.headers.get('sec-fetch-site') !== 'same-origin') {
 		return refuse(403, 'Only the app can do this.')
 	}
 
-	return answerOwner(async () => {
+	return answerOwner(async (account) => {
 		const body = Object(await request.json().catch(() => undefined))
 
 		try {
-			return await write(body)
+			return await write(account, body)
 		} finally {
 			// A write that fails can have changed some of its records.
-			forgetOwnCollection()
+			forgetOwnCollection(account)
 		}
 	})
 }

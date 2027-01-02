@@ -118,7 +118,7 @@ it('reads again after it forgets, and keeps the new answer when the old read fai
 
 	const first = get('a')
 
-	get.forget()
+	get.forget('a')
 
 	expect(await get('a')).toBe('new')
 
@@ -237,7 +237,7 @@ it('drops the last answer and the refresh in progress when it forgets', async ()
 
 	const refresh = get('a', 'refresh')
 
-	get.forget()
+	get.forget('a')
 
 	const next = get('a')
 

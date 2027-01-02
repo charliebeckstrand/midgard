@@ -254,7 +254,10 @@ A write must come from a page of the app, which `sec-fetch-site` tells.
 The browser loads the covers from Discogs, and the server stores none.
 
 `src/server/discogs-client.ts` sends each request.
-Discogs takes 60 requests in a minute, and `request-window.ts` holds that limit for the process.
+Each function that asks Discogs takes the account that signs the request (`src/server/account.ts`).
+The app has one account for now, that of `DISCOGS_TOKEN`.
+Discogs takes 60 requests in a minute with each token, and `request-window.ts` holds that limit for the process, with a queue for each account.
+The lists of the owner are also apart for each account.
 Next builds the pages and the route handlers as two copies of a module, so `in-process.ts` keeps the limit and the lists outside both.
 A request in the background starts only when no reader waits.
 It leaves 10 requests of each minute free, so a record or a page still opens during an edit of many records.

@@ -6,5 +6,5 @@ import { isAlbumId } from '@/utilities/is-id'
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
 	const { id } = await params
 
-	return answerOwner(async () => (isAlbumId(id) ? getAlbum(id) : null))
+	return answerOwner(async (account) => (isAlbumId(id) ? getAlbum(account, id) : null))
 }
