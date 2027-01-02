@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createElement as h } from 'react'
 import { renderToString } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -290,7 +290,83 @@ describe('election lists', () => {
 		)
 	})
 
-	it('applies the drawer only on confirmation', async () => {
+	it('holds the filters in a centered panel, and in a sheet on a narrow screen', async () => {
+		stubBox(400, 400)
+
+		const { unmount } = render(view('home'))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+
+		expect(
+			(await screen.findByRole('dialog', { name: 'Filters' })).querySelector(
+				'[data-slot="dialog"]',
+			),
+		).not.toBeNull()
+
+		unmount()
+
+		const matchMedia = window.matchMedia
+
+		const spy = vi
+			.spyOn(window, 'matchMedia')
+			.mockImplementation((query) =>
+				Object.assign(matchMedia(query), { matches: query === '(width < 40rem)' }),
+			)
+
+		render(view('home'))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+
+		expect(
+			(await screen.findByRole('dialog', { name: 'Filters' })).querySelector(
+				'[data-slot="drawer"]',
+			),
+		).not.toBeNull()
+
+		spy.mockRestore()
+	})
+
+	it('keeps an open panel and its draft when the screen becomes narrow', async () => {
+		stubBox(400, 400)
+
+		const matchMedia = window.matchMedia
+
+		const listeners = new Set<() => void>()
+
+		let narrow = false
+
+		const spy = vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+			query === '(width < 40rem)'
+				? Object.assign(matchMedia(query), {
+						get matches() {
+							return narrow
+						},
+						addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+						removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+					})
+				: matchMedia(query),
+		)
+
+		render(view('home'))
+
+		fireEvent.click(screen.getByRole('button', { name: 'Filters' }))
+
+		const panel = await screen.findByRole('dialog', { name: 'Filters' })
+
+		expect(listeners.size).toBeGreaterThan(0)
+
+		act(() => {
+			narrow = true
+
+			for (const listener of listeners) listener()
+		})
+
+		expect(screen.getByRole('dialog', { name: 'Filters' })).toBe(panel)
+
+		spy.mockRestore()
+	})
+
+	it('applies the filters only on confirmation', async () => {
 		stubBox(400, 400)
 
 		render(view('home'))

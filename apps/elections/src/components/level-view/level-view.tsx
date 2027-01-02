@@ -11,8 +11,8 @@ import {
 	ComboboxOptions,
 	useComboboxDeferredQuery,
 } from 'ui/combobox'
-import { Drawer, DrawerHeader, DrawerPanel, DrawerTitle, DrawerTrigger } from 'ui/drawer'
 import { Heading } from 'ui/heading'
+import { useHeldOnClose, useMediaQuery } from 'ui/hooks'
 import { Icon } from 'ui/icon'
 import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
@@ -25,6 +25,7 @@ import type { CountryFlags } from '../election-list'
 import { ElectionList } from '../election-list'
 import type { LevelPageProps } from '../level-page'
 import { FilterForm } from './filter-form'
+import { CENTERED, SHEET } from './filter-panels'
 import type { Filter } from './filters'
 import { emptyFilter, filterCount, filterParams, matchingElections, readFilter } from './filters'
 
@@ -72,9 +73,15 @@ function YearSearch({ elections }: Pick<ListProps, 'elections'>) {
 	)
 }
 
+/** A screen narrower than the `sm` breakpoint. */
+const NARROW_QUERY = '(width < 40rem)'
+
 function HomeList({ elections, flags, days }: ListProps) {
 	const [open, setOpen] = useState(false)
 	const filters = useRef<HTMLButtonElement>(null)
+	// An open panel keeps its kind when the phone turns, so the draft of the filters stays.
+	const narrow = useHeldOnClose(useMediaQuery(NARROW_QUERY), !open)
+	const panel = narrow ? SHEET : CENTERED
 	const params = useAddressQuery()
 	const filter = readFilter(params)
 	const count = filterCount(filter)
@@ -94,9 +101,9 @@ function HomeList({ elections, flags, days }: ListProps) {
 
 	return (
 		<>
-			<Drawer open={open} onOpenChange={setOpen}>
+			<panel.Root open={open} onOpenChange={setOpen}>
 				<div>
-					<DrawerTrigger>
+					<panel.Trigger>
 						<Button
 							ref={filters}
 							type="button"
@@ -105,15 +112,15 @@ function HomeList({ elections, flags, days }: ListProps) {
 						>
 							Filters{count ? ` (${count})` : null}
 						</Button>
-					</DrawerTrigger>
+					</panel.Trigger>
 				</div>
-				<DrawerPanel height="fit">
-					<DrawerHeader closable>
-						<DrawerTitle>Filters</DrawerTitle>
-					</DrawerHeader>
-					<FilterForm elections={elections} filter={filter} onApply={apply} />
-				</DrawerPanel>
-			</Drawer>
+				<panel.Panel width={panel.width} height="fit">
+					<panel.Header closable>
+						<panel.Title>Filters</panel.Title>
+					</panel.Header>
+					<FilterForm panel={panel} elections={elections} filter={filter} onApply={apply} />
+				</panel.Panel>
+			</panel.Root>
 
 			{shown.length === 0 ? (
 				<Stack gap="sm">

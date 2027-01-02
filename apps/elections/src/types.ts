@@ -1,11 +1,15 @@
 import type { MapSeriesColor } from 'ui/modules/map'
 import type { DateText } from 'ui/server'
 
+/** A series slot of the data-viz palette, with a step for light and for dark mode. */
+export type PaletteSlot = MapSeriesColor
+
 /**
- * The color of a party: a series slot of the data-viz palette, never a raw
- * CSS color, so that a mark keeps its light, dark, and forced-colors steps.
+ * The color of a party, unique in its country: a slot of the palette, or the
+ * color that people know the party by. That is a hex color, or a
+ * `light-dark(…)` of two where the color is too dark for dark mode.
  */
-export type PartySlot = MapSeriesColor
+export type PartySlot = PaletteSlot | (string & {})
 
 /** One candidate of a race, or of one subregion of a race. */
 export type Candidate = {

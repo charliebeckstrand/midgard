@@ -34,9 +34,9 @@ const seats: PartySeats[] = [
 /** Each text that is muted, with the screen that shows it. */
 const cases: [name: string, screen: ReactElement, text: string | RegExp][] = [
 	[
-		'the country of an election',
+		'the name of an election',
 		h(ElectionList, { elections: ELECTIONS, flags: {}, days: {} }),
-		/^United States/,
+		/^Midterms/,
 	],
 	[
 		'the status of the footer',

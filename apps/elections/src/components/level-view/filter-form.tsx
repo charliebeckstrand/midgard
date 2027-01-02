@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Button } from 'ui/button'
 import type { DatePickerRelativeValue } from 'ui/date-picker'
 import { DatePicker } from 'ui/date-picker'
-import { DrawerBody, DrawerFooter } from 'ui/drawer'
 import { Field, Label } from 'ui/fieldset'
 import { useA11yAnnouncements } from 'ui/hooks'
 import { Form, FormSubmit, useFormActions, useFormValue } from 'ui/modules/form'
@@ -12,6 +11,7 @@ import { Stack } from 'ui/structure/stack'
 import { COUNTRIES } from '../../countries'
 import type { ListedElection } from '../../utilities/levels'
 import { STATUS_LABELS } from '../../utilities/levels'
+import type { FilterPanel } from './filter-panels'
 import type { Filter } from './filters'
 import { emptyFilter, filterCount, matchingElections, presets } from './filters'
 
@@ -65,10 +65,13 @@ function Choice({
 
 /** A close without confirmation discards the edits. */
 export function FilterForm({
+	panel: { Body, Footer },
 	elections,
 	filter,
 	onApply,
 }: {
+	/** The panel that holds the form, which gives its body and its footer. */
+	panel: Pick<FilterPanel, 'Body' | 'Footer'>
 	elections: readonly ListedElection[]
 	filter: Filter
 	onApply: (filter: Filter) => void
@@ -88,19 +91,22 @@ export function FilterForm({
 
 	return (
 		<Form<Filter> aria-label="Filters" defaultValues={filter} onSubmit={onApply}>
-			<DrawerBody>
+			<Body>
 				<Stack gap="lg">
 					<Choice name="country" choices={options.country} />
 					<DateFilter />
 					<Choice name="status" choices={options.status} />
 				</Stack>
-			</DrawerBody>
-			<FilterActions elections={elections} />
+			</Body>
+			<FilterActions Footer={Footer} elections={elections} />
 		</Form>
 	)
 }
 
-function FilterActions({ elections }: { elections: readonly ListedElection[] }) {
+function FilterActions({
+	Footer,
+	elections,
+}: Pick<FilterPanel, 'Footer'> & { elections: readonly ListedElection[] }) {
 	const actions = useFormActions()
 
 	const draft = {
@@ -115,7 +121,7 @@ function FilterActions({ elections }: { elections: readonly ListedElection[] }) 
 	useA11yAnnouncements(`${count} matching ${noun}`)
 
 	return (
-		<DrawerFooter>
+		<Footer>
 			<Flex gap="sm" justify="end" full>
 				{filterCount(draft) > 0 ? (
 					<Button type="button" variant="plain" onClick={() => actions?.reset(emptyFilter)}>
@@ -126,6 +132,6 @@ function FilterActions({ elections }: { elections: readonly ListedElection[] }) 
 					Show {count} {noun}
 				</FormSubmit>
 			</Flex>
-		</DrawerFooter>
+		</Footer>
 	)
 }

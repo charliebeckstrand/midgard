@@ -415,15 +415,14 @@ describe('the results of Brazil', () => {
 		const { entries, national } = await contestResult('br', office('senate'))
 
 		expect(entries.map((entry) => [entry.region.key, entry.called, raceWinner(entry)])).toEqual([
-			// A party with no color of its own has the category of the other parties.
-			['mt', true, 'Other'],
+			['mt', true, 'União'],
 			['sp', true, 'PP'],
 		])
 
 		expect(national.parties.map(({ party, slot, seats }) => [party, slot, seats])).toEqual([
-			['PL', 'blue', 2],
-			['União', 'zinc', 1],
-			['PP', 'sky', 1],
+			['PL', 'light-dark(#30306c, #7c7cd6)', 2],
+			['União', '#00a0df', 1],
+			['PP', '#54b8ea', 1],
 		])
 	})
 
@@ -542,7 +541,7 @@ describe('the results of Brazil', () => {
 		const republicanos = {
 			party: 'Republicanos',
 			name: 'Republicanos',
-			slot: 'violet',
+			slot: 'light-dark(#005ca9, #1f7fd1)',
 			seats: 1,
 		} as const
 

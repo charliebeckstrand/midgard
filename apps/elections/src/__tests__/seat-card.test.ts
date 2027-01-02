@@ -48,4 +48,21 @@ describe('SeatCard', () => {
 
 		expect(legend()).toHaveTextContent('Not called')
 	})
+
+	it('gives each count its change from the earlier seats, once each seat is called', () => {
+		const { unmount } = show(56, 44)
+
+		expect(screen.getByText('+9')).toHaveTextContent('+9 from the day before the election')
+
+		expect(screen.getByText('\u22129')).toHaveTextContent(
+			'\u22129 from the day before the election',
+		)
+
+		unmount()
+
+		// A party still gains seats, so a change now would read as a loss.
+		show(50, 40)
+
+		expect(screen.queryByText(/from the day before/)).toBeNull()
+	})
 })

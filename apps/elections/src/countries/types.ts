@@ -1,7 +1,7 @@
 import type { MapGeography } from 'ui/modules/map'
 import type { Region, RegionLevel } from '../elections/regions'
 import type { CountryReader } from '../server/readers/types'
-import type { NationalRace, PartySlot } from '../types'
+import type { NationalRace, PaletteSlot, PartySlot } from '../types'
 
 /**
  * The countries of the app, by the lowercase ISO 3166-1 alpha-2 code. Each
@@ -14,9 +14,15 @@ export type CountryCode = 'br' | 'nz' | 'us'
 export type Party = {
 	/** The party, as civicAPI names it, such as `Democratic`. */
 	party: string
-	/** Its color. Only a party with green in its name takes green, which also marks a call. */
+	/**
+	 * Its color. The palette green also marks a call, so only a party with green
+	 * in its name takes it. A party that people know by a green takes that green.
+	 */
 	slot: PartySlot
 }
+
+/** A party of the two {@link CountryParties.sides}. Its stripes on a split region take a slot of the palette. */
+export type Side = Party & { slot: PaletteSlot }
 
 /** The parties of a country. */
 export type CountryParties = {
@@ -31,7 +37,7 @@ export type CountryParties = {
 	 * starts the seat chart and the map legend, and the second ends them. A
 	 * country with no such pair lists its parties by their seats.
 	 */
-	sides?: readonly [start: Party, end: Party]
+	sides?: readonly [start: Side, end: Side]
 	/** The code of a party in a margin, such as `D` for `Democratic`. */
 	code: (party: string) => string
 }
