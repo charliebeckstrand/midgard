@@ -141,6 +141,28 @@ it('comes out and goes back while it flies with the photo', async () => {
 	}
 })
 
+it('fades the content first on the close of a viewer with no photo, and brings it back on a reopen', async () => {
+	const show = (index: number | null) => (
+		<Lightbox photos={[]} index={index} details={{ fallback: 'No photo', content: 'Tracks' }} />
+	)
+
+	const { rerender } = renderUI(show(0))
+
+	const opacity = (slot: string) => Number(getComputedStyle(getSlot(document, slot)).opacity)
+
+	await expect.poll(() => opacity('lightbox-details')).toBe(1)
+
+	rerender(show(null))
+
+	while (opacity('lightbox-details') > 0) await nextFrame()
+
+	expect(opacity('lightbox-backdrop')).toBeGreaterThan(0.1)
+
+	rerender(show(0))
+
+	await expect.poll(() => opacity('lightbox-details')).toBe(1)
+})
+
 it('fades the photo in its place when its thumbnail left the page before the close', async () => {
 	const thumbnail = document.createElement('img')
 

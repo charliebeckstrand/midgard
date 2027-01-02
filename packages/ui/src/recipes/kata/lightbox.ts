@@ -239,18 +239,19 @@ export const k = defineKata(
 					 * The content, under the photo. With an aside under it, it goes down to the bottom
 					 * of the screen.
 					 *
-					 * It can be a large part of the screen, so it shows only while the scrim is dark, and
-					 * its text is never over that of the page. It comes in late in the flight to the stage.
-					 * It is gone early in the return, and at a third of a swipe to close (`--tuck`).
+					 * It can be a large part of the screen, so it shows only while the scrim is dark. Thus
+					 * its text is not over that of the page. It comes in late in the flight to the stage.
+					 * It is gone early in a close, and at a third of a swipe to close (`--tuck`).
 					 */
 					content: [
 						'absolute start-(--detail-inset) top-[calc(var(--photo-start)_+_var(--photo-size))] flex w-(--detail-span) flex-col',
 						'not-lightbox-beside:has-data-[slot=lightbox-aside]:bottom-0',
 						'lightbox-beside:w-(--photo-size)',
 						'opacity-[calc(1-3*var(--tuck,0))] in-[[data-slot=lightbox]:not([data-restored])]:starting:opacity-0',
-						'[--reveal:200ms_ease-out_150ms] in-[[data-slot=lightbox]:has([data-raised])]:[--reveal:75ms_ease-out]',
+						'in-[[data-slot=lightbox]:not([data-open])]:opacity-0',
+						'[--reveal:150ms_ease-out_150ms] in-[[data-slot=lightbox]:is(:not([data-open]),:has([data-carried]))]:[--reveal:75ms_ease-out]',
 						shift,
-						'[transition:translate_500ms_cubic-bezier(0.22,1,0.36,1),opacity_var(--reveal)] motion-reduce:transition-none',
+						'[transition:translate_500ms_cubic-bezier(0.22,1,0.36,1),opacity_var(--reveal)] motion-reduce:[transition:opacity_var(--reveal)]',
 					],
 					/**
 					 * The place of what comes out from behind the end edge of the photo. It starts

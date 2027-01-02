@@ -12,6 +12,7 @@ import type { VinylFormat } from '../../types'
 import { splitDiscs } from '../../utilities/record-sides'
 import { ReadTracks } from './read-tracks'
 import { RecordDiscs } from './record-discs'
+import { SECTION, SectionHeading } from './section-heading'
 import { useDiscInView } from './use-disc-in-view'
 
 /** Props for {@link RecordView}. */
@@ -32,7 +33,7 @@ export type RecordViewProps = {
 }
 
 /** The space above the tracks of a record that the reader goes to, in px, so that the fade does not cover them. */
-const FADED = 64
+const FADED = 76
 
 /**
  * The tracks beside the sleeve, or under it on a phone. They scroll when they do not fit, and
@@ -141,7 +142,8 @@ export function RecordView({
 							key={index}
 							data-disc={index}
 							className={cn(
-								'not-lightbox-beside:not-first:pt-4',
+								// The space of `SECTION`, for a list that has each record.
+								'not-lightbox-beside:not-first:pt-1.5',
 								index !== at && 'lightbox-beside:hidden',
 							)}
 						>
@@ -155,7 +157,12 @@ export function RecordView({
 
 					{/* The facts wait for the tracks, which would move them. */}
 					{facts && (read.tracks || read.isError) && (
-						<div className="pt-6 lightbox-beside:hidden">{facts}</div>
+						<div className={cn(SECTION, 'lightbox-beside:hidden')}>
+							<SectionHeading as="h3">Details</SectionHeading>
+
+							{/* The space above the first track of a side, which the first fact does not have. */}
+							<div className="pt-2.5">{facts}</div>
+						</div>
 					)}
 				</Tracklist>
 			</LightboxAside>

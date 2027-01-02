@@ -16,6 +16,9 @@ function TracksLoading() {
 	return <LoadingGrid label="Loading tracks" className="align-middle" />
 }
 
+/** On a phone, a text that takes the place of the tracks has the space of a track above the next heading. */
+const MESSAGE = 'not-lightbox-beside:pb-2.5'
+
 /** Props for {@link ReadTracks}. */
 type ReadTracksProps = TracksRead & {
 	/** The sides of the record that shows. */
@@ -46,7 +49,9 @@ function TracksState({ tracks, sides, isError, failureCount, retry }: ReadTracks
 	if (tracks !== undefined) {
 		// With no text, the loader would go and leave nothing under the heading.
 		return tracks.length === 0 ? (
-			<Text tone="muted">No tracks listed.</Text>
+			<Text tone="muted" className={MESSAGE}>
+				No tracks listed.
+			</Text>
 		) : (
 			<RecordTracks sides={sides} />
 		)
@@ -54,7 +59,7 @@ function TracksState({ tracks, sides, isError, failureCount, retry }: ReadTracks
 
 	if (failureCount > 0) {
 		return (
-			<Text tone="muted" role="status">
+			<Text tone="muted" role="status" className={MESSAGE}>
 				{isError ? "Couldn't load the tracks. " : 'Discogs is busy. Trying again.'}
 				{isError && (
 					<Button type="button" variant="flush" onClick={retry}>

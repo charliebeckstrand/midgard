@@ -156,7 +156,7 @@ function paintedOpacity(element: HTMLElement): number {
  * @param dimmed - The scrim and the controls, which a swipe to close fades.
  * @param followers - The layer of what is beside the photo (see `LightboxEdge`), and the content
  * under it. They move with the photo in a flight and in a swipe to close (see `followTransforms`).
- * As far as the swipe travels, the edge also goes behind the photo, and the content fades (`--tuck`).
+ * The travel of the swipe also puts the edge behind the photo and fades the content (`--tuck`).
  * @internal
  */
 export function useLightboxPose(
