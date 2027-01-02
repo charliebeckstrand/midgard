@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GET as album } from '../../../app/api/catalog/albums/[id]/route'
 import { GET as release } from '../../../app/api/catalog/releases/[id]/route'
 import { GET as search } from '../../../app/api/catalog/search/route'
+import { GET as years } from '../../../app/api/catalog/years/route'
 import {
 	DELETE as removeFolder,
 	PUT as renameFolder,
@@ -21,7 +22,7 @@ import {
 	refreshRecords,
 } from '../../server/collection'
 import { GUEST } from '../../server/credentials'
-import { getAlbum, getRelease, searchAlbums } from '../../server/discogs-catalog'
+import { getAlbum, getRelease, readAlbumYears, searchAlbums } from '../../server/discogs-catalog'
 import { DiscogsError, canReadAhead } from '../../server/discogs-client'
 import * as edits from '../../server/discogs-edits'
 import { endSession, isRevoked, readAccount } from '../../server/session'
@@ -37,6 +38,7 @@ vi.mock('@/server/collection', () => ({
 vi.mock('@/server/discogs-catalog', () => ({
 	getAlbum: vi.fn(async () => ({})),
 	getRelease: vi.fn(),
+	readAlbumYears: vi.fn(async () => ({})),
 	searchAlbums: vi.fn(),
 }))
 
@@ -406,5 +408,31 @@ describe('a shared collection', () => {
 		const answer = await sharedFolders(new Request('https://vinyl.test'), context)
 
 		expect(await answer.json()).toEqual(FOLDERS)
+	})
+})
+
+describe('the years of the albums', () => {
+	const path = async (...ids: string[]) => {
+		const { NextRequest } = await import('next/server')
+
+		return years(
+			new NextRequest(
+				`https://vinyl.test/api/catalog/years?${new URLSearchParams(ids.map((id) => ['album', id]))}`,
+			),
+		)
+	}
+
+	it('reads 10 albums at most, and no text that is not an id', async () => {
+		const ids = Array.from({ length: 12 }, (_, at) => `${at + 1}`)
+
+		expect((await path('../x', ...ids)).status).toBe(200)
+
+		expect(vi.mocked(readAlbumYears).mock.lastCall?.[1]).toEqual(ids.slice(0, 10))
+	})
+
+	it('refuses a guest', async () => {
+		vi.mocked(readAccount).mockResolvedValue(undefined)
+
+		expect((await path('1')).status).toBe(401)
 	})
 })

@@ -26,8 +26,10 @@ async function readNextYears(client: QueryClient, signal: AbortSignal): Promise<
 
 	const years = await fetchAlbumYears(ids, signal)
 
-	// The years do not make the list newer, so its next refresh keeps its time.
-	const updatedAt = client.getQueryState(recordKeys.list)?.dataUpdatedAt
+	const list = client.getQueryState(recordKeys.list)
+
+	// A write makes a list valid. After a change that failed, the next change must read the list again.
+	if (list === undefined || list.isInvalidated) return null
 
 	client.setQueryData<VinylRecord[]>(
 		recordKeys.list,
@@ -37,7 +39,8 @@ async function readNextYears(client: QueryClient, signal: AbortSignal): Promise<
 
 				return albumYear === undefined ? record : { ...record, albumYear }
 			}),
-		{ updatedAt },
+		// The years do not make the list newer, so its next refresh keeps its time.
+		{ updatedAt: list.dataUpdatedAt },
 	)
 
 	return null

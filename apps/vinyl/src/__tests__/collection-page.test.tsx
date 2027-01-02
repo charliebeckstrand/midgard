@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Reader } from './collection-page-fixture'
 import {
@@ -35,6 +35,18 @@ describe('for its owner', () => {
 			'href',
 			`/collection/${ID}?record=r1`,
 		)
+	})
+
+	it('reads the years of its albums in the browser', async () => {
+		answer('the owner', { records: [makeRecord({ albumId: '7' })] })
+
+		const request = vi.fn(async (_url: string) => Response.json({ 7: 1969 }))
+
+		vi.stubGlobal('fetch', request)
+
+		render(await page(new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } })))
+
+		await waitFor(() => expect(request.mock.calls[0]?.[0]).toBe('/api/catalog/years?album=7'))
 	})
 
 	it('reads the lists again in the browser when those of the server are not new', async () => {

@@ -457,6 +457,12 @@ describe('readAlbumYears', () => {
 
 		expect(await catalog.readAlbumYears(SERVER, ['10', '20'])).toEqual({ 10: 1969 })
 	})
+
+	it('leaves out an album whose read fails, and gives the others', async () => {
+		ask.mockRejectedValueOnce(new Error('down'))
+
+		expect(await catalog.readAlbumYears(SERVER, ['30', '10'])).toEqual({ 10: 1969 })
+	})
 })
 
 it('expires the tracks an hour after the master read, even for a later pressing', async () => {

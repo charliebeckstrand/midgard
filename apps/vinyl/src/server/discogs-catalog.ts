@@ -182,24 +182,25 @@ export async function getRelease(credential: Credential, id: string): Promise<Re
 }
 
 /**
- * The years when the albums came out first, by their ids. It reads one album at a time, and
- * stops when Discogs has no more room for a read ahead of a reader. Thus the answer can leave out some albums.
+ * The years when the albums came out first, by their ids. It leaves out each album whose read
+ * fails, and each one that Discogs has no room for now, so that the others still get their years.
  */
 export async function readAlbumYears(
 	credential: Credential,
 	ids: readonly string[],
 ): Promise<Record<string, number | null>> {
-	const years: Record<string, number | null> = {}
+	// Each read takes its turn when it starts, so the next check counts it.
+	const reads = ids.map((id) =>
+		heldAlbumYear(id) === undefined && canReadAhead(credential)
+			? getMasterTracks({ credential, value: id }, 'refresh')
+			: undefined,
+	)
 
-	for (const id of ids) {
-		if (heldAlbumYear(id) === undefined) {
-			if (!canReadAhead(credential)) break
+	await Promise.allSettled(reads)
 
-			await getMasterTracks({ credential, value: id }, 'refresh')
-		}
+	const years = ids.map((id) => [id, heldAlbumYear(id)] as const)
 
-		years[id] = heldAlbumYear(id) ?? null
-	}
-
-	return years
+	return Object.fromEntries(
+		years.filter((one): one is [string, number | null] => one[1] !== undefined),
+	)
 }
