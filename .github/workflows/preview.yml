@@ -23,10 +23,12 @@ name: Preview
 # picker, and serves only an app that has a tick at that time. Each app has one
 # concurrency group, and its newest job cancels the one before. Thus the last
 # job to start reads the newest ticks, and the order of two fast edits has no
-# effect. The job of a stop event serves nothing, so it only cancels.
+# effect. The job of a stop event serves nothing, so it only cancels. A tick
+# that comes some seconds after a stop event can lose to it.
 #
-# The label tells a push whether to start the ticked apps again. It stays while
-# a preview is live, and goes when the last one ends.
+# The label tells a push whether to start the ticked apps again. It goes when the
+# time of the last live preview ends. An app that builds at that time puts it
+# back when it goes live, and a push before that starts no app.
 #
 # The preview has no sign-in. Bifrost trusts only the origins of production,
 # so the apps get a gateway address that refuses each connection and a random
@@ -67,7 +69,7 @@ jobs:
     timeout-minutes: 5
     # Two labels in a row must not write two pickers. GitHub keeps only the
     # newest job that waits in a group. That is correct for the events of a pull
-    # request, because each one examines each app that can run. An edit examines
+    # request, because each one examines all the ticked apps. An edit examines
     # only the apps that it changes, so each edit gets a group of its own.
     concurrency:
       group: preview-plan-${{ github.event.pull_request.number || github.run_id }}
@@ -298,8 +300,8 @@ jobs:
 
       # The label can go while this app builds, when a different preview ends, so
       # the step puts it back.
-      - name: Comment
-        id: comment
+      - id: comment
+        name: Comment
         if: steps.head.outputs.sha
         env:
           GH_TOKEN: ${{ github.token }}
@@ -307,7 +309,7 @@ jobs:
           URL: ${{ steps.tunnel.outputs.url }}
         run: |
           body="**Preview of $APP** at $URL, commit ${SHA:0:7}. It stops $MINUTES minutes after this comment, or when you clear its box."
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --field "body=$body" --jq .id)
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --raw-field "body=$body" --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
           gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --raw-field 'labels[]=preview' --silent
 
@@ -326,14 +328,14 @@ jobs:
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" \
             --field "body=~~Preview of $APP~~ ended (commit ${SHA:0:7})."
 
-      # The label goes when the last preview ends, so a later push starts none.
-      # Each job marks its own comment first. Thus, when two jobs end together,
-      # the last one finds no live comment. The job of an app that lost its tick
-      # does this step too, because it starts after the job that it cancels ends.
-      # When each app fails, the label stays, and a push tries again. A removal
-      # with the job token starts no run.
+      # The label goes when the time of the last live preview ends, so a later
+      # push starts none. Each job marks its own comment first. Thus, when two
+      # jobs end together, the last one finds no live comment. When each app
+      # fails, the label stays, and a push tries again. A removal with the job
+      # token starts no run.
       - id: label
         name: Remove the label
+        if: steps.head.outputs.sha
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}

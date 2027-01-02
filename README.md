@@ -121,7 +121,7 @@ Tick an app to start its preview, and clear the box to stop it.
 The workflow builds each ticked app from the branch with the same image as production, and runs it on the runner for 60 minutes.
 A comment on the pull request gives a temporary `trycloudflare.com` address for each one.
 A push to the pull request starts each ticked app again, and the removal of the label stops them all.
-The label goes when the last preview ends, and a new tick puts it back.
+The label goes when the time of the last preview ends, and a new tick puts it back.
 The preview has no sign-in, because the gateway trusts only the origins of production.
 Thus an app with the gate of `auth`, such as `places`, shows little more than the sign-in page, and the picker says so.
 `numbers` shows only the pages that need no session.

@@ -299,6 +299,25 @@ describe('the job of an app of the Preview workflow', () => {
 		expect(output).toBe('')
 	})
 
+	// A label that went while the app built comes back.
+	it('writes the address, and puts the label back', () => {
+		const { output, writes } = step('comment', {
+			env: { APP: 'docs', MINUTES: '60', SHA: 'abcdef123', URL: 'https://a.trycloudflare.com' },
+		})
+
+		expect(output).toBe('id=7\n')
+
+		expect(writes).toMatchObject([
+			{
+				path: 'issues/1/comments',
+				field: expect.stringContaining(
+					'**Preview of docs** at https://a.trycloudflare.com, commit abcdef1.',
+				),
+			},
+			{ path: 'issues/1/labels', field: 'labels[]=preview' },
+		])
+	})
+
 	it('removes the label only when no preview is live', () => {
 		const end = (body: string) =>
 			step('label', { answers: { 'issues/1/comments': [{ id: 4, user: bot, body }] } }).writes
@@ -328,4 +347,16 @@ it('reads an edit only of a picker that the job token wrote, on an open pull req
 	}
 
 	expect(edit).not.toContain('||')
+})
+
+// The label can be gone while an app builds, so a close needs none. The job of a
+// stop event serves nothing only because it skips the `head` step.
+it('stops the previews on a close with no label, and on the removal of the label', () => {
+	expect(workflow).toContain(
+		"        && (github.event.action == 'closed'\n          || github.event.label.name == 'preview'\n",
+	)
+
+	expect(workflow).toContain(
+		"      - id: head\n        if: github.event.action != 'unlabeled' && github.event.action != 'closed'\n",
+	)
 })
