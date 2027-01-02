@@ -297,11 +297,11 @@ it('raises the cover of a row that the user opens, and then gives the focus to t
 
 	fireEvent.click(row)
 
-	expect(window.location.search).toBe('?record=r1')
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	await waitFor(() => expect(window.location.search).toBe('?record=r1'))
 
 	expect(push).toHaveBeenCalledOnce()
-
-	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
 
 	expect(within(viewer).getByRole('img', { name: 'Cover of In Rainbows' })).toBeInTheDocument()
 

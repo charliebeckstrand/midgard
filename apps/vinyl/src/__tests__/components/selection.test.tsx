@@ -247,7 +247,7 @@ describe.each([
 	['the covers', setupCovers],
 	['the list', setup],
 ] as const)('in %s', (_, show) => {
-	it('selects with a long press, then with a press, until "Done"', () => {
+	it('selects with a long press, then with a press, until "Done"', async () => {
 		vi.useFakeTimers()
 
 		show()
@@ -277,7 +277,9 @@ describe.each([
 
 		hold(item('Kid A'), 50)
 
-		expect(window.location.search).toBe('?record=r2')
+		vi.useRealTimers()
+
+		expect(await screen.findByRole('dialog', { name: 'Kid A' })).toBeInTheDocument()
 	})
 
 	it.each([
@@ -577,7 +579,7 @@ it.each(['pointerCancel', 'pointerUp'] as const)(
 	},
 )
 
-it('opens the row of a press again after Done', () => {
+it('opens the row of a press again after Done', async () => {
 	setup()
 
 	select('Amnesiac')
@@ -592,13 +594,13 @@ it('opens the row of a press again after Done', () => {
 
 	fireEvent.click(item('Kid A'))
 
-	expect(window.location.search).toBe('?record=r2')
+	expect(await screen.findByRole('dialog', { name: 'Kid A' })).toBeInTheDocument()
 })
 
 it.each([
 	['the covers', setupCovers],
 	['the list', setup],
-] as const)('has the circles of %s only while the button in the foot is on', (_, show) => {
+] as const)('has the circles of %s only while the button in the foot is on', async (_, show) => {
 	show()
 
 	const record = item('Kid A')
@@ -645,7 +647,7 @@ it.each([
 	// A press opens the record again, and the next selection starts with none.
 	fireEvent.click(record)
 
-	expect(window.location.search).toBe('?record=r2')
+	expect(await screen.findByRole('dialog', { name: 'Kid A' })).toBeInTheDocument()
 })
 
 it('selects a cover with Space, and does not scroll the page', () => {

@@ -3,20 +3,11 @@
 import { AnimatePresence } from 'motion/react'
 import { useSearchParams } from 'next/navigation'
 import type { ReactNode, RefObject } from 'react'
-import {
-	memo,
-	startTransition,
-	useCallback,
-	useDeferredValue,
-	useLayoutEffect,
-	useOptimistic,
-	useRef,
-	useState,
-} from 'react'
+import { memo, useCallback, useDeferredValue, useLayoutEffect, useRef, useState } from 'react'
 import type { Seed } from 'shared/queries'
 import { useA11yAnnouncements } from 'ui/hooks'
 import { MotionRoot } from 'ui/primitives/motion'
-import { useCollectionAddress } from '../../hooks/use-collection-address'
+import { currentSearch, useCollectionAddress } from '../../hooks/use-collection-address'
 import { useFailedRefresh } from '../../hooks/use-failed-refresh'
 import { useKeptPlace } from '../../hooks/use-kept-place'
 import { useRecordSelection } from '../../hooks/use-record-selection'
@@ -68,25 +59,57 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 
 	const params = useSearchParams()
 
-	const [openId, showRecord] = useOptimistic(params.get('record'))
+	const storedId = params.get('record')
+
+	const search = params.toString()
+
+	// The record that the viewer shows while the address waits for it, with the search at the
+	// press. A step in the history stops the browser of a phone for some frames, and the cover
+	// then jumps. Thus the address takes the step only after the record is out.
+	const [ahead, setAhead] = useState<{ id: string | null; search: string }>()
+
+	const [lastSearch, setLastSearch] = useState(search)
+
+	// A new address ends the wait, such as the step of the viewer or Back. The search at the
+	// press does not: it is a step before the press, which Next finished late.
+	if (lastSearch !== search) {
+		setLastSearch(search)
+
+		if (ahead?.search !== search) setAhead(undefined)
+	}
+
+	const openId = ahead ? ahead.id : storedId
 
 	// A visitor can have the link of the owner, and edits nothing.
 	const canEdit = useSharedId() === undefined
 
 	const [origin, setOrigin] = useState<ReturnType<typeof recordOrigin>>()
 
-	// Start the viewer on the click. When Next finishes the history step, the address takes over.
+	const showAhead = useCallback(
+		(id: string | null) => setAhead({ id, search: currentSearch() }),
+		[],
+	)
+
 	const openRecord = useCallback(
 		(id: string, trigger: HTMLElement | null) => {
 			setOrigin(recordOrigin(id, trigger))
 
-			startTransition(() => {
-				showRecord(id)
-				address.openRecord(id)
-			})
+			showAhead(id)
 		},
-		[address, showRecord],
+		[showAhead],
 	)
+
+	/** Writes the record on view to the address, as one step that Back takes again. */
+	const storeOpen = () => {
+		if (openId === null || address.isOpen(openId)) return
+
+		// A record that the reader opened while another one closed comes after that close.
+		address.closeRecord()
+
+		showAhead(openId)
+
+		address.openRecord(openId)
+	}
 
 	const page = useRef<HTMLDivElement>(null)
 
@@ -95,14 +118,23 @@ export function Collection({ records: storedRecords, folders: storedFolders }: C
 	return (
 		<>
 			{/* The viewer is before the records, so the browser parses it before its first paint. */}
-			{records.data.length > 0 && (
+			{(records.data.length > 0 || storedId !== null) && (
 				<OpenRecord
 					origin={origin?.id === openId ? origin : undefined}
 					page={page}
 					record={openId === null ? undefined : records.data.find((record) => record.id === openId)}
-					onClose={address.closeRecord}
+					onClose={() => showAhead(null)}
+					onOpenComplete={storeOpen}
+					onCloseComplete={address.closeRecord}
+					// A link in the viewer can name the page behind it, and is then no step while the cover flies.
+					onLeave={() => setAhead(undefined)}
 					editing={canEdit && params.has('edit')}
-					onEditingChange={address.setEditing}
+					onEditingChange={(editing) => {
+						// The form can open before the cover lands. Back closes the form first.
+						storeOpen()
+
+						address.setEditing(editing)
+					}}
 				/>
 			)}
 

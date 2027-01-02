@@ -65,6 +65,25 @@ export type LightboxProps = {
 	 */
 	onIndexChange?: (index: number | null) => void
 	/**
+	 * Fires when the viewer is open and at rest: the photo is on the stage, and a
+	 * `LightboxEdge` is out from behind it. `onIndexChange` fires before the photo leaves its thumbnail. Use this one for
+	 * work that can stop the browser for some frames, such as a step in its history.
+	 *
+	 * Once per open, and never for a step to another photo. A viewer that is open in the
+	 * server render does not report.
+	 *
+	 * @see {@link DrawerPanelProps.onOpenComplete} for the same contract on a panel.
+	 */
+	onOpenComplete?: () => void
+	/**
+	 * Fires when the photo is back in its thumbnail and the viewer is out of the page.
+	 * Once per close, and never for an open. A viewer that opens again during the return
+	 * does not report the close.
+	 *
+	 * @see {@link DrawerPanelProps.onCloseComplete} for the same contract on a panel.
+	 */
+	onCloseComplete?: () => void
+	/**
 	 * Shows a close button in the top corner of the screen. Without it, the close button
 	 * shows only when it has the keyboard focus. With `details` or with
 	 * `dismissOnBackdrop` set to `false`, it always shows. Escape, a press
@@ -238,6 +257,8 @@ export function Lightbox(props: LightboxProps) {
 		blur = true,
 		'aria-label': ariaLabel,
 		originalLabel,
+		onOpenComplete,
+		onCloseComplete,
 		children,
 	} = props
 	const intl = useIntl()
@@ -316,6 +337,7 @@ export function Lightbox(props: LightboxProps) {
 				onOpenChange={(next) => {
 					if (!next) setIndex(null)
 				}}
+				onCloseComplete={onCloseComplete}
 				backdrop={false}
 				dismissOnBackdrop={false}
 				initialFocus={() => viewerRef.current}
@@ -331,6 +353,7 @@ export function Lightbox(props: LightboxProps) {
 							setIndex(next === null ? null : (viewable[next]?.index ?? null))
 						}
 						onReturn={() => setShown(null)}
+						onOpenComplete={onOpenComplete}
 						// With no press outside the photo to close the viewer, the close
 						// button always shows.
 						closable={!!details || closableOptions !== null || !dismissOnBackdrop}

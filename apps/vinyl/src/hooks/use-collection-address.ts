@@ -20,6 +20,14 @@ const NO_FILTER: AddressChange = Object.fromEntries(FILTER_KEYS.map((key) => [ke
 /** The change that shows each record, and opens none. The page of a folder or of an artist starts from it. */
 const EACH_RECORD: AddressChange = { ...NO_FILTER, ...NO_RECORD, folder: null, artist: null }
 
+/**
+ * The search of the address at this moment. `useSearchParams` gives a step in the history
+ * only when Next finishes it, in the same form.
+ */
+export function currentSearch() {
+	return new URLSearchParams(window.location.search).toString()
+}
+
 /** An artist takes precedence over a folder in the same address. */
 function readFolder(params: URLSearchParams) {
 	return params.has('artist') ? null : params.get('folder')
@@ -86,12 +94,14 @@ function pageAddress(path: string, params: URLSearchParams) {
 		folderId: readFolder(params),
 		/** The filter of the records. */
 		filter: readFilter(params),
-		/** Shows the records that match `filter`, and no filter shows each one. */
-		showFiltered: (filter: RecordFilter) => walk({ ...NO_FILTER, ...filter }),
+		/** Shows the records that match `filter`, and no filter shows each one. It opens no record. */
+		showFiltered: (filter: RecordFilter) => walk({ ...NO_FILTER, ...NO_RECORD, ...filter }),
 		/** The address that opens a record, for a link. */
 		recordHref: (id: string) => toHref(path, params, { record: id }),
 		openRecord: (id: string) => walk({ ...NO_RECORD, record: id }),
 		closeRecord: () => walk(NO_RECORD),
+		/** If the address names the record now. */
+		isOpen: (id: string) => new URLSearchParams(window.location.search).get('record') === id,
 		/** Opens or closes the form that edits the open record. */
 		setEditing: (editing: boolean) => walk({ edit: editing ? 'true' : null }),
 		/** The address of the records of an artist, for a link. It opens no record, and has no filter. */

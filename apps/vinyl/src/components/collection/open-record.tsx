@@ -45,6 +45,9 @@ export function OpenRecord({ page, ...props }: OpenRecordProps) {
 
 				// The record closes, so the next press opens it, and loads again.
 				props.onClose()
+
+				// No viewer is there to end the close.
+				props.onCloseComplete?.()
 			},
 		),
 	)

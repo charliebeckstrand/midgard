@@ -8,6 +8,7 @@ import { ariaAttr } from '../../core/aria-attr'
 import { cn } from '../../core/cn'
 import { dataAttr } from '../../core/data-attr'
 import { logicalArrowKey } from '../../hooks/a11y/logical-arrow'
+import { useOpenComplete } from '../../hooks/use-open-complete'
 import { focusFromInput } from '../../primitives/focus/focus-from-input'
 import { keepFocusOnClosePress } from '../../primitives/focus/focus-press'
 import { useIntl } from '../../primitives/intl/context'
@@ -17,6 +18,7 @@ import * as m from '../../primitives/motion/motion-elements'
 import { k } from '../../recipes/kata/lightbox'
 import { hasBrowserModifier } from '../../utilities/modifier-keys'
 import { scrollNodeWithin } from '../../utilities/scroll-within'
+import { whenLanded } from '../../utilities/transition-landed'
 import { IconButton } from '../icon-button'
 import { LightboxEdgeContext, useLightboxContext } from './context'
 import type { LightboxLink } from './lightbox-utilities'
@@ -54,6 +56,8 @@ export type LightboxStageProps = {
 	onIndexChange: (index: number | null) => void
 	/** Called when the photo lands in its thumbnail after a close. */
 	onReturn: () => void
+	/** Called when the photo, the scrim and the edge are at rest after an open. */
+	onOpenComplete?: () => void
 	details?: LightboxDetails
 	labels: LightboxLabels
 	/** Whether the viewer shows its close button. */
@@ -294,6 +298,7 @@ export function LightboxStage(props: LightboxStageProps) {
 		index,
 		onIndexChange,
 		onReturn,
+		onOpenComplete,
 		details,
 		labels,
 		dismissOnBackdrop,
@@ -307,6 +312,8 @@ export function LightboxStage(props: LightboxStageProps) {
 	const { home, missing, handleError } = useStagePhoto(photos[index], details)
 
 	const [isPresent, safeToRemove] = usePresence()
+
+	const { report } = useOpenComplete(isPresent, undefined, onOpenComplete)
 
 	// `false` when the overlay moves into its portal at rest after hydration. That
 	// entrance plays nothing. The context changes after the move, and can do so before
@@ -407,6 +414,17 @@ export function LightboxStage(props: LightboxStageProps) {
 	useLayoutEffect(() => {
 		followPresence(isPresent)
 	}, [isPresent])
+
+	// The scrim has the timing of the flight, and it also fades when no photo flies. The edge
+	// comes out for longer.
+	const handleScrimComplete = (definition: unknown) => {
+		if (definition !== k.motion.scrim.animate) return
+
+		whenLanded(edgeRef.current, 'translate', () => {
+			// The viewer can close, or leave the page, while the edge comes out.
+			if (backdropRef.current && !leaving.current) report()
+		})
+	}
 
 	// The parts of the details own their keys, including those of a field or a list. A zoom hides
 	// these parts, so a zoom from one would also lose the focus.
@@ -539,6 +557,7 @@ export function LightboxStage(props: LightboxStageProps) {
 				<div ref={backdropRef} className={slots.dim}>
 					<m.div
 						{...k.motion.scrim}
+						onAnimationComplete={handleScrimComplete}
 						data-slot="lightbox-backdrop"
 						aria-hidden="true"
 						className={layout.backdrop}

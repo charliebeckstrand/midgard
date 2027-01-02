@@ -157,7 +157,7 @@ describe('a shared page', () => {
 		expect(await screen.findByRole('dialog', { name: 'Settings' })).toBeInTheDocument()
 	})
 
-	it('leaves the long press of a cover to the browser', () => {
+	it('leaves the long press of a cover to the browser', async () => {
 		vi.useFakeTimers()
 
 		setup()
@@ -177,7 +177,9 @@ describe('a shared page', () => {
 
 		fireEvent.click(cover)
 
-		expect(window.location.search).toBe('?record=r1')
+		vi.useRealTimers()
+
+		expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
 
 		expect(screen.queryByRole('button', { name: 'Done' })).toBeNull()
 	})

@@ -102,6 +102,27 @@ function setup(records: VinylRecord[] = [rainbows, blues]) {
 	return { client, update: () => rerender(page()) }
 }
 
+/** Holds each animation that starts from now on. The result lands them, and ends the hold. */
+function holdAnimations() {
+	const held: Animation[] = []
+
+	const animate = vi.spyOn(Element.prototype, 'animate').mockImplementation(() => {
+		const animation = { effect: null, onfinish: null, cancel() {} } as unknown as Animation
+
+		held.push(animation)
+
+		return animation
+	})
+
+	return () =>
+		act(() => {
+			animate.mockRestore()
+
+			for (const animation of held)
+				animation.onfinish?.(new Event('finish') as AnimationPlaybackEvent)
+		})
+}
+
 it('shows the cover, the title, and the artist of each record', () => {
 	setup()
 
@@ -240,22 +261,26 @@ it('fades the Lightbox backdrop while the cover rises', async () => {
 	await waitFor(() => expect(animations.mock.contexts).toContain(backdrop))
 })
 
-it('opens a record in the address, and closes it', async () => {
+it('opens a record in the address after the cover lands, and closes it after the return', async () => {
 	window.history.replaceState(null, '', '/?artist=radiohead')
 
-	const { update } = setup()
+	setup()
 
 	const link = screen.getByRole('link', { name: /In Rainbows/ })
 
 	expect(link).toHaveAttribute('href', '/?artist=radiohead&record=r1')
 
+	const land = holdAnimations()
+
 	fireEvent.click(link)
 
-	expect(window.location.search).toBe('?artist=radiohead&record=r1')
-
-	update()
-
 	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	expect(window.location.search).toBe('?artist=radiohead')
+
+	land()
+
+	await waitFor(() => expect(window.location.search).toBe('?artist=radiohead&record=r1'))
 
 	openTracks()
 
@@ -265,11 +290,99 @@ it('opens a record in the address, and closes it', async () => {
 
 	fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
 
-	expect(window.location.search).toBe('?artist=radiohead')
+	expect(window.location.search).toBe('?artist=radiohead&record=r1')
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+	await waitFor(() => expect(window.location.search).toBe('?artist=radiohead'))
+})
+
+it('takes no step for a record that closes before its cover lands', async () => {
+	setup()
+
+	const push = vi.spyOn(window.history, 'pushState')
+
+	const land = holdAnimations()
+
+	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
+
+	land()
+
+	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+	expect(push).not.toHaveBeenCalled()
+})
+
+it('closes one record in the history before the next one that opens during its return', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	const push = vi.spyOn(window.history, 'pushState')
+
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	const next = screen.getByRole('link', { name: /Pastel Blues/, hidden: true })
+
+	fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
+
+	fireEvent.click(next)
+
+	await waitFor(() => expect(window.location.search).toBe('?record=r2'))
+
+	// Back from the second record shows the page, not the first record.
+	expect(push.mock.calls.map(([, , href]) => href)).toEqual(['/', '/?record=r2'])
+
+	expect(screen.getByRole('dialog', { name: 'Pastel Blues' })).toBeInTheDocument()
+})
+
+it('drops the record that waits for its cover when Back changes the address', async () => {
+	window.history.replaceState(null, '', '/?artist=radiohead')
+
+	const { update } = setup()
+
+	const land = holdAnimations()
+
+	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
+
+	await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	window.history.replaceState(null, '', '/')
 
 	update()
 
+	land()
+
 	await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+	expect(window.location.search).toBe('')
+})
+
+it('keeps a record that opens before Next finishes the step that closed another one', async () => {
+	window.history.replaceState(null, '', '/?record=r1')
+
+	setup()
+
+	// The page renders with this step only after the next press.
+	vi.spyOn(window.history, 'pushState').mockImplementationOnce((_, __, href) =>
+		window.history.replaceState(null, '', href),
+	)
+
+	const viewer = await screen.findByRole('dialog', { name: 'In Rainbows' })
+
+	fireEvent.click(within(viewer).getByRole('button', { name: 'Close' }))
+
+	await waitFor(() => expect(window.location.search).toBe(''))
+
+	fireEvent.click(screen.getByRole('link', { name: /Pastel Blues/, hidden: true }))
+
+	expect(await screen.findByRole('dialog', { name: 'Pastel Blues' })).toBeInTheDocument()
+
+	await waitFor(() => expect(window.location.search).toBe('?record=r2'))
 })
 
 it('opens the tapped record before Next finishes a step, then follows the new address', async ({
@@ -286,13 +399,15 @@ it('opens the tapped record before Next finishes a step, then follows the new ad
 
 	onTestFinished(finish)
 
-	vi.spyOn(window.history, 'pushState').mockImplementationOnce(() => {
+	const push = vi.spyOn(window.history, 'pushState').mockImplementationOnce(() => {
 		startTransition(() => pending)
 	})
 
 	fireEvent.click(screen.getByRole('link', { name: /In Rainbows/ }))
 
 	expect(await screen.findByRole('dialog', { name: 'In Rainbows' })).toBeInTheDocument()
+
+	await waitFor(() => expect(push).toHaveBeenCalled())
 
 	// A second history step can select a different record before the first one finishes.
 	signal.throwIfAborted()
@@ -803,7 +918,7 @@ it('removes a record after a question, and closes it', async () => {
 
 	await waitFor(() => expect(removeRecords).toHaveBeenCalledExactlyOnceWith([rainbows]))
 
-	expect(window.location.search).toBe('')
+	await waitFor(() => expect(window.location.search).toBe(''))
 
 	update()
 
