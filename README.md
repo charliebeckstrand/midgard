@@ -113,12 +113,18 @@ docker build --file Dockerfile.docs .
 ```
 
 To examine a pull request before it merges, add the `preview` label to it.
-The [`Preview`](.github/workflows/preview.yml) workflow builds the docs site, `elections`, and `numbers` from the branch with the same images.
-It runs each one on the runner for 60 minutes.
+The [`Preview`](.github/workflows/preview.yml) workflow then writes a comment with a checkbox for the docs site and for each folder of `apps/`.
+It ticks each app whose files the pull request changes, and the docs site for a change to `packages/ui`.
+A change to `auth` or `shared` ticks no app.
+Tick an app to start its preview, and clear the box to stop it.
+
+The workflow builds each ticked app from the branch with the same image as production, and runs it on the runner for 60 minutes.
 A comment on the pull request gives a temporary `trycloudflare.com` address for each one.
-A push to the pull request starts the preview again, and the removal of the label stops it.
+A push to the pull request starts each ticked app again, and the removal of the label stops them all.
+The label goes when the time of the last preview ends, and a new tick puts it back.
 The preview has no sign-in, because the gateway trusts only the origins of production.
-Thus `admin`, `places`, and `vinyl` get no preview, and `numbers` shows only the pages that need no session.
+Thus an app with the gate of `auth`, such as `places`, shows little more than the sign-in page, and the picker says so.
+`numbers` shows only the pages that need no session.
 The preview uses no secret, and it reads no production data.
 
 The DigitalOcean MCP server in [`.mcp.json`](.mcp.json) reads the state and the logs of the app.

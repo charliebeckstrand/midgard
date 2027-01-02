@@ -1,0 +1,59 @@
+name: Preview tick
+
+# A checkbox of the picker, the comment of the `Preview` workflow
+# (`preview.yml`), edits that comment. This workflow finds the apps whose tick
+# changed, and starts `Preview` for them.
+#
+# It checks out nothing and sends a `workflow_dispatch`, because CodeQL refuses
+# a checkout of a pull request in an `issue_comment` run, which any person can
+# start. The dispatch does not isolate the build: that run has the same
+# permissions. These things protect it:
+#
+# - Only a person with write access can edit a comment of the job token.
+# - `Preview` serves nothing for a fork.
+# - The code runs only in Docker, and no step gives it the token.
+on:
+  issue_comment: # zizmor: ignore[dangerous-triggers]
+    types: [edited]
+
+permissions: {}
+
+jobs:
+  tick:
+    # An edit that the job token makes starts no run, so the edit of the picker
+    # by `Preview` does not start this workflow.
+    if: >-
+      github.event.issue.pull_request
+      && github.event.issue.state == 'open'
+      && github.event.comment.user.login == 'github-actions[bot]'
+      && startsWith(github.event.comment.body, '<!-- preview -->')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      pull-requests: write
+    steps:
+      # A new tick also puts the label back, because the label goes when the
+      # last preview ends. The dispatch names `main`, so a tick also works on a
+      # branch that is older than the workflow.
+      - id: tick
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+          MAIN: ${{ github.event.repository.default_branch }}
+          BEFORE: ${{ github.event.changes.body.from }}
+          AFTER: ${{ github.event.comment.body }}
+        run: |
+          ticks() { tr -d '\r' <<<"$1" | sed -nE 's/^- \[[xX]\] ([a-z0-9-]+).*/\1/p' | sort -u; }
+
+          apps=$(comm -3 <(ticks "$BEFORE") <(ticks "$AFTER") | tr -d '\t')
+          if [ -z "$apps" ]; then
+            echo "::notice::The edit changes no tick."
+            exit 0
+          fi
+          if [ -n "$(comm -13 <(ticks "$BEFORE") <(ticks "$AFTER"))" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --raw-field 'labels[]=preview' --silent
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/actions/workflows/preview.yml/dispatches" \
+            --raw-field "ref=$MAIN" --raw-field "inputs[pr]=$PR" --raw-field "inputs[apps]=${apps//$'\n'/ }" --silent

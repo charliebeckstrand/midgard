@@ -5,53 +5,176 @@ name: Preview
 # on the runner, and makes it public through a Cloudflare quick tunnel. A
 # quick tunnel needs no account and gives a temporary trycloudflare.com
 # address. The job writes the address in a comment on the pull request. When
-# the time ends, the job removes the label and the address stops.
+# the time ends, the address stops.
+#
+# The `picker` comment on the pull request holds one checkbox for each app. Its
+# ticks select the apps of the preview:
+#
+# - The first time, the label ticks each app whose files the pull request
+#   changes, and the docs site for a change to `packages/ui`.
+# - A tick starts an app, and the removal of a tick stops it. The other apps
+#   continue.
+# - A push starts each ticked app again on the new commit.
+# - The removal of the label, or the close of the pull request, stops each app.
+#
+# The apps are the folders of `apps/`, so a new app needs no change here.
+#
+# An event only names the apps to examine. The job of an app then reads the
+# picker, and serves only an app that has a tick at that time. Each app has one
+# concurrency group, and its newest job cancels the one before. Thus the last
+# job to start reads the newest ticks, and the order of two fast edits has no
+# effect. The job of a stop event serves nothing, so it only cancels.
+#
+# Two limits stay. A tick and a stop event some seconds apart can take effect in
+# the other order. When a person deletes the picker, a stop misses an app that
+# still builds, and that app stops when its time ends.
+#
+# The label tells a push whether to start the ticked apps again. It goes when the
+# time of the last live preview ends. An app that builds at that time puts it
+# back when it goes live, and a push before that starts no app.
 #
 # The preview has no sign-in. Bifrost trusts only the origins of production,
 # so the apps get a gateway address that refuses each connection and a random
 # signing key. The pages that need no session work: the docs site, elections,
 # and numbers signed out. A preview reads and writes no production data, and
 # the workflow uses no secret.
-#
-# Each event of a pull request that has the label cancels the preview that
-# runs, through the concurrency group:
-#
-# - A push starts the preview again on the new commit.
-# - The removal of the label, or the close of the pull request, only stops it.
-#
-# An event that is not about the label, such as a push to a pull request
-# without the label, gets a group of its own, so it stops no preview.
 on:
   pull_request:
     types: [labeled, unlabeled, synchronize, closed]
-
-concurrency:
-  group: >-
-    ${{
-      (github.event.label.name == 'preview'
-        || (github.event.action != 'labeled' && github.event.action != 'unlabeled'
-          && contains(github.event.pull_request.labels.*.name, 'preview')))
-      && format('preview-{0}', github.event.pull_request.number)
-      || format('preview-skip-{0}', github.run_id)
-    }}
-  cancel-in-progress: true
+  # `preview-tick.yml` sends this for a checkbox of the picker. `apps` holds the
+  # apps whose tick changed, with a space between them.
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The number of the pull request
+        required: true
+        type: string
+      apps:
+        description: The apps to examine, such as `docs vinyl`
+        required: true
+        type: string
 
 permissions:
   contents: read
 
 jobs:
+  plan:
+    # A close needs no label, because the label can be gone while an app builds.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || (github.event.pull_request.head.repo.full_name == github.repository
+        && (github.event.action == 'closed'
+          || github.event.label.name == 'preview'
+          || (github.event.action == 'synchronize'
+            && contains(github.event.pull_request.labels.*.name, 'preview'))))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Two labels in a row must not write two pickers. GitHub keeps only the
+    # newest job that waits in a group. That is correct for the events of a pull
+    # request, because each one examines all the ticked apps. A dispatch
+    # examines only the apps that it names, so each one gets a group of its own.
+    concurrency:
+      group: preview-plan-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write
+    outputs:
+      picker: ${{ steps.apps.outputs.picker }}
+      apps: ${{ steps.apps.outputs.apps }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
+    steps:
+      - if: github.event.action == 'labeled'
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          sparse-checkout: apps
+          persist-credentials: false
+
+      - id: find
+        shell: bash
+        run: |
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- preview -->"))) | .id' | sed -n 1p)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      # A picker that exists keeps its ticks, and gets the apps that are new. An
+      # app with the gate of `auth` shows little more than the sign-in page,
+      # because the preview has no sign-in.
+      - id: picker
+        if: github.event.action == 'labeled'
+        shell: bash
+        env:
+          ID: ${{ steps.find.outputs.id }}
+        run: |
+          if [ -n "$ID" ]; then
+            ticked=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$ID" --jq .body \
+              | tr -d '\r' | sed -nE 's/^- \[[xX]\] ([a-z0-9-]+).*/\1/p')
+          else
+            ticked=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq '.[].filename' \
+              | sed -nE -e 's#^apps/([a-z0-9-]+)/.*#\1#p' -e 's#^packages/ui/.*#docs#p' | sort -u)
+          fi
+
+          body=$'<!-- preview -->\n**Previews**\n\nTick an app to start its preview. Clear the box to stop it. Each preview stops after 60 minutes, and a new tick starts it again.\n'
+          for app in docs $(find apps -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort); do
+            box=' '
+            if grep --quiet --line-regexp --fixed-strings -e "$app" <<<"$ticked"; then box=x; fi
+            note=''
+            if grep --quiet --no-messages --extended-regexp "\{[^}]*\bproxy\b[^}]*\} from 'auth/proxy'" "apps/$app/proxy.ts"; then
+              note=' (needs sign-in)'
+            fi
+            body+=$'\n'"- [$box] $app$note"
+          done
+
+          if [ -n "$ID" ]; then
+            target=(--method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID")
+          else
+            target=("repos/$GITHUB_REPOSITORY/issues/$PR/comments")
+          fi
+          id=$(gh api "${target[@]}" --raw-field "body=$body" --jq .id)
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+
+      # The apps to examine: the apps that a dispatch names, or else each ticked
+      # app. A stop also takes each app with a live comment, because a person can
+      # delete the picker.
+      - id: apps
+        shell: bash
+        env:
+          NAMED: ${{ inputs.apps }}
+          STOP: ${{ github.event.action == 'unlabeled' || github.event.action == 'closed' }}
+          ID: ${{ steps.picker.outputs.id || steps.find.outputs.id }}
+        run: |
+          if [ -n "$NAMED" ]; then
+            apps=$(tr ' ' '\n' <<<"$NAMED")
+          else
+            apps=''
+            if [ -n "$ID" ]; then
+              body=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$ID" --jq .body)
+              apps=$(tr -d '\r' <<<"$body" | sed -nE 's/^- \[[xX]\] ([a-z0-9-]+).*/\1/p')
+            fi
+            if [ "$STOP" = true ]; then
+              live=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+                --jq '.[] | select(.user.login == "github-actions[bot]") | .body' \
+                | sed -nE 's/^\*\*Preview of ([a-z0-9-]+)\*\*.*/\1/p')
+              apps=$(printf '%s\n' "$apps" "$live" | sort -u)
+            fi
+          fi
+
+          echo "picker=$ID" >> "$GITHUB_OUTPUT"
+          echo "apps=$(jq --raw-input --slurp --compact-output 'split("\n") | map(select(. != ""))' <<<"$apps")" >> "$GITHUB_OUTPUT"
+
   preview:
     name: Preview ${{ matrix.app }}
-    # A pull request from a fork gets no preview: its code is not trusted, and
-    # its token cannot write a comment.
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository
-      && (github.event.action == 'labeled' && github.event.label.name == 'preview'
-        || github.event.action == 'synchronize'
-          && contains(github.event.pull_request.labels.*.name, 'preview'))
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
     runs-on: ubuntu-latest
     # The build, 60 minutes of preview, and a margin.
     timeout-minutes: 90
+    concurrency:
+      group: preview-${{ github.event.pull_request.number || inputs.pr }}-${{ matrix.app }}
+      cancel-in-progress: true
     permissions:
       contents: read
       pull-requests: write
@@ -59,36 +182,45 @@ jobs:
       # The failure of one app does not stop the preview of the others.
       fail-fast: false
       matrix:
-        include:
-          - app: docs
-            dockerfile: Dockerfile.docs
-            port: 8080
-          - app: elections
-            dockerfile: Dockerfile
-            port: 3000
-          - app: numbers
-            dockerfile: Dockerfile
-            port: 3000
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
     env:
       APP: ${{ matrix.app }}
-      DOCKERFILE: ${{ matrix.dockerfile }}
-      PORT: ${{ matrix.port }}
+      DOCKERFILE: ${{ matrix.app == 'docs' && 'Dockerfile.docs' || 'Dockerfile' }}
+      PORT: 3000
       # Nothing listens on this port, so each call to the gateway fails at
       # once, and no request reaches production.
       BIFROST_URL: http://127.0.0.1:9
-      PR: ${{ github.event.pull_request.number }}
-      SHA: ${{ github.event.pull_request.head.sha }}
-      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number || inputs.pr }}
       MINUTES: 60
     steps:
-      - uses: actions/checkout@v7
+      # The commit to serve, or nothing when the app must stop. A pull request
+      # from a fork gets no preview: its code is not trusted.
+      - id: head
+        if: github.event.action != 'unlabeled' && github.event.action != 'closed'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PICKER: ${{ needs.plan.outputs.picker }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq \
+            "select(.state == \"open\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\") | .head.sha")
+          body=$(gh api "repos/$GITHUB_REPOSITORY/issues/comments/$PICKER" --jq .body)
+          if [ -n "$sha" ] && tr -d '\r' <<<"$body" | grep --extended-regexp "^- \[[xX]\] $APP( |\$)" > /dev/null; then
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::The pull request asks for no preview of $APP."
+          fi
+
+      - if: steps.head.outputs.sha
+        uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ steps.head.outputs.sha }}
           persist-credentials: false
 
       # cloudflared is one binary from a GitHub release, and the checksum below
       # locks it to one build.
       - name: Install cloudflared
+        if: steps.head.outputs.sha
         env:
           CLOUDFLARED_VERSION: 2026.12.0
           CLOUDFLARED_SHA256: 55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef
@@ -103,6 +235,7 @@ jobs:
       # The same image as production (README.md §6). The docs image takes no
       # build argument, and ignores the two that it gets.
       - name: Build
+        if: steps.head.outputs.sha
         run: |
           docker build --file "$DOCKERFILE" --tag preview \
             --build-arg "APP=$APP" --build-arg "BIFROST_URL=$BIFROST_URL" .
@@ -111,6 +244,7 @@ jobs:
       # anyway. In production, the proxy of an app with sign-in fails each
       # request when the key is not set (`packages/auth/src/proxy.ts`).
       - name: Start
+        if: steps.head.outputs.sha
         run: |
           docker run --detach --name preview --network host \
             --env "PORT=$PORT" --env "BIFROST_URL=$BIFROST_URL" \
@@ -129,6 +263,7 @@ jobs:
 
       - name: Open the tunnel
         id: tunnel
+        if: steps.head.outputs.sha
         run: |
           log="$RUNNER_TEMP/cloudflared.log"
           cloudflared tunnel --no-autoupdate --url "http://localhost:$PORT" > "$log" 2>&1 &
@@ -156,32 +291,52 @@ jobs:
 
           echo "url=$url" >> "$GITHUB_OUTPUT"
 
-      - name: Comment
-        id: comment
+      # The label can go while this app builds, when a different preview ends, so
+      # the step puts it back.
+      - id: comment
+        name: Comment
+        if: steps.head.outputs.sha
         env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.head.outputs.sha }}
           URL: ${{ steps.tunnel.outputs.url }}
         run: |
-          body="**Preview of $APP** at $URL, commit ${SHA:0:7}. It stops $MINUTES minutes after this comment, or when the \`preview\` label goes."
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --field "body=$body" --jq .id)
+          body="**Preview of $APP** at $URL, commit ${SHA:0:7}. It stops $MINUTES minutes after this comment, or when you clear its box."
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --raw-field "body=$body" --jq .id)
           echo "id=$id" >> "$GITHUB_OUTPUT"
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/labels" --raw-field 'labels[]=preview' --silent
 
       - name: Serve
+        if: steps.head.outputs.sha
         run: sleep "$((MINUTES * 60))"
-
-      # The label goes when the time of an app ends, so a later push starts no
-      # preview. When each app fails, the label stays, and a push tries again.
-      # When one app fails and another serves its time, the label goes, and the
-      # failed app needs the label again. A removal with the job token starts no
-      # workflow run. Each job of the matrix tries it, and only the first finds
-      # the label.
-      - name: Remove the label
-        run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/preview" || true
 
       # Also on a cancel, so that the comment does not keep a dead address.
       - name: Mark the comment as ended
         if: always() && steps.comment.outputs.id
         env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ steps.head.outputs.sha }}
           ID: ${{ steps.comment.outputs.id }}
         run: |
           gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$ID" \
             --field "body=~~Preview of $APP~~ ended (commit ${SHA:0:7})."
+
+      # The label goes when the time of the last live preview ends, so a later
+      # push starts none. Each job marks its own comment first. Thus, when two
+      # jobs end together, the last one finds no live comment. When each app
+      # fails, the label stays, and a push tries again. An app that goes live can
+      # put back a label that a person removed, before the stop cancels it. Thus
+      # the job of that stop does this step too. A removal with the job token
+      # starts no run.
+      - id: label
+        name: Remove the label
+        if: steps.head.outputs.sha || github.event.action == 'unlabeled'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          live=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("**Preview of "))) | .id')
+          if [ -z "$live" ]; then
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/issues/$PR/labels/preview" --silent || true
+          fi
