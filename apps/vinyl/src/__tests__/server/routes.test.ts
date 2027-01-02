@@ -334,6 +334,18 @@ describe('a read ahead of the reader', () => {
 		expect(getRelease).not.toHaveBeenCalled()
 	})
 
+	it('gives a signed-in reader nothing while the requests of the guests are used up', async () => {
+		vi.mocked(canReadAhead).mockImplementation(({ pool }) => pool !== 'guests')
+
+		const answer = await sharedTracks(new Request('https://vinyl.test/?ahead'), {
+			params: Promise.resolve({ id: 'ada', recordId: '7' }),
+		})
+
+		expect(answer.status).toBe(204)
+
+		expect(readSharedCollection).not.toHaveBeenCalled()
+	})
+
 	it('never refuses a reader for it', async () => {
 		vi.mocked(canReadAhead).mockReturnValue(false)
 

@@ -261,8 +261,8 @@ The title of its tab is "Collection | Vinyl", and that of the owner is "Vinyl" a
 The server takes the conditions and the notes out of what it sends, because Discogs shows them to nobody but the owner.
 
 The page and the paths that it reads need no session.
-For the tracks, a signed-in reader uses their own requests (`answerAnyone` in `src/server/routes.ts`).
 One of them gives the tracks, and only for a record of the collection, so a guest cannot send other requests to Discogs.
+For the tracks, a signed-in reader uses their own requests (`answerAnyone` in `src/server/routes.ts`).
 
 ## The catalog
 
@@ -273,10 +273,11 @@ The browser loads the covers from Discogs, and the server stores none.
 
 `src/server/discogs-client.ts` sends each request, except the two that get a token (`src/server/discogs-oauth.ts`).
 Each function that asks Discogs takes the credential that signs the request (`src/server/account.ts`).
-Discogs takes 60 requests in a minute with each token, and `request-window.ts` holds that limit for the process, with a queue for each user.
+Discogs takes 60 requests in a minute with each token, and `request-window.ts` holds that limit for the process, with a queue for each token.
 All guests share one more queue, that of the key of the app, so they do not slow down a user in their own collection.
 The collection of another person comes through that queue too, also for a signed-in user.
-The lists of the owner are also apart for each token, so a token that the user took back opens no kept list.
+The lists of the owner are also apart for each token, so a token that the user took back opens no list that a newer sign-in read.
+It can open its own kept list for three hours at most.
 After an edit on one device, a page on another one can thus show the earlier list for a moment.
 Next builds the pages and the route handlers as two copies of a module, so `in-process.ts` keeps the limit and the lists outside both.
 A request in the background starts only when no reader waits.

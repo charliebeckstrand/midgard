@@ -160,7 +160,7 @@ describe('the lists that the server keeps for the owner', () => {
 		expect(readFolders).toHaveBeenCalledTimes(2)
 	})
 
-	it('are apart for each token of one account, so one that the user took back opens none', async () => {
+	it('are apart for each token of one account, so one that the user took back opens no newer list', async () => {
 		await collection.readOwnCollection('ada')
 
 		signIn('ada', 'user:old')

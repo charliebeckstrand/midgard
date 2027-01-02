@@ -13,7 +13,10 @@ export async function GET() {
 
 	// A redirect to the page could come back here without an end.
 	if (!(await isRevoked(account))) {
-		return new Response('Something went wrong. Try again soon.', { status: 503 })
+		return new Response('<p>Something went wrong. <a href="/">Try again</a></p>', {
+			status: 503,
+			headers: { 'content-type': 'text/html; charset=utf-8' },
+		})
 	}
 
 	await endSession()
